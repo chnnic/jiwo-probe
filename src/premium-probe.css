@@ -4717,6 +4717,14 @@
 .premium-probe-forward .slat.is-idle {
   color: #776e60;
 }
+.premium-probe-forward .srv .dot.is-idle {
+  background: #776e60;
+}
+.premium-probe-forward .rlink .lat.is-idle,
+.premium-probe-forward .tconn .cv.is-idle,
+.premium-probe-forward .grp-agg b.is-idle {
+  color: #776e60;
+}
 .premium-probe-forward .fmx {
   overflow-x: auto;
 }
@@ -4922,6 +4930,14 @@
 /* 白金:空闲/无数据浅灰 + 链路角色标签色在奶白底上压深 */
 :root.theme-premium.platinum .premium-probe-forward .slat.is-idle {
   color: #5f5244;
+}
+:root.theme-premium.platinum .premium-probe-forward .rlink .lat.is-idle,
+:root.theme-premium.platinum .premium-probe-forward .tconn .cv.is-idle,
+:root.theme-premium.platinum .premium-probe-forward .grp-agg b.is-idle {
+  color: #5f5244;
+}
+:root.theme-premium.platinum .premium-probe-forward .srv .dot.is-idle {
+  background: #a89a84;
 }
 :root.theme-premium.platinum .premium-probe-forward .slat.is-good,
 :root.theme-premium.platinum .premium-probe-forward .rnode.is-entry .role,

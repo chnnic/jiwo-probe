@@ -21,7 +21,7 @@ import './premium-probe.css'
 import { historyPingSeries, isIpv6Ping, primaryPing } from './ping-groups'
 import { serverHealth, averageLatency, percentage, resourcePercentage } from './server-health'
 import { ProviderLogo } from './ProviderLogo'
-import { availabilityCells, availabilityPct, chainLiveSpeed, completeTrend, formatAvailability, formatJitter, hopMatrices, FORWARD_TRAFFIC_NOTE, FORWARD_WALLED_NOTE, FORWARD_TRAFFIC_SETTLE_MINUTES } from './forward-model'
+import { availabilityCells, availabilityPct, chainLiveSpeed, completeTrend, formatAvailability, formatJitter, groupHealth, hasUnprobedHop, hopMatrices, serverUnprobed, FORWARD_TRAFFIC_NOTE, FORWARD_UNPROBED_NOTE, FORWARD_WALLED_NOTE, FORWARD_TRAFFIC_SETTLE_MINUTES } from './forward-model'
 import { LazyCard } from './LazyCard'
 import { LICENSE_CYCLE_MS, startNameplateMotion } from './license-nameplate-motion'
 
@@ -1516,7 +1516,7 @@ function ForwardRoutes({ chain }: { chain: ForwardChainData }) {
   );
 }
 
-function ForwardChainView({ wsChains }: { wsChains?: ForwardChainData[] }) {
+function ForwardChainView({ wsChains, servers }: { wsChains?: ForwardChainData[]; servers?: ProbeServer[] }) {
   // 优先用 WS payload 下发的转发链数据(实时);未走 WS 才拉 /api/forward 兜底。
   const hasWS = wsChains !== undefined;
   const [data, setData] = useState<ForwardPayload | undefined>();
@@ -1549,6 +1549,12 @@ function ForwardChainView({ wsChains }: { wsChains?: ForwardChainData[] }) {
     };
   }, [hasWS]);
 
+  // 不在探针服务器列表里又没有探测数据的转发成员算「未探测」（见 forward-model.ts 的 serverUnprobed）
+  const probed = useMemo(() => {
+    const names = new Set<string>();
+    for (const server of servers || []) if (server.name) names.add(server.name);
+    return names.size ? names : undefined;
+  }, [servers]);
   const chains = hasWS ? wsChains : data?.chains || [];
   const activeIdx = Math.min(chainIdx, Math.max(0, chains.length - 1));
   const chain = chains[activeIdx];
@@ -1579,6 +1585,12 @@ function ForwardChainView({ wsChains }: { wsChains?: ForwardChainData[] }) {
   const liveSpeed = chainLiveSpeed(chain);
   const jitter = formatJitter(chain.jitter_ms);
   const extraStats = availability !== null || liveSpeed !== null;
+  const partialE2e = hasUnprobedHop(chain, probed);
+  // 整组都没被探测过：到下一组的延迟写「未探测」而不是 0 ms
+  const unprobedGroup = (group: ForwardChainData["groups"][number]) => {
+    const health = groupHealth(group, probed);
+    return !!health && health.total > 0 && health.unprobed === health.total;
+  };
   const trafficStat =
     totalGB >= 1024
       ? { value: (totalGB / 1024).toFixed(1), unit: "TB" }
@@ -1616,6 +1628,7 @@ function ForwardChainView({ wsChains }: { wsChains?: ForwardChainData[] }) {
             {chain.routes?.length
               ? "入口 → 出口 · 按在用的路"
               : "入口 → 出口 · 各组均值之和"}
+            {partialE2e && " · 不含未探测的一段"}
             {jitter && ` · 抖动 ${jitter}`}
           </div>
         </div>
@@ -1699,7 +1712,9 @@ function ForwardChainView({ wsChains }: { wsChains?: ForwardChainData[] }) {
                     <ForwardRoutes chain={chain} />
                   ) : (
                     <div className="rlink">
-                      <span className="lat">{group.to_next_ms} ms</span>
+                      <span className={unprobedGroup(group) ? "lat is-idle" : "lat"}>
+                        {unprobedGroup(group) ? "未探测" : `${group.to_next_ms} ms`}
+                      </span>
                       <span className="arw" />
                       <span className="lbl">→ 下一组</span>
                     </div>
@@ -1732,12 +1747,16 @@ function ForwardChainView({ wsChains }: { wsChains?: ForwardChainData[] }) {
                   </div>
                   <div className="grp-agg">
                     本组 → {group.role === "exit" ? "落地目标" : "下一组"}&nbsp;
-                    <b>{group.to_next_ms} ms</b>
+                    <b className={unprobedGroup(group) ? "is-idle" : undefined}>
+                      {unprobedGroup(group) ? "未探测" : `${group.to_next_ms} ms`}
+                    </b>
                   </div>
-                  {group.servers.map((srv) => (
+                  {group.servers.map((srv) => {
+                    const unprobed = group.role !== "exit" && serverUnprobed(srv, probed);
+                    return (
                     <div className="srv" key={srv.name}>
                       <span
-                        className={`dot ${srv.healthy && !srv.walled ? "is-up" : "is-down"}`}
+                        className={`dot ${unprobed ? "is-idle" : srv.healthy && !srv.walled ? "is-up" : "is-down"}`}
                       />
                       <span className="sn">
                         <Twemoji>{srv.name}</Twemoji>
@@ -1754,11 +1773,13 @@ function ForwardChainView({ wsChains }: { wsChains?: ForwardChainData[] }) {
                       )}
                       <span
                         className={`slat ${forwardLatencyClass(srv.to_next_ms)}`}
+                        title={unprobed ? FORWARD_UNPROBED_NOTE : undefined}
                       >
-                        {srv.to_next_ms > 0 ? `${srv.to_next_ms} ms` : "—"}
+                        {srv.to_next_ms > 0 ? `${srv.to_next_ms} ms` : unprobed ? "未探测" : "—"}
                       </span>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
                 {index < chain.groups.length - 1 &&
                   (chain.routes?.length && chain.route_hop === index ? (
@@ -1766,7 +1787,9 @@ function ForwardChainView({ wsChains }: { wsChains?: ForwardChainData[] }) {
                   ) : (
                     <div className="tconn">
                       <span className="cl">组间</span>
-                      <span className="cv">{group.to_next_ms} ms</span>
+                      <span className={unprobedGroup(group) ? "cv is-idle" : "cv"}>
+                        {unprobedGroup(group) ? "未探测" : `${group.to_next_ms} ms`}
+                      </span>
                       <span className="cline" />
                     </div>
                   ))}
@@ -2009,7 +2032,7 @@ function PremiumNetworkView({
           </div>
           <ForwardModeToggle mode={netMode} onChange={setNetMode} showForward={showForward} />
         </div>
-        <ForwardChainView wsChains={forwardChains} />
+        <ForwardChainView wsChains={forwardChains} servers={servers} />
       </section>
     )
   }
