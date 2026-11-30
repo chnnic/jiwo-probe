@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState, type CSSProperties } from 'react'
 import { ChevronDown, Network } from 'lucide-react'
 import type { ProbePayload, ProbeServer } from './types'
-import { availabilityCells, availabilityPct, chainLiveSpeed, chainTraffic, chainTrafficDay, type TrafficRoleGroup, flowDuration, FORWARD_TRAFFIC_NOTE, FORWARD_WALLED_NOTE, formatAvailability, formatJitter, flowLevel, formatGb, forwardSummary, groupHealth, hopMatrices, hopTone, latencyTone, mayHaveRouteSelection, routeFork, sortChains, trendCells, trustedTrendRange, type ForwardStatus } from './forward-model'
+import { availabilityCells, availabilityPct, chainLiveSpeed, chainTraffic, chainTrafficDay, type TrafficRoleGroup, flowDuration, FORWARD_TRAFFIC_NOTE, FORWARD_UNPROBED_NOTE, FORWARD_WALLED_NOTE, formatAvailability, formatJitter, flowLevel, formatGb, forwardSummary, groupHealth, hasUnprobedHop, hopMatrices, hopTone, latencyTone, mayHaveRouteSelection, routeFork, serverUnprobed, sortChains, trendCells, trustedTrendRange, type ForwardStatus } from './forward-model'
 import { useNetworkSpeed } from './use-network-speed'
 import { ForwardTrendChart } from './deferred'
 import './probe-history.css'
@@ -43,8 +43,10 @@ export function ForwardOverview({ data }: { data: ProbePayload }) {
   const liveByName = useMemo(() => new Map((data.servers || []).filter((server) => server.name).map((server) => [server.name as string, server])), [data.servers])
   const liveBytes = (server?: ProbeServer) => server ? (server.upload_speed || 0) + (server.download_speed || 0) : 0
   if (data.show_forward === false || (!data.show_forward && !data.forward?.length)) return null
-  const chains = sortChains(data.forward || [])
-  const summary = forwardSummary(data.forward || [])
+  // 快照里有服务器列表时，不在列表里又没有探测数据的转发成员算「未探测」（见 serverUnprobed）
+  const probed = useMemo(() => liveByName.size ? new Set(liveByName.keys()) : undefined, [liveByName])
+  const chains = sortChains(data.forward || [], probed)
+  const summary = forwardSummary(data.forward || [], probed)
   const current = chains.find((item) => item.chain.name === selected) || chains[0]
   const chain = current?.chain
   const traffic = chain ? chainTraffic(chain) : null
@@ -55,6 +57,7 @@ export function ForwardOverview({ data }: { data: ProbePayload }) {
   const chainTrend = chain?.trend
   const trend = useMemo(() => (chainTrend || []).slice(trendStart, trendEnd), [chainTrend, trendStart, trendEnd])
   const chainSpeed = chain ? chainLiveSpeed(chain) : null
+  const partialE2e = chain ? hasUnprobedHop(chain, probed) : false
   const chainAvailability = chain ? availabilityPct(chain) : null
   const jitter = chain ? formatJitter(chain.jitter_ms) : null
   const peak = traffic ? Math.max(...traffic.daily.map((item) => item.gb), 0) : 0
@@ -95,7 +98,7 @@ export function ForwardOverview({ data }: { data: ProbePayload }) {
       </div>
       <div className="probe-forward-detail" data-status={current.status}>
         <header><h3><i aria-hidden="true" />{chain.name}<span>{STATUS_LABEL[current.status]}</span></h3>
-          <span>端到端 <strong>{latency(chain.end_to_end_ms)}</strong></span>{jitter && <span title="端到端延迟的波动幅度">抖动 <strong>{jitter}</strong></span>}<span>丢包 <strong>{loss(chain.loss_pct)}</strong><small className="probe-forward-interval">（{probeInterval(chain.bucket_sec)}）</small></span>
+          <span title={partialE2e ? '各段延迟相加，未探测的一段不在里面' : undefined}>端到端 <strong>{latency(chain.end_to_end_ms)}</strong>{partialE2e && <small className="probe-forward-interval">（不含未探测的一段）</small>}</span>{jitter && <span title="端到端延迟的波动幅度">抖动 <strong>{jitter}</strong></span>}<span>丢包 <strong>{loss(chain.loss_pct)}</strong><small className="probe-forward-interval">（{probeInterval(chain.bucket_sec)}）</small></span>
           {chainAvailability !== null && <span>24 小时可用 <strong>{formatAvailability(chainAvailability)}</strong></span>}
           {chainSpeed && <span title="入口在这条链上的实时下行 / 上行">当前网速 <strong>↓ {networkSpeed(chainSpeed.down)}</strong> <strong>↑ {networkSpeed(chainSpeed.up)}</strong></span>}
           {current.reasons.length > 0 && <p>{current.reasons.join('；')}</p>}
@@ -103,26 +106,30 @@ export function ForwardOverview({ data }: { data: ProbePayload }) {
         <div className="probe-forward-topology" aria-label={`${chain.name} 转发拓扑`}>
           {chain.groups.map((group, index) => {
             const isFork = fork?.hop === index
-            const health = groupHealth(group)
-            const groupStatus = !health || health.total === 0 ? undefined : health.healthy === 0 ? 'down' : health.healthy < health.total ? 'warn' : 'ok'
-            const tone = hopTone(group)
+            const health = groupHealth(group, probed)
+            // 未探测的成员不计入可用 / 异常；整组都没被探测过时不着色
+            const known = health ? health.total - health.unprobed : 0
+            const groupStatus = !health || known === 0 ? undefined : health.healthy === 0 ? 'down' : health.healthy < known ? 'warn' : 'ok'
+            const tone = hopTone(group, probed)
+            const unprobedHop = !!health && health.total > 0 && known === 0
             // 连线光点：速度按到下一组的延迟，密度按本组服务器的实时流量
             const groupBytes = group.servers.reduce((sum, server) => sum + liveBytes(liveByName.get(server.name)), 0)
             const hopBytes = chainSpeed ? chainSpeed.total : groupBytes
             const flow = tone === 'down' ? 0 : flowLevel(hopBytes)
             return <Fragment key={`${group.name}-${index}`}>
               <section className="probe-forward-group" data-status={groupStatus}>
-                <h3><small>{roles[group.role]}</small><span title={group.name}>{group.name}</span>{health && <em>{health.healthy}/{health.total} 可用{health.walled > 0 && ` · ${health.walled} 被墙`}</em>}</h3>
+                <h3><small>{roles[group.role]}</small><span title={group.name}>{group.name}</span>{health && <em>{known > 0 ? `${health.healthy}/${known} 可用` : health.total > 0 ? '未探测' : '0/0 可用'}{health.walled > 0 && ` · ${health.walled} 被墙`}{known > 0 && health.unprobed > 0 && ` · ${health.unprobed} 未探测`}</em>}</h3>
                 <ul>{group.servers.map((server, i) => {
                   const live = liveByName.get(server.name)
+                  const unprobed = group.role !== 'exit' && serverUnprobed(server, probed)
                   return <li key={`${server.name}-${i}`}>
-                    {group.role !== 'exit' && <i data-healthy={server.healthy && !server.walled} title={server.walled ? '被墙' : server.healthy ? '探测正常' : '探测异常'} />}
+                    {group.role !== 'exit' && <i data-healthy={unprobed ? 'unknown' : server.healthy && !server.walled} title={server.walled ? '被墙' : server.healthy ? '探测正常' : unprobed ? '未探测' : '探测异常'} />}
                     <span title={server.name}>{server.name}</span>
                     {server.walled && <small className="probe-forward-walled" title={FORWARD_WALLED_NOTE}>被墙</small>}
                     {live && <em className="probe-forward-speed" data-active={flowLevel(liveBytes(live)) > 0 || undefined} title="实时上行 / 下行">
                       <span>↑ {networkSpeed(live.upload_speed)}</span><span>↓ {networkSpeed(live.download_speed)}</span>
                     </em>}
-                    {group.role !== 'exit' && <strong data-tone={server.healthy ? latencyTone(server.to_next_ms) : 'down'}>{server.healthy ? latency(server.to_next_ms) : '不可达'}</strong>}
+                    {group.role !== 'exit' && <strong data-tone={server.healthy ? latencyTone(server.to_next_ms) : unprobed ? 'idle' : 'down'} title={unprobed ? FORWARD_UNPROBED_NOTE : undefined}>{server.healthy ? latency(server.to_next_ms) : unprobed ? '未探测' : '不可达'}</strong>}
                     {group.role !== 'exit' && typeof server.loss_pct === 'number' && server.loss_pct > 0 && <small className="probe-forward-server-loss" title="本台到下一跳的丢包率">丢包 {loss(server.loss_pct)}</small>}
                     {server.route && <small className="probe-forward-route-tag" title="当前走的路">→ {server.route}</small>}
                   </li>
@@ -147,8 +154,8 @@ export function ForwardOverview({ data }: { data: ProbePayload }) {
               </div>}
               {!isFork && index < chain.groups.length - 1 && <span className="probe-forward-hop" data-tone={tone} data-flow={flow}
                 style={{ '--fw-flow-duration': `${flowDuration(group.to_next_ms)}s` } as CSSProperties}
-                title={tone === 'down' ? '该组无可用服务器' : `到下一组 ${latency(group.to_next_ms)} · ${chainSpeed ? '本链实时' : '本组实时'} ${networkSpeed(hopBytes)}`}>
-                <b>{tone === 'down' ? '中断' : latency(group.to_next_ms)}</b><i aria-hidden="true" />
+                title={tone === 'down' ? '该组无可用服务器' : unprobedHop ? '这一段没有探测数据：本组的机器没有接入探针' : `到下一组 ${latency(group.to_next_ms)} · ${chainSpeed ? '本链实时' : '本组实时'} ${networkSpeed(hopBytes)}`}>
+                <b>{tone === 'down' ? '中断' : unprobedHop ? '未探测' : latency(group.to_next_ms)}</b><i aria-hidden="true" />
               </span>}
             </Fragment>
           })}

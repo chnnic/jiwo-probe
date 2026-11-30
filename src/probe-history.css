@@ -129,6 +129,7 @@ body.gm-light-body .probe-forward { --fw-ok: #0d946e; }
 .probe-forward-group li { display: flex; align-items: center; gap: 7px; font-size: 12px; }
 .probe-forward-group li i { flex: 0 0 6px; height: 6px; border-radius: 50%; background: var(--fw-down); }
 .probe-forward-group li i[data-healthy="true"] { background: var(--fw-ok); }
+.probe-forward-group li i[data-healthy="unknown"] { background: var(--ph-muted); opacity: .55; }
 .probe-forward-group li span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .probe-forward-group li strong { margin-left: auto; flex-shrink: 0; font-size: 11px; color: var(--fw-tone); }
 .probe-forward-hop { display: flex; flex: 0 0 72px; flex-direction: column; justify-content: center; align-items: center; gap: 6px; padding: 0 6px; font-size: 11px; color: var(--fw-tone); }

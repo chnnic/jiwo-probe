@@ -23,42 +23,72 @@ export function latencyTone(ms: number | undefined): Exclude<HopTone, 'down'> {
 /** 被墙的入口：入口机连不上国内探测点，主控已把它从入口域名摘掉（v0.6.4-beta.1 起下发 walled）。 */
 export const FORWARD_WALLED_NOTE = '入口机连不上国内探测点，主控已把它从入口域名摘掉，入口 IP 多半被墙'
 
+/** 探针服务器列表里有的名字（快照的 servers）。传了才会去认「未探测」的成员，不传就按主控下发的 healthy 原样判断。 */
+export type ProbedNames = ReadonlySet<string>
+
+export const FORWARD_UNPROBED_NOTE = '这台不在探针的服务器列表里，主控也没有它到下一跳的探测数据'
+
+/**
+ * 这台是不是压根没被探测过。没接入探针的中转机（别家的转发机、没装 agent 的机器）主控拿不到它到下一跳的数据，
+ * 下发的是 healthy=false、延迟 0、丢包 0、没有 ups —— 和「探测了但不通」只差在后者会带丢包或逐对结果。
+ * 只凭这些分不清「没探测」和「agent 掉线」，所以再加一条：它不在探针的服务器列表里。列表里有的机器照旧算不可达。
+ */
+export function serverUnprobed(server: ForwardChainGroupData['servers'][number], probed?: ProbedNames): boolean {
+  if (!probed || probed.has(server.name) || server.healthy || server.walled === true) return false
+  if (finite(server.to_next_ms) && server.to_next_ms > 0) return false
+  if (finite(server.loss_pct) && server.loss_pct > 0) return false
+  return !(server.ups || []).some((up) => up && (typeof up.healthy === 'boolean' || (finite(up.ms) && up.ms > 0) || (finite(up.loss_pct) && up.loss_pct > 0)))
+}
+
 /** 一个组的可用情况；出口组返回 null（不参与判断）。
- *  被墙的入口到下一跳可能仍然探测正常，但已不接流量，不算可用；abnormal 是没被墙但探测异常的台数。 */
-export function groupHealth(group: ForwardChainGroupData): { healthy: number; total: number; walled: number; abnormal: number } | null {
+ *  被墙的入口到下一跳可能仍然探测正常，但已不接流量，不算可用；abnormal 是没被墙但探测异常的台数；
+ *  unprobed 是没被探测过的台数（见 serverUnprobed），既不算可用也不算异常。 */
+export function groupHealth(group: ForwardChainGroupData, probed?: ProbedNames): { healthy: number; total: number; walled: number; abnormal: number; unprobed: number } | null {
   if (group.role === 'exit') return null
   let healthy = 0
   let walled = 0
   let abnormal = 0
+  let unprobed = 0
   for (const server of group.servers) {
     if (server.walled === true) walled++
     else if (server.healthy) healthy++
+    else if (serverUnprobed(server, probed)) unprobed++
     else abnormal++
   }
-  return { healthy, total: group.servers.length, walled, abnormal }
+  return { healthy, total: group.servers.length, walled, abnormal, unprobed }
 }
 
-/** 组到下一组的连线状态：组内无可用服务器时为 down，否则按延迟着色。 */
-export function hopTone(group: ForwardChainGroupData): HopTone {
-  const health = groupHealth(group)
-  if (health && health.total > 0 && health.healthy === 0) return 'down'
+/** 组到下一组的连线状态：组内无可用服务器时为 down（整组都没被探测过时为 idle），否则按延迟着色。 */
+export function hopTone(group: ForwardChainGroupData, probed?: ProbedNames): HopTone {
+  const health = groupHealth(group, probed)
+  if (health && health.total > 0 && health.healthy === 0) return health.unprobed === health.total ? 'idle' : 'down'
   return latencyTone(group.to_next_ms)
 }
 
-export function chainStatus(chain: ForwardChainData): { status: ForwardStatus; reasons: string[] } {
+/** 这条链上有没有整组都没被探测过的一段：端到端延迟是各段相加，这一段不在里面。 */
+export function hasUnprobedHop(chain: ForwardChainData, probed?: ProbedNames): boolean {
+  return chain.groups.some((group) => {
+    const health = groupHealth(group, probed)
+    return !!health && health.total > 0 && health.unprobed === health.total
+  })
+}
+
+export function chainStatus(chain: ForwardChainData, probed?: ProbedNames): { status: ForwardStatus; reasons: string[] } {
   const down: string[] = []
   const warn: string[] = []
   const hasLatency = (finite(chain.end_to_end_ms) && chain.end_to_end_ms > 0)
     || (chain.trend || []).some((point) => finite(point.e2e_ms) && point.e2e_ms > 0)
   if (!hasLatency) down.push('暂无有效延迟数据')
   for (const group of chain.groups) {
-    const health = groupHealth(group)
-    if (!health || health.total === 0) continue
+    const health = groupHealth(group, probed)
+    // 整组都没被探测过：这一段通不通探针不知道，不拿它报异常，链路状态看主控给的端到端延迟和丢包
+    const known = health ? health.total - health.unprobed : 0
+    if (!health || known === 0) continue
     const label = ROLE_LABEL[group.role] ?? group.name
-    if (health.healthy === 0) down.push(health.walled === health.total ? `${label}全部被墙` : `${label}无可用服务器`)
+    if (health.healthy === 0) down.push(health.walled === known ? `${label}全部被墙` : `${label}无可用服务器`)
     else {
-      if (health.walled > 0) warn.push(`${label} ${health.walled}/${health.total} 台被墙`)
-      if (health.abnormal > 0) warn.push(`${label} ${health.abnormal}/${health.total} 台探测异常`)
+      if (health.walled > 0) warn.push(`${label} ${health.walled}/${known} 台被墙`)
+      if (health.abnormal > 0) warn.push(`${label} ${health.abnormal}/${known} 台探测异常`)
     }
   }
   if (finite(chain.loss_pct) && chain.loss_pct >= FORWARD_DOWN_LOSS) down.push(`丢包 ${chain.loss_pct.toFixed(1)}%`)
@@ -72,15 +102,15 @@ export function chainStatus(chain: ForwardChainData): { status: ForwardStatus; r
 const ORDER: Record<ForwardStatus, number> = { down: 0, warn: 1, ok: 2 }
 
 /** 异常置顶、偏慢其次，同状态保持主控原顺序。 */
-export function sortChains(chains: ForwardChainData[]) {
+export function sortChains(chains: ForwardChainData[], probed?: ProbedNames) {
   return chains
-    .map((chain, index) => ({ chain, index, ...chainStatus(chain) }))
+    .map((chain, index) => ({ chain, index, ...chainStatus(chain, probed) }))
     .sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.index - b.index)
 }
 
-export function forwardSummary(chains: ForwardChainData[]) {
+export function forwardSummary(chains: ForwardChainData[], probed?: ProbedNames) {
   const counts = { total: chains.length, ok: 0, warn: 0, down: 0 }
-  for (const chain of chains) counts[chainStatus(chain).status]++
+  for (const chain of chains) counts[chainStatus(chain, probed).status]++
   return counts
 }
 

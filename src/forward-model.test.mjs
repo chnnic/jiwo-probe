@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { availabilityCells, availabilityPct, chainLiveSpeed, formatAvailability, formatJitter, chainStatus, chainTraffic, chainTrafficDay, completeTrend, flowDuration, flowLevel, formatGb, groupTrafficByRole, hopMatrices, FORWARD_TRAFFIC_NOTE, FORWARD_TRAFFIC_SETTLE_MINUTES, forwardSummary, groupHealth, hopTone, latencyTone, mayHaveRouteSelection, routeFork, sortChains, trendCells, trustedTrendRange } from './forward-model.ts'
+import { availabilityCells, availabilityPct, chainLiveSpeed, formatAvailability, formatJitter, chainStatus, chainTraffic, chainTrafficDay, completeTrend, flowDuration, flowLevel, formatGb, groupTrafficByRole, hopMatrices, FORWARD_TRAFFIC_NOTE, FORWARD_TRAFFIC_SETTLE_MINUTES, forwardSummary, groupHealth, hasUnprobedHop, hopTone, latencyTone, mayHaveRouteSelection, routeFork, serverUnprobed, sortChains, trendCells, trustedTrendRange } from './forward-model.ts'
 
 test('选路段：按 route_hop 分叉，带策略说明与各路状态；有 routes 时不再提示可能是选路', () => {
   const chain = {
@@ -118,11 +118,50 @@ test('无有效延迟、某组全部不可用或丢包过半为异常', () => {
   assert.equal(chainStatus(chain('d', { e2e: 0 })).status, 'ok')
 })
 
+test('没接入探针的中转机算未探测，不拿它报「无可用服务器」；探针列表里有的机器照旧算不可达', () => {
+  // 2026-11-30 用户反馈：入口 27 ms、丢包 0、可用率 100%，中转两台没装 agent，主控下发 healthy=false、延迟 0、没有 ups
+  const relay = (name, extra = {}) => ({ name, healthy: false, to_next_ms: 0, loss_pct: 0, ...extra })
+  const base = chain('a', { e2e: 27, entry: [true], mid: [false, false] })
+  const feedback = { ...base, groups: base.groups.map(group => group.role === 'mid' ? { ...group, to_next_ms: 0, servers: [relay('r0'), relay('r1')] } : group) }
+  const probed = new Set(['e0', 'x'])
+  // 不传探针列表：和从前一样按 healthy 判断
+  assert.deepEqual(chainStatus(feedback).reasons, ['中转组无可用服务器'])
+  assert.equal(hopTone(feedback.groups[1]), 'down')
+  assert.equal(hasUnprobedHop(feedback), false)
+  // 传了：整组未探测，不报异常，连线为无数据
+  assert.deepEqual(groupHealth(feedback.groups[1], probed), { healthy: 0, total: 2, walled: 0, abnormal: 0, unprobed: 2 })
+  assert.deepEqual(chainStatus(feedback, probed), { status: 'ok', reasons: [] })
+  assert.equal(hopTone(feedback.groups[1], probed), 'idle')
+  assert.equal(hasUnprobedHop(feedback, probed), true)
+  assert.deepEqual(forwardSummary([feedback], probed), { total: 1, ok: 1, warn: 0, down: 0 })
+  assert.equal(sortChains([feedback], probed)[0].status, 'ok')
+  // 探针列表里有这台（agent 掉线、这条链还没数据）：照旧不可达
+  assert.deepEqual(chainStatus(feedback, new Set(['e0', 'r0', 'r1'])).reasons, ['中转组无可用服务器'])
+  // 一台在列表里一台不在：只算在列表里的那台
+  assert.deepEqual(groupHealth(feedback.groups[1], new Set(['r0'])), { healthy: 0, total: 2, walled: 0, abnormal: 1, unprobed: 1 })
+  assert.deepEqual(chainStatus(feedback, new Set(['r0'])).reasons, ['中转组无可用服务器'])
+  assert.equal(hopTone(feedback.groups[1], new Set(['r0'])), 'down')
+  // 有探测结果的不算未探测：有延迟、有丢包、逐对结果里有通或不通
+  assert.equal(serverUnprobed(relay('r0'), probed), true)
+  assert.equal(serverUnprobed(relay('r0', { ups: [{ name: 'x', ms: null, healthy: null }] }), probed), true)
+  assert.equal(serverUnprobed(relay('r0', { loss_pct: 100 }), probed), false)
+  assert.equal(serverUnprobed(relay('r0', { to_next_ms: 30 }), probed), false)
+  assert.equal(serverUnprobed(relay('r0', { ups: [{ name: 'x', ms: null, healthy: false }] }), probed), false)
+  assert.equal(serverUnprobed(relay('r0', { walled: true }), probed), false)
+  assert.equal(serverUnprobed({ ...relay('r0'), healthy: true }, probed), false)
+  // 同组一台正常一台未探测：不算探测异常
+  const half = { ...feedback, groups: feedback.groups.map(group => group.role === 'mid' ? { ...group, servers: [server('m0', true), relay('r1')] } : group) }
+  assert.deepEqual(chainStatus(half, probed), { status: 'ok', reasons: [] })
+  assert.equal(hasUnprobedHop(half, probed), false)
+  // 整条链都没数据时仍然是异常
+  assert.deepEqual(chainStatus({ ...feedback, end_to_end_ms: 0, trend: [] }, probed).reasons, ['暂无有效延迟数据'])
+})
+
 test('被墙的入口不算可用：部分被墙为偏慢并单独写明，全部被墙为异常；被墙与探测异常分开计数', () => {
   const walled = (base, list) => ({ ...base, groups: base.groups.map(group => group.role !== 'entry' ? group : { ...group, servers: group.servers.map((s, i) => list.includes(i) ? { ...s, walled: true } : s) }) })
   // 被墙的入口到下一跳仍然探测正常（healthy: true），照样不算可用
   const partial = walled(chain('a', { entry: [true, true, true] }), [1])
-  assert.deepEqual(groupHealth(partial.groups[0]), { healthy: 2, total: 3, walled: 1, abnormal: 0 })
+  assert.deepEqual(groupHealth(partial.groups[0]), { healthy: 2, total: 3, walled: 1, abnormal: 0, unprobed: 0 })
   assert.deepEqual(chainStatus(partial), { status: 'warn', reasons: ['入口组 1/3 台被墙'] })
   const mixed = walled(chain('b', { entry: [true, false, false] }), [2])
   assert.deepEqual(chainStatus(mixed).reasons, ['入口组 1/3 台被墙', '入口组 1/3 台探测异常'])
@@ -130,7 +169,7 @@ test('被墙的入口不算可用：部分被墙为偏慢并单独写明，全�
   assert.deepEqual(chainStatus(all), { status: 'down', reasons: ['入口组全部被墙'] })
   assert.equal(hopTone(all.groups[0]), 'down')
   // 没有 walled 字段（旧主控）或为 false 时与从前一致
-  assert.deepEqual(groupHealth(chain('d', { entry: [true, false] }).groups[0]), { healthy: 1, total: 2, walled: 0, abnormal: 1 })
+  assert.deepEqual(groupHealth(chain('d', { entry: [true, false] }).groups[0]), { healthy: 1, total: 2, walled: 0, abnormal: 1, unprobed: 0 })
 })
 
 test('异常置顶、偏慢其次，同状态保持原顺序；汇总计数', () => {
