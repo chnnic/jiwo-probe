@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState, type CSSProperties } from 'react'
 import { ChevronDown, Network } from 'lucide-react'
 import type { ProbePayload, ProbeServer } from './types'
-import { availabilityCells, availabilityPct, chainLiveSpeed, chainTraffic, chainTrafficDay, type TrafficRoleGroup, flowDuration, FORWARD_TRAFFIC_NOTE, FORWARD_WALLED_NOTE, formatAvailability, formatJitter, flowLevel, formatGb, forwardSummary, groupHealth, hopMatrices, hopTone, latencyTone, mayHaveRouteSelection, routeFork, sortChains, trendCells, type ForwardStatus } from './forward-model'
+import { availabilityCells, availabilityPct, chainLiveSpeed, chainTraffic, chainTrafficDay, type TrafficRoleGroup, flowDuration, FORWARD_TRAFFIC_NOTE, FORWARD_WALLED_NOTE, formatAvailability, formatJitter, flowLevel, formatGb, forwardSummary, groupHealth, hopMatrices, hopTone, latencyTone, mayHaveRouteSelection, routeFork, sortChains, trendCells, trustedTrendRange, type ForwardStatus } from './forward-model'
 import { useNetworkSpeed } from './use-network-speed'
 import { ForwardTrendChart } from './deferred'
 import './probe-history.css'
@@ -50,6 +50,10 @@ export function ForwardOverview({ data }: { data: ProbePayload }) {
   const traffic = chain ? chainTraffic(chain) : null
   const fork = chain ? routeFork(chain) : null
   const matrices = useMemo(() => chain ? hopMatrices(chain) : [], [chain])
+  // 两端凑不齐各跳的格先不画（见 trustedTrendRange）；趋势和范围都没变就沿用同一个数组，免得图表每 3 秒白画一遍
+  const [trendStart, trendEnd] = chain ? trustedTrendRange(chain) : [0, 0]
+  const chainTrend = chain?.trend
+  const trend = useMemo(() => (chainTrend || []).slice(trendStart, trendEnd), [chainTrend, trendStart, trendEnd])
   const chainSpeed = chain ? chainLiveSpeed(chain) : null
   const chainAvailability = chain ? availabilityPct(chain) : null
   const jitter = chain ? formatJitter(chain.jitter_ms) : null
@@ -71,6 +75,7 @@ export function ForwardOverview({ data }: { data: ProbePayload }) {
           const availability = availabilityPct(item.chain)
           const speed = chainLiveSpeed(item.chain)
           const dayCells = availabilityCells(item.chain)
+          const hourCells = dayCells ? null : trendCells(item.chain)
           return <button type="button" key={item.chain.name} data-status={item.status} aria-pressed={item === current} onClick={() => setSelected(item.chain.name)} title={item.reasons.join('；') || STATUS_LABEL[item.status]}>
             {/* 固定三行：链名与延迟、丢包 / 可用率 / 7 天流量、网速与原因；单行放不下就截断（完整原因见悬停），
                 每张卡同高，有无流量、有无告警都不会把整行撑高 */}
@@ -82,8 +87,8 @@ export function ForwardOverview({ data }: { data: ProbePayload }) {
             </span>
             {dayCells ? <span className="probe-forward-cells" data-span="day" aria-label="近 24 小时状态">
               {dayCells.map((cell) => <i key={cell.key} data-tone={cell.tone} title={cell.label} />)}
-            </span> : !!item.chain.trend?.length && <span className="probe-forward-cells" aria-label={`近 ${Math.round(item.chain.trend.length * (item.chain.bucket_sec || 300) / 60)} 分钟状态`}>
-              {trendCells(item.chain).map((cell) => <i key={cell.ts} data-tone={cell.tone} title={cell.label} />)}
+            </span> : !!hourCells?.length && <span className="probe-forward-cells" aria-label={`近 ${Math.round(hourCells.length * (item.chain.bucket_sec || 300) / 60)} 分钟状态`}>
+              {hourCells.map((cell) => <i key={cell.ts} data-tone={cell.tone} title={cell.label} />)}
             </span>}
           </button>
         })}
@@ -162,11 +167,11 @@ export function ForwardOverview({ data }: { data: ProbePayload }) {
         </div>)}
         {mayHaveRouteSelection(chain) && <p className="probe-forward-note">主控接口暂未提供选路结构：连续多个中转组可能是「选路段」里的并行路线（按最低延迟择一），此处按顺序画出，端到端延迟按各段相加，可能偏高。</p>}
         <div className="probe-forward-panels">
-          {!!chain.trend?.length && <div className="probe-forward-panel"><h4>端到端延迟与丢包 · 近 {Math.round(chain.trend.length * (chain.bucket_sec || 300) / 60)} 分钟
+          {!!trend.length && <div className="probe-forward-panel"><h4>端到端延迟与丢包 · 近 {Math.round(trend.length * (chain.bucket_sec || 300) / 60)} 分钟
               <span className="probe-forward-legend"><i data-series="latency" />延迟<i data-series="loss" />丢包</span></h4>
             <div className="probe-forward-trend" role="img" aria-label={`${chain.name} 端到端延迟与丢包趋势`}>
               {/* 延迟用左轴（ms），丢包用右轴（%，至少显示到 10%，避免 0% 贴底时看不出来） */}
-              <ForwardTrendChart trend={chain.trend} />
+              <ForwardTrendChart trend={trend} />
             </div>
           </div>}
           {traffic && traffic.total <= 0 && <div className="probe-forward-panel"><h4>近 7 天无流量<small className="probe-forward-interval">（{FORWARD_TRAFFIC_NOTE}）</small></h4></div>}

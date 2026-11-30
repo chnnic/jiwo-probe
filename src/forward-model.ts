@@ -1,7 +1,7 @@
 // 转发链状态模型：与主控转发链列表、主控 CSS（正常 / 偏慢 / 异常）同一口径，供各主题的转发链视图使用。
 // 延迟阈值沿用上游 Premium 转发页（forwardLatencyClass）：<80 良好、<160 一般、≥160 偏高、≤0 无数据。
 // 出口组不探测下一跳，主控下发的 healthy 恒为 false，不参与健康判断。
-import type { ForwardChainData, ForwardChainGroupData } from './types'
+import type { ForwardChainBucket, ForwardChainData, ForwardChainGroupData } from './types'
 
 export type ForwardStatus = 'ok' | 'warn' | 'down'
 export type HopTone = 'idle' | 'good' | 'ok' | 'hi' | 'down'
@@ -143,6 +143,37 @@ export function chainTrafficDay(chain: ForwardChainData, dayIndex: number) {
   return { date: traffic.days[dayIndex], total: servers.reduce((sum, server) => sum + server.gb, 0), groups: groupTrafficByRole(servers) }
 }
 
+// 主控取最近 1 小时的采样再按 bucket_sec 分桶，接口不下发这个时间窗（2026-11-30 实测：12～13 格 × 5 分钟）
+export const FORWARD_TREND_WINDOW_SEC = 3600
+// 一格里至少要有这么长时间的采样才画出来：各台各跳约 60～100 秒上报一次，不到两分钟凑不齐
+export const FORWARD_TREND_SETTLE_SEC = 120
+
+/**
+ * 趋势里可信的那一段 [start, end)。主控把一格里凑到的各跳延迟相加，凑不齐就少加几跳：
+ * - 最新一格：整点刚过的头一分钟只有一两台报上来，三跳的链只剩第一跳（实测 304 ms 的链显示 112 ms）；
+ * - 最旧一格：时间窗的起点落在这一格中间，快移出窗口时同样只剩一两台的采样（多入口的链还可能偏高）。
+ * 两端各自被时间窗盖住不足 FORWARD_TREND_SETTLE_SEC 的先不画，等凑齐了（最新）或干脆移出去（最旧）。
+ * 时间用访客设备的时钟，差几十秒不影响；设备时钟比最新一格还早时不信它，最新一格照画。只有一格时不动。
+ */
+export function trustedTrendRange(chain: Pick<ForwardChainData, 'trend' | 'bucket_sec'>, nowMs = Date.now()): [number, number] {
+  const trend = chain.trend || []
+  if (trend.length < 2) return [0, trend.length]
+  const bucketSec = finite(chain.bucket_sec) && chain.bucket_sec > 0 ? chain.bucket_sec : 300
+  const settle = Math.min(FORWARD_TREND_SETTLE_SEC, bucketSec)
+  const now = nowMs / 1000
+  const start = trend[0].ts + bucketSec - (now - FORWARD_TREND_WINDOW_SEC) < settle ? 1 : 0
+  const age = now - trend[trend.length - 1].ts
+  const end = age >= 0 && age < settle ? trend.length - 1 : trend.length
+  return [start, Math.max(start, end)]
+}
+
+/** 趋势里可信的那几格（见 trustedTrendRange）；没有要去掉的格时原样返回同一个数组。 */
+export function completeTrend(chain: Pick<ForwardChainData, 'trend' | 'bucket_sec'>, nowMs = Date.now()): ForwardChainBucket[] {
+  const trend = chain.trend || []
+  const [start, end] = trustedTrendRange(chain, nowMs)
+  return start === 0 && end === trend.length ? trend : trend.slice(start, end)
+}
+
 export type CellTone = ForwardStatus | 'idle'
 
 /** 链路卡片状态条：每个 bucket 一格，判断口径与整条链一致（无数据为 idle）。 */
@@ -150,8 +181,8 @@ export type CellTone = ForwardStatus | 'idle'
 const CLOCK_FORMAT = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
 const clock = (ms: number) => CLOCK_FORMAT.format(ms)
 
-export function trendCells(chain: ForwardChainData): { ts: number; tone: CellTone; label: string }[] {
-  return (chain.trend || []).map((point) => {
+export function trendCells(chain: ForwardChainData, nowMs = Date.now()): { ts: number; tone: CellTone; label: string }[] {
+  return completeTrend(chain, nowMs).map((point) => {
     const ms = finite(point.e2e_ms) ? point.e2e_ms : -1
     const lossPct = finite(point.loss) ? point.loss : -1
     const tone: CellTone = ms <= 0 && lossPct <= 0 ? 'idle'

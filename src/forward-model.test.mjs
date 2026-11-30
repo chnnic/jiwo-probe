@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { availabilityCells, availabilityPct, chainLiveSpeed, formatAvailability, formatJitter, chainStatus, chainTraffic, chainTrafficDay, flowDuration, flowLevel, formatGb, groupTrafficByRole, hopMatrices, FORWARD_TRAFFIC_NOTE, FORWARD_TRAFFIC_SETTLE_MINUTES, forwardSummary, groupHealth, hopTone, latencyTone, mayHaveRouteSelection, routeFork, sortChains, trendCells } from './forward-model.ts'
+import { availabilityCells, availabilityPct, chainLiveSpeed, formatAvailability, formatJitter, chainStatus, chainTraffic, chainTrafficDay, completeTrend, flowDuration, flowLevel, formatGb, groupTrafficByRole, hopMatrices, FORWARD_TRAFFIC_NOTE, FORWARD_TRAFFIC_SETTLE_MINUTES, forwardSummary, groupHealth, hopTone, latencyTone, mayHaveRouteSelection, routeFork, sortChains, trendCells, trustedTrendRange } from './forward-model.ts'
 
 test('选路段：按 route_hop 分叉，带策略说明与各路状态；有 routes 时不再提示可能是选路', () => {
   const chain = {
@@ -30,8 +30,47 @@ test('状态条每段按链路口径着色，无数据为 idle', () => {
     { ts: 1, e2e_ms: 20, loss: 0 }, { ts: 2, e2e_ms: 200, loss: 0 }, { ts: 3, e2e_ms: 20, loss: 25 },
     { ts: 4, e2e_ms: 20, loss: 60 }, { ts: 5, e2e_ms: 0, loss: 0 },
   ] }
-  assert.deepEqual(trendCells(c).map(cell => cell.tone), ['ok', 'warn', 'warn', 'down', 'idle'])
-  assert.match(trendCells(c)[2].label, /20 ms · 丢包 25\.0%$/)
+  // 固定一个各格都已凑齐的时刻（最新一格过了两分钟、最旧一格还在时间窗里）
+  const now = 300_000
+  assert.deepEqual(trendCells(c, now).map(cell => cell.tone), ['ok', 'warn', 'warn', 'down', 'idle'])
+  assert.match(trendCells(c, now)[2].label, /20 ms · 丢包 25\.0%$/)
+})
+
+test('趋势两端凑不齐各跳的格先不画：最新一格等两分钟，最旧一格快移出时间窗时去掉', () => {
+  // 2026-11-30 实测的三跳链：凑齐时每格 304 ms，凑不齐的那一格只有第一跳 112 ms
+  const T0 = 1796017800 // 05:50 那一格的起点
+  const buckets = (count, firstMs = 304, lastMs = 304) => Array.from({ length: count }, (_, i) => ({ ts: T0 + i * 300, e2e_ms: i === 0 ? firstMs : i === count - 1 ? lastMs : 304, loss: 0 }))
+  const at = (bucketIndex, seconds) => (T0 + bucketIndex * 300 + seconds) * 1000
+  // 整点刚过 12 秒：最新一格还没出现，最旧一格几乎完整，12 格全画
+  const settled = { name: 't', end_to_end_ms: 304, loss_pct: 0, bucket_sec: 300, groups: [], trend: buckets(12) }
+  assert.deepEqual(trustedTrendRange(settled, at(12, 12)), [0, 12])
+  assert.equal(completeTrend(settled, at(12, 12)), settled.trend, '没有要去掉的格时原样返回')
+  // 过了 39 秒：最新一格只凑到第一跳，先不画；最旧一格还剩 4 分多钟，留着
+  const fresh = { ...settled, trend: buckets(13, 304, 112) }
+  assert.deepEqual(trustedTrendRange(fresh, at(12, 39)), [0, 12])
+  assert.ok(completeTrend(fresh, at(12, 39)).every(point => point.e2e_ms === 304))
+  // 过了两分钟：最新一格凑齐，13 格全画
+  assert.deepEqual(trustedTrendRange({ ...settled, trend: buckets(13) }, at(12, 125)), [0, 13])
+  // 过了 3 分半：最旧一格只剩 90 秒在时间窗里，去掉
+  const cut = { ...settled, trend: buckets(13, 112) }
+  assert.deepEqual(trustedTrendRange(cut, at(12, 210)), [1, 13])
+  assert.ok(completeTrend(cut, at(12, 210)).every(point => point.e2e_ms === 304))
+  assert.equal(trendCells(cut, at(12, 210)).length, 12)
+  assert.equal(trendCells(cut, at(12, 210))[0].ts, T0 + 300)
+  // 建成不到一小时的链：最旧一格不在时间窗边上，留着；最新一格照样等两分钟
+  assert.deepEqual(trustedTrendRange({ bucket_sec: 300, trend: buckets(3) }, at(2, 200)), [0, 3])
+  assert.deepEqual(trustedTrendRange({ bucket_sec: 300, trend: buckets(3) }, at(2, 30)), [0, 2])
+  // 设备时钟比最新一格还早：不信它，最新一格照画
+  assert.deepEqual(trustedTrendRange({ bucket_sec: 300, trend: buckets(3) }, at(2, -40)), [0, 3])
+  // 只有一格或没有趋势：不动；bucket_sec 缺失按 5 分钟算
+  assert.deepEqual(trustedTrendRange({ bucket_sec: 300, trend: buckets(1) }, at(0, 10)), [0, 1])
+  assert.deepEqual(trustedTrendRange({ bucket_sec: 300 }, at(0, 10)), [0, 0])
+  assert.deepEqual(completeTrend({ bucket_sec: 300 }, at(0, 10)), [])
+  assert.deepEqual(trustedTrendRange({ trend: buckets(13) }, at(12, 210)), [1, 13])
+  // 两端都不可信时返回空段，不会出现 start > end
+  const gap = { bucket_sec: 300, trend: [{ ts: T0, e2e_ms: 112, loss: 0 }, { ts: T0 + 3900, e2e_ms: 112, loss: 0 }] }
+  assert.deepEqual(trustedTrendRange(gap, at(13, 30)), [1, 1])
+  assert.deepEqual(completeTrend(gap, at(13, 30)), [])
 })
 
 test('连续两个以上中转组提示可能是选路段；单个中转不提示', () => {

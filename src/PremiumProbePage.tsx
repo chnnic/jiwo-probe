@@ -21,7 +21,7 @@ import './premium-probe.css'
 import { historyPingSeries, isIpv6Ping, primaryPing } from './ping-groups'
 import { serverHealth, averageLatency, percentage, resourcePercentage } from './server-health'
 import { ProviderLogo } from './ProviderLogo'
-import { availabilityCells, availabilityPct, chainLiveSpeed, formatAvailability, formatJitter, hopMatrices, FORWARD_TRAFFIC_NOTE, FORWARD_WALLED_NOTE, FORWARD_TRAFFIC_SETTLE_MINUTES } from './forward-model'
+import { availabilityCells, availabilityPct, chainLiveSpeed, completeTrend, formatAvailability, formatJitter, hopMatrices, FORWARD_TRAFFIC_NOTE, FORWARD_WALLED_NOTE, FORWARD_TRAFFIC_SETTLE_MINUTES } from './forward-model'
 import { LazyCard } from './LazyCard'
 import { LICENSE_CYCLE_MS, startNameplateMotion } from './license-nameplate-motion'
 
@@ -1707,7 +1707,7 @@ function ForwardChainView({ wsChains }: { wsChains?: ForwardChainData[] }) {
               </Fragment>
             ))}
           </div>
-          <ForwardTrendChart trend={chain.trend} />
+          <ForwardTrendChart trend={completeTrend(chain)} />
         </div>
       </section>
 
