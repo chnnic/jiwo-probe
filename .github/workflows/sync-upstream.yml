@@ -19,6 +19,9 @@ jobs:
     # 纯 shell git 实现, 不依赖任何 action(避开 actions/checkout 在 Node24 runner 上的兼容问题)。
     if: github.repository != 'chnnic/jiwo-probe'
     runs-on: ubuntu-latest
+    # run 步骤里拿不到 GITHUB_TOKEN，必须显式传进环境变量；不传的话克隆公开仓库照样成功，到推送才认证失败。
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - name: Check out user repository
         run: |
@@ -43,4 +46,8 @@ jobs:
             git diff --name-only --diff-filter=U
             exit 1
           }
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}" || {
+            # 这次更新里带了 .github/workflows/ 的改动时，Actions 自带的令牌无权推送，只能在网页上同步一次
+            echo "::error::推送失败。若本次更新改了 .github/workflows/ 下的文件, 请在仓库首页点 Sync fork → Update branch 同步一次; 否则检查 Settings → Actions → General 的 Workflow permissions 是否为 Read and write。"
+            exit 1
+          }

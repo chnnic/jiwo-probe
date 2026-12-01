@@ -530,6 +530,7 @@ fork 自带 `sync-upstream.yml` 工作流（纯 shell git 实现，零 action �
   - **Actions 已启用**：fork 仓库 → Settings → Actions → General → 勾选 *Allow all actions and reusable workflows*（公共 fork 默认禁用定时任务）。
   - **Workflow permissions = Read and write**：同上页面，*Workflow permissions* 选 *Read and write permissions*，否则工作流推送会被拒绝。
   - 不要修改与上游冲突的文件；若有本地改动冲突，同步工作流会停止并列出冲突文件，需手动处理。
+- **2026-12-02 之前 fork 的仓库要在网页上同步一次**：旧的工作流没有把令牌传给 git，合并成功后推送会报 `Authentication failed` / `Invalid username or token`，只有「已是最新」的那几次显示成功。修复改的是工作流文件本身，而 Actions 自带的令牌无权推送 `.github/workflows/` 下的改动，所以自动同步拿不到这次修复：到 fork 仓库首页点 **Sync fork → Update branch** 同步一次，之后自动同步即可正常推送。以后上游再改工作流文件时同样要在网页上点一次。
 
 ## Wrangler 命令行部署
 
