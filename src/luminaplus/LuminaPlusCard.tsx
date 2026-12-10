@@ -114,7 +114,7 @@ function LuminaPlusCardBody({ server, index, view, trail }: LuminaPlusCardProps)
     <div className="lp-badges"><span title={country || '地区未上报'}>{country || '地区未知'}</span>{view !== 'mini' && server.provider_name && <span title={server.provider_name}><ProviderLogo path={server.provider_logo} size={14} style={{ marginRight: 5, verticalAlign: '-2px' }} />{server.provider_name}</span>}{view !== 'mini' && <span className={`lp-state-badge ${server.online ? 'is-online' : ''}`}>{server.online ? '在线' : '离线'}</span>}{view !== 'compact' && price && <span className="lp-price" title={priceTitle}><Wallet size={13} />{price}{originalPrice && <small className="lp-price-original">{originalPrice}</small>}</span>}</div>
     <div className="lp-resources">{resources.map(item => <div key={item.label} {...(RESOURCE_TREND[item.label] ? { className: 'lp-resource lp-trend-trigger', ...trendTrigger(RESOURCE_TREND[item.label], item.label) } : { className: 'lp-resource' })}>
       <div className="lp-resource-label"><span><item.Icon size={15} />{item.label}</span><strong>{item.value}</strong></div>
-      <p title={item.note}>{item.note}</p><SegmentMeter value={item.percent} tone={item.tone} label={item.label === '负载' ? '每核归一化负载' : item.label} />
+      <p title={item.note}>{item.note}</p><SegmentMeter value={item.percent} tone={item.tone} label={item.label === '负载' ? '按逻辑 CPU 数归一化的负载' : item.label} />
     </div>)}</div>
     {view === 'large' ? <section className="lp-network" aria-label="网络速度与周期流量">
       <div className="lp-speed-grid">{(['upload', 'download'] as const).map(direction => {

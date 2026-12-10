@@ -89,6 +89,16 @@ export function pct(used = 0, total = 0): number {
   return total > 0 ? Math.min(100, (used * 100) / total) : 0
 }
 
+/**
+ * 负载（loadavg）是按逻辑 CPU 计的：4 核 8 线程的机器负载到 8 才算满。
+ * 主控的 cpu_cores 是物理核数、cpu_threads 是逻辑 CPU 数，换算负载占比要用后者；
+ * 老 agent 没报线程数时退回核数。
+ */
+export function logicalCpus(server: { cpu_cores?: number; cpu_threads?: number }): number | undefined {
+  const counts = [server.cpu_threads, server.cpu_cores].filter((value): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0)
+  return counts.length ? Math.max(...counts) : undefined
+}
+
 
 /** 整机平均（只算 IPv4 目标，见 primaryPing） */
 export function averagePing(allSeries: ProbePingSeries[]): ProbePingSeries {

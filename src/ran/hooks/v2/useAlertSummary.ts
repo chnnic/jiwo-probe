@@ -15,6 +15,7 @@
 import { useMemo } from 'react'
 import type { KomariNode, KomariRecord } from '@/types/komari'
 import { daysUntil, resolveRamPercent } from '@/utils/format'
+import { logicalCpus } from '@/utils/load'
 
 export type AlertLevel = 'critical' | 'warning' | 'info'
 
@@ -115,8 +116,8 @@ function evalNode(node: KomariNode, record: KomariRecord | undefined): AlertCand
     }
   }
 
-  // High load
-  if (typeof record.load1 === 'number' && record.load1 > 4) {
+  // High load (per logical CPU on hosts with more than 4 of them)
+  if (typeof record.load1 === 'number' && record.load1 > Math.max(4, logicalCpus(node))) {
     return {
       level: 'warning',
       title: '负载偏高',

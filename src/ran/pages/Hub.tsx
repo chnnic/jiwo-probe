@@ -36,7 +36,7 @@ import {
   daysUntil,
   resolveRamPercent,
 } from '@/utils/format'
-import { timedLoadMetric } from '@/utils/load'
+import { logicalCpus, timedLoadMetric } from '@/utils/load'
 import { aggregatePingByTarget, hasPingData } from '@/utils/ping'
 import { contentFs } from '@/utils/fontScale'
 import { filterWindowsByRetention, getRecordRetentionHours } from '@/utils/retention'
@@ -1264,7 +1264,7 @@ export function HubPage({
                   <InfoRow label="CPU" value={record?.cpu_model || node.cpu_model || '—'} />
                   <InfoRow
                     label="Cores"
-                    value={node.cpu_cores != null ? `${node.cpu_cores} threads` : '—'}
+                    value={node.cpu_cores != null ? `${node.cpu_cores} cores${node.cpu_threads && node.cpu_threads !== node.cpu_cores ? ` · ${node.cpu_threads} threads` : ''}` : node.cpu_threads ? `${node.cpu_threads} threads` : '—'}
                   />
                   <InfoRow label="Arch" value={node.arch ?? '—'} />
                   <InfoRow
@@ -1332,15 +1332,15 @@ export function HubPage({
                       online
                         ? Math.min(
                             100,
-                            ((record?.load1 ?? 0) / Math.max(8, (node.cpu_cores ?? 1) * 2)) * 100,
+                            ((record?.load1 ?? 0) / Math.max(8, logicalCpus(node) * 2)) * 100,
                           )
                         : 0
                     }
                     detail={`1m / ${(record?.load1 ?? 0).toFixed(2)}`}
                     status={
-                      (record?.load1 ?? 0) > (node.cpu_cores ?? 1) * 1.5
+                      (record?.load1 ?? 0) > logicalCpus(node) * 1.5
                         ? 'bad'
-                        : (record?.load1 ?? 0) > (node.cpu_cores ?? 1)
+                        : (record?.load1 ?? 0) > logicalCpus(node)
                           ? 'warn'
                           : 'good'
                     }

@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
-import { bytes, formatLossTick, pct, regionFlag, hasLeadingFlag, regionLabel, regionCountryLabel, averagePing, expiring, expired, remainingDays } from './server-format.ts'
+import { bytes, formatLossTick, logicalCpus, pct, regionFlag, hasLeadingFlag, regionLabel, regionCountryLabel, averagePing, expiring, expired, remainingDays } from './server-format.ts'
 import { serverHealth, averageLatency, percentage, resourcePercentage } from './server-health.ts'
 
 test('公共格式化保留二进制流量、TB 精度、地区和百分比口径', () => {
@@ -16,6 +16,11 @@ test('公共格式化保留二进制流量、TB 精度、地区和百分比口�
   assert.equal(bytes(1024 ** 2 * 1.25, false), '1 MB')
   assert.equal(pct(150, 100), 100)
   assert.equal(pct(10, 0), 0)
+  assert.equal(logicalCpus({ cpu_cores: 4, cpu_threads: 8 }), 8)
+  assert.equal(logicalCpus({ cpu_cores: 2 }), 2)
+  assert.equal(logicalCpus({ cpu_cores: 2, cpu_threads: 0 }), 2)
+  assert.equal(logicalCpus({ cpu_threads: 2 }), 2)
+  assert.equal(logicalCpus({}), undefined)
   assert.equal(regionFlag('hk · Hong Kong'), '🇭🇰')
   assert.equal(regionFlag(' 🇯🇵 '), '🇯🇵')
   assert.equal(regionFlag('Unknown'), '')

@@ -1,6 +1,7 @@
 import type { ProbeServer } from '../types'
 import { CYCLE_DAYS, CYCLE_MONTHS, expiryTimestamp, isPermanent } from '../renewal.ts'
 import { globeCountryCode } from '../globe-regions.ts'
+import { logicalCpus } from '../server-format.ts'
 
 export const LUMINA_PLUS_VIEWS = ['large', 'compact', 'mini', 'list'] as const
 export type LuminaPlusView = typeof LUMINA_PLUS_VIEWS[number]
@@ -40,11 +41,11 @@ export function filledSegments(percent?: number, count = 20): number {
   return value === undefined || value === 0 ? 0 : Math.ceil(Math.min(value, 100) / 100 * count)
 }
 
-export function loadMetric(server: Pick<ProbeServer, 'loadavg' | 'cpu_cores'>) {
+export function loadMetric(server: Pick<ProbeServer, 'loadavg' | 'cpu_cores' | 'cpu_threads'>) {
   const token = server.loadavg?.trim().split(/\s+/)[0]
   const value = token && /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(token) ? nonnegative(Number(token)) : undefined
-  const cores = nonnegative(server.cpu_cores)
-  return { value, percent: value !== undefined && cores !== undefined && cores > 0 ? value / cores * 100 : undefined }
+  const cpus = logicalCpus(server)
+  return { value, percent: value !== undefined && cpus !== undefined ? value / cpus * 100 : undefined }
 }
 
 /** Use the billed counter from the controller. Never re-add or double one-way traffic. */

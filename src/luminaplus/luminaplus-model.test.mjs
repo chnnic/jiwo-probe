@@ -184,6 +184,8 @@ test('load is normalized by actual core count only', () => {
   assert.equal(loadMetric({ loadavg: 'unknown', cpu_cores: 2 }).value, undefined)
   assert.equal(loadMetric({ loadavg: '-1 0 0', cpu_cores: 2 }).value, undefined)
   assert.equal(loadMetric({ loadavg: '1', cpu_cores: 0 }).percent, undefined)
+  assert.deepEqual(loadMetric({ loadavg: '1.2 1.4 1.4 1/330 42567', cpu_cores: 4, cpu_threads: 8 }), { value: 1.2, percent: 15 })
+  assert.equal(loadMetric({ loadavg: '1', cpu_threads: 2 }).percent, 50)
 })
 test('quota uses controller counter without doubling single-direction traffic', () => {
   for (const traffic_stats_mode of ['both', 'upload', 'download', 'max']) {

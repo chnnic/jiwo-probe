@@ -23,7 +23,7 @@ import {
   daysUntil,
   resolveRamPercent,
 } from '@/utils/format'
-import { timedLoadMetric, timedNetwork } from '@/utils/load'
+import { logicalCpus, timedLoadMetric, timedNetwork } from '@/utils/load'
 import { aggregatePingByTarget, hasPingData } from '@/utils/ping'
 import type { PingTask } from '@/api/client'
 import { getRecordRetentionHours } from '@/utils/retention'
@@ -486,12 +486,12 @@ export function NodeDetailPage({
                 label: 'LOAD AVG',
                 value: online ? (record?.load1 ?? 0) : 0,
                 unit: '',
-                max: Math.max(8, (node.cpu_cores ?? 1) * 2),
+                max: Math.max(8, logicalCpus(node) * 2),
                 fmt: (v: number) => v.toFixed(2),
                 status:
-                  (record?.load1 ?? 0) > (node.cpu_cores ?? 1) * 1.5
+                  (record?.load1 ?? 0) > logicalCpus(node) * 1.5
                     ? 'bad'
-                    : (record?.load1 ?? 0) > (node.cpu_cores ?? 1)
+                    : (record?.load1 ?? 0) > logicalCpus(node)
                       ? 'warn'
                       : 'good',
               },

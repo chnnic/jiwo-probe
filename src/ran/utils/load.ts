@@ -188,4 +188,10 @@ export function hasLoadData(h: LoadHistory): boolean {
   return (h?.records?.length ?? 0) > 0
 }
 
+/** loadavg is counted per logical CPU, so scale it by threads; fall back to cores when threads are not reported. */
+export function logicalCpus(node: { cpu_cores?: number | null; cpu_threads?: number | null } | null | undefined): number {
+  const counts = [node?.cpu_threads, node?.cpu_cores].filter((value): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0)
+  return counts.length ? Math.max(...counts) : 1
+}
+
 export type { LoadHistory, LoadRecord }

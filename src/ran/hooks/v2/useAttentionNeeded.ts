@@ -24,6 +24,7 @@
 import { useMemo } from 'react'
 import type { KomariNode, KomariRecord } from '@/types/komari'
 import { daysUntil, resolveRamPercent } from '@/utils/format'
+import { logicalCpus } from '@/utils/load'
 
 export type AttentionSeverity = 'critical' | 'warning' | 'info'
 
@@ -81,10 +82,11 @@ function scoreNode(node: KomariNode, record: KomariRecord | undefined): {
     else if (memPct > 85) hits.push({ score: 18, reason: `内存偏高 (${fmt(memPct, 0)}%)` })
   }
 
-  // Load
+  // Load: thresholds scale with logical CPUs so a busy 8-thread host is not flagged at load 5.
   if (typeof record.load1 === 'number') {
-    if (record.load1 > 8) hits.push({ score: 30, reason: `负载过高 (load ${fmt(record.load1)})` })
-    else if (record.load1 > 4) hits.push({ score: 15, reason: `负载偏高 (load ${fmt(record.load1)})` })
+    const cpus = logicalCpus(node)
+    if (record.load1 > Math.max(8, cpus * 2)) hits.push({ score: 30, reason: `负载过高 (load ${fmt(record.load1)})` })
+    else if (record.load1 > Math.max(4, cpus)) hits.push({ score: 15, reason: `负载偏高 (load ${fmt(record.load1)})` })
   }
 
   // Disk
