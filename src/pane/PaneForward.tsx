@@ -11,7 +11,7 @@ import {
 import { useNetworkSpeed } from '../use-network-speed'
 import { niceMax } from './pane-model'
 import { PaneSchemeContext, PaneSlats } from './PaneSlats'
-import { Speed, readPref, writePref } from './pane-ui'
+import { ScrubMark, Speed, readPref, useScrub, writePref } from './pane-ui'
 
 const STATUS_LABEL: Record<ForwardStatus, string> = { ok: '正常', warn: '降级', down: '中断' }
 const STATUS_TONE: Record<ForwardStatus, 'online' | 'high' | 'offline'> = { ok: 'online', warn: 'high', down: 'offline' }
@@ -19,12 +19,15 @@ const ROLE_LABEL = { entry: '入口', mid: '中转', exit: '出口' } as const
 // 状态条：正常蓝、降级橙、中断红、无数据是底格的淡灰
 const CELL_VAR: Record<CellTone, string> = { ok: '--pn-cell-ok', warn: '--pn-cell-warn', down: '--pn-danger', idle: '--pn-slat-ground' }
 
-/** 一排状态格（近 24 小时或近 1 小时），每格一个时间段；画在画布上，指针经过时显示那一格的说明 */
+/** 一排状态格（近 24 小时或近 1 小时），每格一个时间段；画在画布上，指针经过或手指滑过时显示那一格的说明 */
 function PaneCells({ cells, label }: { cells: { tone: CellTone; label: string }[]; label: string }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const dark = useContext(PaneSchemeContext)
   const [size, setSize] = useState(0)
-  const [hover, setHover] = useState<{ left: number; text: string } | null>(null)
+  const { hover, handlers } = useScrub((x, width) => {
+    const index = Math.max(0, Math.min(cells.length - 1, Math.floor(x / width * cells.length)))
+    return cells[index] ? { text: cells[index].label, at: (index + 0.5) * width / cells.length } : null
+  })
   useEffect(() => {
     const element = canvas.current
     if (!element || typeof ResizeObserver === 'undefined') return
@@ -51,13 +54,9 @@ function PaneCells({ cells, label }: { cells: { tone: CellTone; label: string }[
       context.fillRect(start, 0, Math.max(1, end - start - gap), height)
     }
   }, [cells, dark, size])
-  return <div className="pn-cells" onPointerLeave={() => setHover(null)} onPointerMove={(event) => {
-    const rect = event.currentTarget.getBoundingClientRect()
-    const index = Math.floor((event.clientX - rect.left) / rect.width * cells.length)
-    setHover(cells[index] ? { left: Math.max(0, Math.min(rect.width, event.clientX - rect.left)), text: cells[index].label } : null)
-  }}>
+  return <div className="pn-cells" data-scrub="" {...handlers}>
     <canvas ref={canvas} role="img" aria-label={label} />
-    {hover && <span className="pn-slats-readout" style={{ left: hover.left }}>{hover.text}</span>}
+    <ScrubMark hover={hover} />
   </div>
 }
 

@@ -199,6 +199,12 @@
 .pn-slats canvas, .pn-cells canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 .pn-cells { height: 8px; }
 .pn-slats-readout { position: absolute; bottom: calc(100% + 4px); z-index: 15; padding: 3px 8px; border-radius: 7px; background: var(--pn-pop); box-shadow: var(--pn-pop-shadow); font: 600 11px/1.5 var(--pn-mono); white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
+/* 能读数的图表：横向滑动交给页面脚本读数，竖向照常滚动页面；长按不弹系统菜单、不选中文字 */
+.pn-slats[data-scrub], .pn-cells[data-scrub] { touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.pn-scrub-line { position: absolute; top: 0; bottom: 0; z-index: 1; width: 1px; margin-left: -.5px; background: var(--pn-fg); opacity: .5; pointer-events: none; }
+.pn-cells .pn-scrub-line { top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; opacity: .85; }
+/* 状态条只有 8px 高，触屏上把可触摸范围上下各扩 12px */
+@media (pointer: coarse) { .pn-cells[data-scrub]::before { content: ""; position: absolute; inset: -12px 0; } }
 .pn-chart { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .pn-axis { display: flex; flex-direction: column; justify-content: space-between; min-width: 38px; color: var(--pn-faint); font-size: 10px; line-height: 1; text-align: right; }
 .pn-timeline { display: flex; justify-content: space-between; margin-top: 5px; padding-right: 46px; color: var(--pn-faint); font-size: 10px; }
@@ -411,6 +417,8 @@
   /* 概览改成横向翻页：一屏一块，露出下一块的边 */
   .pn-overview, .pn-overview[data-map] { display: flex; gap: 10px; margin-inline: -12px; padding: 0 12px 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .pn-overview > .pn-panel { flex: 0 0 calc(100% - 22px); scroll-snap-align: center; }
+  /* 概览在手机上是横向翻页：这里的图表不拦横向滑动（翻页优先），点一下看数值 */
+  .pn-overview .pn-slats[data-scrub] { touch-action: auto; }
   .pn-overview::-webkit-scrollbar { display: none; }
   .pn-main > .pn-panel { margin-top: 0; }
   .pn-main > .pn-panel + .pn-panel { margin-top: 12px; }

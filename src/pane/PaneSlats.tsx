@@ -1,6 +1,7 @@
 // 点阵柱图：每列一摞小方格，数值越大点亮越多。画在画布上，数据变了才重画一次，没有逐帧动画。
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { columnSource, resampleColumns, resampleFlags, slatLevels } from './pane-model'
+import { ScrubMark, useScrub } from './pane-ui'
 
 /** 明暗切换后画布要按新配色重画；数值就是当前是否深色 */
 export const PaneSchemeContext = createContext(false)
@@ -46,7 +47,6 @@ export function PaneSlats({ values, max, tone = 'ink', flags, height = 92, label
   const canvas = useRef<HTMLCanvasElement>(null)
   const dark = useContext(PaneSchemeContext)
   const [size, setSize] = useState(0)
-  const [hover, setHover] = useState<{ left: number; text: string } | null>(null)
 
   useEffect(() => {
     const element = canvas.current
@@ -92,24 +92,25 @@ export function PaneSlats({ values, max, tone = 'ink', flags, height = 92, label
     }
   }, [values, max, tone, flags, dark, size, live])
 
-  const readout = format ? (event: React.PointerEvent<HTMLDivElement>) => {
+  // 指针（或手指）所在的那一列：读出数值，标线对到这一列的正中
+  const { hover, handlers } = useScrub((x) => {
     const element = canvas.current
     const grid = element && measure(element)
-    if (!element || !grid || !values.length) return setHover(null)
-    const rect = element.getBoundingClientRect()
-    const column = Math.floor(((event.clientX - rect.left) * grid.ratio - grid.left) / grid.pitch)
-    if (column < 0 || column >= grid.columns) return setHover(null)
+    if (!format || !grid || !values.length) return null
+    const column = Math.max(0, Math.min(grid.columns - 1, Math.floor((x * grid.ratio - grid.left) / grid.pitch)))
     const index = columnSource(column, values.length, grid.columns, !live)
     const value = index >= 0 ? values[index] : undefined
-    if (value === undefined) return setHover(null)
+    if (value === undefined) return null
     const time = times?.[index]
     const clock = time ? new Date(time * 1000).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : ''
-    const text = `${clock ? `${clock} · ` : ''}${value === null ? '无数据' : format(value)}${flags?.[index] ? ' · 有丢包' : ''}`
-    setHover({ left: Math.max(0, Math.min(rect.width, event.clientX - rect.left)), text })
-  } : undefined
+    return {
+      text: `${clock ? `${clock} · ` : ''}${value === null ? '无数据' : format(value)}${flags?.[index] ? ' · 有丢包' : ''}`,
+      at: (grid.left + column * grid.pitch + grid.cell / 2) / grid.ratio,
+    }
+  })
 
-  return <div className={`pn-slats${className ? ` ${className}` : ''}`} style={{ height }} onPointerMove={readout} onPointerLeave={readout && (() => setHover(null))}>
+  return <div className={`pn-slats${className ? ` ${className}` : ''}`} style={{ height }} data-scrub={format ? '' : undefined} {...(format ? handlers : undefined)}>
     <canvas ref={canvas} role="img" aria-label={label} />
-    {hover && <span className="pn-slats-readout" style={{ left: hover.left }}>{hover.text}</span>}
+    <ScrubMark hover={hover} />
   </div>
 }

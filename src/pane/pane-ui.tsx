@@ -1,4 +1,5 @@
 // Pane 主题几个文件共用的小部件和小工具
+import { useEffect, useRef, useState } from 'react'
 import type { ProbeServer } from '../types'
 import { hasLeadingFlag, probeRegion, regionFlag } from '../server-format'
 import { Twemoji } from '../Twemoji'
@@ -35,4 +36,86 @@ export function latencyTone(ms: number | undefined, loss: number | undefined): '
   if (ms === undefined || ms < 0) return 'bad'
   if ((loss ?? 0) >= 20) return 'bad'
   return ms >= 200 || (loss ?? 0) > 0 ? 'warn' : undefined
+}
+
+export interface ScrubReadout { /** 读数文字 */ text: string; /** 标线位置：相对元素左边的 CSS 像素 */ at: number }
+const SCRUB_HOLD_MS = 3000
+
+/**
+ * 图表读数的指针处理，画布图表和状态条共用。
+ * 鼠标：悬停即显示，移出收起。
+ * 触屏：点一下，或按住横向滑动，显示手指所在那一列的数值；滑出图表两端就停在首尾一列；
+ * 手指离开后读数留 3 秒，点别处立即收起。竖向滑动照常滚动页面（元素自己要设 touch-action: pan-y），
+ * 所以横向位移明显大于竖向才开始读数，免得滚动起手时闪一下。
+ */
+export function useScrub(read: (x: number, width: number) => ScrubReadout | null) {
+  const [hover, setHover] = useState<(ScrubReadout & { ratio: number }) | null>(null)
+  const reader = useRef(read)
+  reader.current = read
+  const touch = useRef<{ x: number; y: number; sliding: boolean } | null>(null)
+  const host = useRef<HTMLElement | null>(null)
+  const timer = useRef(0)
+  const shown = hover !== null
+
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  // 读数留在屏幕上的那几秒里，点图表以外的地方就收起
+  useEffect(() => {
+    if (!shown) return
+    const dismiss = (event: PointerEvent) => {
+      if (host.current && event.target instanceof Node && host.current.contains(event.target)) return
+      window.clearTimeout(timer.current)
+      setHover(null)
+    }
+    document.addEventListener('pointerdown', dismiss, true)
+    return () => document.removeEventListener('pointerdown', dismiss, true)
+  }, [shown])
+
+  const show = (element: HTMLElement, clientX: number) => {
+    const rect = element.getBoundingClientRect()
+    if (rect.width <= 0) return setHover(null)
+    const result = reader.current(Math.max(0, Math.min(rect.width - 0.01, clientX - rect.left)), rect.width)
+    setHover(result && { ...result, ratio: Math.max(0, Math.min(1, result.at / rect.width)) })
+  }
+  const hide = () => { window.clearTimeout(timer.current); setHover(null) }
+
+  const handlers = {
+    onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+      host.current = event.currentTarget
+      if (event.pointerType === 'mouse') return
+      window.clearTimeout(timer.current)
+      touch.current = { x: event.clientX, y: event.clientY, sliding: false }
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
+      host.current = event.currentTarget
+      if (event.pointerType === 'mouse') return show(event.currentTarget, event.clientX)
+      const start = touch.current
+      if (!start) return
+      if (!start.sliding) {
+        const dx = Math.abs(event.clientX - start.x), dy = Math.abs(event.clientY - start.y)
+        if (dx < 4 || dx <= dy) return
+        start.sliding = true
+      }
+      show(event.currentTarget, event.clientX)
+    },
+    onPointerUp: (event: React.PointerEvent<HTMLElement>) => {
+      if (event.pointerType === 'mouse' || !touch.current) return
+      touch.current = null
+      show(event.currentTarget, event.clientX)
+      window.clearTimeout(timer.current)
+      timer.current = window.setTimeout(() => setHover(null), SCRUB_HOLD_MS)
+    },
+    // 浏览器把这次触摸接管成滚动了
+    onPointerCancel: () => { touch.current = null; hide() },
+    onPointerLeave: (event: React.PointerEvent<HTMLElement>) => { if (event.pointerType === 'mouse') hide() },
+  }
+  return { hover, handlers }
+}
+
+/** 读数气泡和标线：气泡按所在位置的比例平移，靠左时向右展开、靠右时向左展开，不伸出图表两端 */
+export function ScrubMark({ hover }: { hover: (ScrubReadout & { ratio: number }) | null }) {
+  if (!hover) return null
+  return <>
+    <i className="pn-scrub-line" style={{ left: hover.at }} />
+    <span className="pn-slats-readout" style={{ left: hover.at, transform: `translateX(${-hover.ratio * 100}%)` }}>{hover.text}</span>
+  </>
 }
