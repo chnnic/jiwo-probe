@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, Clock, RotateCcw, Unplug } from 'lucide-react'
 import type { ProbeBucket, ProbePingSeries } from './types'
 import { useProbe } from './use-probe'
-import { pingTargetOptions, resolvePingGroups } from './ping-groups'
+import { MAX_CONTROLLER_PING_TARGETS, pingTargetOptions, resolvePingGroups } from './ping-groups'
 import { LuminaHealthBars, luminaHeatColor } from './components/LuminaHealthBars'
 import { TrendDialog } from './deferred'
 import './card-ping-groups.css'
@@ -13,7 +13,7 @@ type Mode = 'latency' | 'loss'
 function readSelections(key: string): Array<string | null> {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(key) || 'null')
-    return Array.isArray(value) ? value.slice(0, 3).map(item => typeof item === 'string' ? item : null) : []
+    return Array.isArray(value) ? value.slice(0, MAX_CONTROLLER_PING_TARGETS).map(item => typeof item === 'string' ? item : null) : []
   } catch { return [] }
 }
 

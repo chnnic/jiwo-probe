@@ -1,12 +1,15 @@
 import type { ProbeBucket, ProbePingSeries } from './types'
 
+/** 主控「延迟丢包探测点」最多选 6 个；Cloudflare 变量仍是 1～3 组。 */
+export const MAX_CONTROLLER_PING_TARGETS = 6
+
 export interface PingGroupConfig {
-  count: 1 | 2 | 3
+  count: 1 | 2 | 3 | 4 | 5 | 6
   defaultTargets: string[]
   intlTargets: string[]
-  /** 主控「三网延迟」生效时为 true：槽位没命中就显示「—」，不拿国际目标补位（与主控探针页一致）。 */
+  /** 主控的探测点（tri_isp）生效时为 true：槽位没命中就显示「—」，不拿国际目标补位（与主控探针页一致）。 */
   strict?: boolean
-  /** 主控「三网延迟」生效时带上 Cloudflare 的原设置：这台服务器一个三网代表点都没探（例如只探海外目标）时改用它。 */
+  /** 主控的探测点生效时带上 Cloudflare 的原设置：这台服务器一个探测点都没探（例如只探海外目标）时改用它。 */
   fallback?: PingGroupConfig
 }
 
@@ -87,23 +90,19 @@ export function parsePingGroupConfig(input: { count?: unknown; defaultTargets?: 
 
 export const DEFAULT_PING_GROUP_CONFIG = parsePingGroupConfig()
 
-const TRI_ISP_ORDER = ['telecom', 'unicom', 'mobile']
-
 /**
- * 主控开了「三网延迟」（公开接口的 tri_isp）时，卡片延迟组以主控选的电信 / 联通 / 移动代表点为准，
- * 覆盖 Cloudflare 运行时变量 PROBE_PING_* 的组数与默认目标；主控没开或没给出任何代表点时原样返回。
- * 原设置留在 fallback 里，供没有任何三网代表点的服务器使用（见 resolvePingGroups）。
- * 按 key 匹配（展示名可能被改），顺序固定为电信、联通、移动。
+ * 主控开了「延迟丢包探测点」（公开接口的 tri_isp，v0.6.5 及更早叫「三网延迟」）时，卡片延迟组以主控选的探测点为准，
+ * 覆盖 Cloudflare 运行时变量 PROBE_PING_* 的组数与默认目标；主控没开或没给出任何探测点时原样返回。
+ * 原设置留在 fallback 里，供没有任何探测点的服务器使用（见 resolvePingGroups）。
+ * 按 key 匹配（展示名可能被改）。顺序就是主控下发的顺序：v0.6.6 起管理员任选 1～6 个、可调顺序、同一家运营商可以选多个；
+ * 老主控固定按电信、联通、移动三个槽位下发，同样照原顺序。重复的 key 只留第一个。
  */
 export function applyTriIsp(config: PingGroupConfig, tri?: { enabled?: boolean; targets?: Array<{ isp?: string; key?: string }> } | null): PingGroupConfig {
   if (tri?.enabled !== true || !Array.isArray(tri.targets)) return config
-  const slots = tri.targets
-    .filter(item => item && typeof item.key === 'string' && item.key.trim())
-    .map((item, index) => ({ key: item.key!.trim(), rank: TRI_ISP_ORDER.indexOf(String(item.isp || '').trim().toLowerCase()), index }))
-    .sort((a, b) => (a.rank < 0 ? 9 : a.rank) - (b.rank < 0 ? 9 : b.rank) || a.index - b.index)
-    .slice(0, 3)
-  if (!slots.length) return config
-  return { count: slots.length as 1 | 2 | 3, defaultTargets: slots.map(item => item.key), intlTargets: config.intlTargets, strict: true, fallback: config }
+  const keys = [...new Set(tri.targets.flatMap(item => item && typeof item.key === 'string' && item.key.trim() ? [item.key.trim()] : []))]
+    .slice(0, MAX_CONTROLLER_PING_TARGETS)
+  if (!keys.length) return config
+  return { count: keys.length as PingGroupConfig['count'], defaultTargets: keys, intlTargets: config.intlTargets, strict: true, fallback: config }
 }
 
 export function pingScope(series: ProbePingSeries): 'cn' | 'intl' | 'unknown' {

@@ -181,7 +181,7 @@ test('趋势图分组：内地、海外不含 IPv6 线路，IPv6 一组含 IPv6 
   assert.deepEqual(plain.map(item => [item.key, item.label, item.current_ms]), [['__avg__', '平均', 90], ['sh-ct-v4', '上海电信', 50], ['intl-web-cloudflare', 'Cloudflare', 200]])
 })
 
-test('主控开启三网延迟时优先用主控的三个代表点，没开时保留 Cloudflare 设置', () => {
+test('主控开启延迟丢包探测点时优先用主控选的点并照它的顺序，没开时保留 Cloudflare 设置', () => {
   const cf3 = parsePingGroupConfig({ count: 2, defaultTargets: '平均延迟,海外延迟' })
   assert.equal(applyTriIsp(cf3, undefined), cf3)
   assert.equal(applyTriIsp(cf3, { enabled: false, targets: [{ isp: 'telecom', key: 'bj-ct-v4' }] }), cf3)
@@ -193,10 +193,30 @@ test('主控开启三网延迟时优先用主控的三个代表点，没开时�
     { isp: 'unicom', key: 'bj-cu-v4', label: '北京联通' },
   ] })
   assert.equal(tri.count, 3)
-  assert.deepEqual(tri.defaultTargets, ['bj-ct-v4', 'bj-cu-v4', 'bj-cm-v4'])
+  assert.deepEqual(tri.defaultTargets, ['bj-cm-v4', 'bj-ct-v4', 'bj-cu-v4'])
   assert.equal(tri.strict, true)
   assert.equal(tri.fallback, cf3)
   assert.deepEqual(tri.intlTargets, cf3.intlTargets)
+})
+
+test('主控 v0.6.6 的探测点不限三个：最多六个、同一家运营商可以多个、重复的 key 只留一个', () => {
+  const cf = parsePingGroupConfig()
+  const five = applyTriIsp(cf, { enabled: true, targets: [
+    { isp: 'telecom', key: 'sh-ct-v4' }, { isp: 'telecom', key: 'bj-ct-v4' }, { isp: 'intl', key: 'intl-web-google' },
+    { isp: 'telecom', key: 'sh-ct-v4' }, { isp: 'mobile', key: 'bj-cm-v4' }, { isp: '', key: 'custom-1' },
+  ] })
+  assert.equal(five.count, 5)
+  assert.deepEqual(five.defaultTargets, ['sh-ct-v4', 'bj-ct-v4', 'intl-web-google', 'bj-cm-v4', 'custom-1'])
+  const many = applyTriIsp(cf, { enabled: true, targets: Array.from({ length: 9 }, (_, index) => ({ isp: 'unicom', key: `t${index}` })) })
+  assert.equal(many.count, 6)
+  assert.deepEqual(many.defaultTargets, ['t0', 't1', 't2', 't3', 't4', 't5'])
+  const one = applyTriIsp(cf, { enabled: true, targets: [{ isp: 'unicom', key: 'bj-cu-v4' }] })
+  assert.equal(one.count, 1)
+  const groups = resolvePingGroups(all, five, [null, null, null, null, 'intl-web-cloudflare'])
+  assert.equal(groups.length, 5)
+  assert.equal(groups[0].target?.key, 'sh-ct-v4')
+  assert.equal(groups[4].target?.key, 'intl-web-cloudflare')
+  assert.equal(groups.some(group => group.fallback), false)
 })
 
 test('三网延迟模式按 key 命中，缺的槽位留空不拿国际目标补位，手动选择仍然优先', () => {
