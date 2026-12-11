@@ -11,12 +11,13 @@ import {
 import { useNetworkSpeed } from '../use-network-speed'
 import { niceMax } from './pane-model'
 import { PaneSchemeContext, PaneSlats } from './PaneSlats'
-import { Speed } from './pane-ui'
+import { Speed, readPref, writePref } from './pane-ui'
 
 const STATUS_LABEL: Record<ForwardStatus, string> = { ok: '正常', warn: '降级', down: '中断' }
 const STATUS_TONE: Record<ForwardStatus, 'online' | 'high' | 'offline'> = { ok: 'online', warn: 'high', down: 'offline' }
 const ROLE_LABEL = { entry: '入口', mid: '中转', exit: '出口' } as const
-const CELL_VAR: Record<CellTone, string> = { ok: '--pn-success', warn: '--pn-warn', down: '--pn-danger', idle: '--pn-slat-ground' }
+// 状态条：正常蓝、降级橙、中断红、无数据是底格的淡灰
+const CELL_VAR: Record<CellTone, string> = { ok: '--pn-cell-ok', warn: '--pn-cell-warn', down: '--pn-danger', idle: '--pn-slat-ground' }
 
 /** 一排状态格（近 24 小时或近 1 小时），每格一个时间段；画在画布上，指针经过时显示那一格的说明 */
 function PaneCells({ cells, label }: { cells: { tone: CellTone; label: string }[]; label: string }) {
@@ -60,6 +61,21 @@ function PaneCells({ cells, label }: { cells: { tone: CellTone; label: string }[
   </div>
 }
 
+/** 网格当前排了几列（auto-fill 的结果），宽度变了重新量 */
+function useGridColumns(ref: React.RefObject<HTMLElement | null>): number {
+  const [columns, setColumns] = useState(3)
+  useEffect(() => {
+    const element = ref.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const measure = () => setColumns(Math.max(1, getComputedStyle(element).gridTemplateColumns.split(' ').filter(Boolean).length))
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [ref])
+  return columns
+}
+
 export default function PaneForward({ data }: { data: ProbePayload }) {
   // 探针列表里的名字：不在列表里又没有探测结果的转发成员算「未探测」，不算异常
   const probed = useMemo<ProbedNames | undefined>(() => {
@@ -69,14 +85,24 @@ export default function PaneForward({ data }: { data: ProbePayload }) {
   const chains = useMemo(() => sortChains(data.forward || [], probed), [data.forward, probed])
   const summary = useMemo(() => forwardSummary(data.forward || [], probed), [data.forward, probed])
   const [open, setOpen] = useState<string | null>(null)
+  const [all, setAll] = useState(() => readPref('jiwo-pane-forward-all', '0') === '1')
+  const grid = useRef<HTMLDivElement>(null)
+  const columns = useGridColumns(grid)
+  // 默认只铺两行（单列时 3 条）；异常的链排在最前面，而且不管多少条都不折叠
+  const abnormal = summary.warn + summary.down
+  const limit = Math.max(columns > 1 ? columns * 2 : 3, abnormal)
+  const shown = all || chains.length <= limit ? chains : chains.slice(0, limit)
   return <section className="pn-panel pn-forward" aria-label="转发链">
     <div className="pn-panel-head">
       <h2><Waypoints size={15} />转发链<span className="pn-count pn-mono">{summary.total}</span></h2>
       <p className="pn-legend">{(['ok', 'warn', 'down'] as const).map((status) => <span key={status}><i className="pn-dot" data-tone={STATUS_TONE[status]} />{STATUS_LABEL[status]} <b className="pn-mono">{summary[status]}</b></span>)}</p>
     </div>
-    {chains.length ? <div className="pn-chain-grid">{chains.map(({ chain, status, reasons }) => (
+    {chains.length ? <div className="pn-chain-grid" ref={grid}>{shown.map(({ chain, status, reasons }) => (
       <ChainCard key={chain.name} chain={chain} status={status} reasons={reasons} probed={probed} open={open === chain.name} onToggle={() => setOpen(open === chain.name ? null : chain.name)} />
     ))}</div> : <p className="pn-empty">暂无转发链数据，等待主控上报。</p>}
+    {chains.length > limit && <button type="button" className="pn-ctl pn-expand pn-forward-more" aria-expanded={all} onClick={() => { setAll(!all); writePref('jiwo-pane-forward-all', all ? '0' : '1') }}>
+      {all ? '收起' : `展开全部 ${chains.length} 条`}<ChevronDown size={13} />
+    </button>}
   </section>
 }
 
