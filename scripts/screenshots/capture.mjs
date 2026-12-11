@@ -34,6 +34,8 @@ const SHOTS = [
   ['flat', 'flat', 'light', 1440, 1000],
   ['nezha-light', 'nezha-light', null, 1440, 1000],
   ['nezha-dark', 'nezha-dark', null, 1440, 1000],
+  ['pane-light', 'pane-light', null, 1440, 1000],
+  ['pane-dark', 'pane-dark', null, 1440, 1000],
   ['sweet-light', 'sweet-light', null, 1440, 1000],
   ['sweet-dark', 'sweet-dark', null, 1440, 1000],
   ['glass-light', 'glass-light', null, 1440, 1000],

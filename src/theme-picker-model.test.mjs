@@ -2,12 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { THEME_OPTIONS, pickerPosition, pickerNextIndex } from './theme-picker-model.ts'
 
-test('picker exposes all 15 themes and automatic choice exactly once', () => {
-  assert.equal(THEME_OPTIONS.length, 16)
-  assert.equal(new Set(THEME_OPTIONS.map(option => option.value)).size, 16)
+test('picker exposes all 16 themes and automatic choice exactly once', () => {
+  assert.equal(THEME_OPTIONS.length, 17)
+  assert.equal(new Set(THEME_OPTIONS.map(option => option.value)).size, 17)
   assert.equal(THEME_OPTIONS[0].value, null)
   assert.ok(THEME_OPTIONS.some(option => option.value === 'ran'))
   assert.ok(THEME_OPTIONS.some(option => option.value === 'nezha'))
+  assert.ok(THEME_OPTIONS.some(option => option.value === 'pane'))
   assert.ok(THEME_OPTIONS.some(option => option.value === 'sweet'))
   assert.ok(THEME_OPTIONS.some(option => option.value === 'meow'))
   assert.ok(THEME_OPTIONS.some(option => option.value === 'mono'))

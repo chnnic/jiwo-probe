@@ -1,7 +1,7 @@
 /** 内置主题与 Ran 变体统一忽略大小写；未知自定义 CSS 类名保持原样。 */
 const BUILTIN_THEMES = new Set([
   'pixel', 'flat', 'anime', 'glass', 'sweet', 'meow', 'mono', 'lumina', 'luminaplus', 'premium',
-  'ran', 'glassmorphism', 'emerald', 'lite', 'mini', 'nezha',
+  'ran', 'glassmorphism', 'emerald', 'lite', 'mini', 'nezha', 'pane',
   'luminagold', 'luminaplatinum', 'premiumplatinum', 'premiumlight',
   'ran-night', 'ran-mist', 'ran-ember', 'ran-sakura', 'ran-lavender',
   'ran-tomcat', 'ran-teal', 'ran-midnight', 'ran-mint', 'ran-butter', 'ran-ji',
@@ -43,6 +43,8 @@ export function parseThemeName(raw: string): { theme: string; gold: boolean; pla
   if (lower === 'sweetdark') return { theme: 'sweet', gold: false, platinum: false, light: false }
   if (lower === 'nezhalight') return { theme: 'nezha', gold: false, platinum: false, light: true }
   if (lower === 'nezhadark') return { theme: 'nezha', gold: false, platinum: false, light: false }
+  if (lower === 'panelight') return { theme: 'pane', gold: false, platinum: false, light: true }
+  if (lower === 'panedark') return { theme: 'pane', gold: false, platinum: false, light: false }
   if (lower === 'lite' || lower === 'mini') return { theme: 'lite', gold: false, platinum: false }
   if (lower === 'litelight' || lower === 'minilight') return { theme: 'lite', gold: false, platinum: false, light: true }
   if (lower === 'litedark' || lower === 'minidark') return { theme: 'lite', gold: false, platinum: false, light: false }

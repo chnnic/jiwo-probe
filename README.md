@@ -49,6 +49,8 @@
 | [<img src="docs/screenshots/emerald.png" alt="Emerald" width="100%">](docs/screenshots/emerald.png) | [<img src="docs/screenshots/ran.png" alt="Ran" width="100%">](docs/screenshots/ran.png) |
 | **哪吒 · 浅色** | **哪吒 · 深色** |
 | [<img src="docs/screenshots/nezha-light.png" alt="哪吒浅色" width="100%">](docs/screenshots/nezha-light.png) | [<img src="docs/screenshots/nezha-dark.png" alt="哪吒深色" width="100%">](docs/screenshots/nezha-dark.png) |
+| **Pane · 浅色** | **Pane · 深色** |
+| [<img src="docs/screenshots/pane-light.png" alt="Pane 浅色" width="100%">](docs/screenshots/pane-light.png) | [<img src="docs/screenshots/pane-dark.png" alt="Pane 深色" width="100%">](docs/screenshots/pane-dark.png) |
 | **天真 · 浅色** | **天真 · 星空糖果** |
 | [<img src="docs/screenshots/sweet-light.png" alt="天真浅色" width="100%">](docs/screenshots/sweet-light.png) | [<img src="docs/screenshots/sweet-dark.png" alt="天真深色" width="100%">](docs/screenshots/sweet-dark.png) |
 | **液态玻璃 · 浅色** | **液态玻璃 · 深色** |
@@ -170,6 +172,22 @@ Lumina 的普通浅色／暗色使用 Claude Paper 纸面布局与莫兰迪配�
 - 服务器卡片：在线点、国旗、名称，名字下面是价格、剩余天数与剩余比例条；CPU／内存／存储百分比与 3px 占用条（超过 70% 橙、超过 90% 红），上传／下载网速（跟随 `PROBE_NETWORK_SPEED_UNIT`），本期上传／下载流量，以及流量额度（绿）与三网回程（蓝）两种标签。离线卡片只留名称与计费信息。手机和平板（1024px 以下）卡片内容整体居中：在线点、国旗、名称一行，价格与剩余天数并排在下面，五项指标铺满整行。列表视图一行一台，多出系统、在线时间、上传／下载总量几列，放不下时横向滚动。
 - 点卡片打开与 Lite / LuminaPlus 相同的六标签详情页，配色跟随哪吒主题。默认自定义背景名单不含哪吒，需要时在 `PROBE_BACKGROUND_THEMES` 中加入 `nezha`。
 
+### Pane（独立主题）
+
+厚玻璃面板加点阵图表的整页主题（2026-12-11）。页面结构参考 [Komari Pane](https://github.com/PRSSTRA/komari-theme-pane)，材质规则参考 [Solid Glass](https://github.com/deeplethe/solid-glass)（均为 MIT），代码照 Jiwo 的数据重新写，不打包对方的源码、样式、字体或图片；来源说明见 [`src/pane/NOTICE.md`](src/pane/NOTICE.md)。卡片、列表、详情、转发链、地图都是这套主题自己的，不套用其他主题的页面。
+
+- 从右上角主题菜单选择 **Pane**；主控主题名填 `pane` 跟随系统明暗，`pane-light` / `pane-dark` 固定浅色或深色。页头的 深色 / 浅色 / 自动 三个按钮是访客自己的选择（浏览器记在 `jiwo-pane-mode`），优先于主控；自动：主控写了明暗后缀就跟随主控，否则跟随系统。
+- 材质：面板、卡片、浮层三级厚度，质感只在边缘（顶沿高光、一圈细线、底下的影子），面上不做渐变；轨道和标签槽是凹进去的；悬停、选中、展开用同一块小的透明玻璃。页面底色是平的，面板不使用 `backdrop-filter`，系统开启「降低透明度」时三级玻璃换成不透的面。
+- 页头：左边是状态胶囊（在线台数、数据通道，点开看在线 / 高载 / 离线台数和最近同步时间），右边是明暗、主题选择和 Passkey 登录。站点标题以大号淡字垫在概览后面。
+- 概览三块：
+  - **全球节点分布**：点阵世界地图画在一张画布上，夜半球的点更暗（晨昏线每 5 分钟更新），有服务器的国家是按 在线 / 高载 / 离线 台数分色的方块，指针经过或点击列出该国服务器并可进入详情。地图数据按需加载；主控关闭地区分布（`show_globe`）时不显示。
+  - **网络与流量**：本期流量合计，全站上行 / 下行合计的点阵走势。主控公开接口没有全站合计的历史，这两张图从打开页面那一刻开始画。
+  - **实时事件**：打开页面后观察到的上线、离线、负载偏高与恢复，可只看异常，点一条进入该服务器详情。事件只存在当前页面里，刷新后重新开始。
+- 服务器面板：按大洲分组的标签、搜索、仅看在线、卡片 / 列表切换、十种排序（开关和排序记在浏览器里）。卡片显示 CPU（带负载）、内存、磁盘、流量额度四条占用条（70% 以上橙、90% 以上红），上下行网速与本期上下行流量，延迟组（目标与其他主题一致：主控探测点或 `PROBE_PING_*`），以及服务商、三网回程、到期天数标签。CPU 或内存达到 90% 记为「高载」。
+- 详情：KPI 四格，「负载历史 | Ping 延迟」点阵图（时间范围跟随 `history_days`，延迟图红格表示那一格有丢包或超时），网速历史、系统信息、流量与账单、每日流量、三网回程、解锁检测。地址是 `#/server/<序号>`，可复制链接。
+- 转发链：每条链一张卡片（端到端延迟、丢包、抖动、24 小时可用率、实时速率、24 小时状态条），展开看各跳拓扑、选路段、近 1 小时趋势和 7 天流量。状态、未探测、可信趋势的口径与其他主题相同（`forward-model.ts`）。
+- 首版没有做的：逐对延迟矩阵和按天的流量明细（其他主题的转发链视图里有）、卡片上改选延迟目标的下拉框（在其他主题里选过的目标在这里同样生效）、自定义背景图、多语言、手机底部导航栏。
+
 ### Lite（独立主题）
 
 借鉴 [tz.8787.de](https://tz.8787.de/) 的紧凑信息布局，使用 Jiwo 自己的数据接口和组件实现，不复制站点数据或品牌素材，也不替换已有主题。
@@ -235,6 +253,7 @@ Lumina 的普通浅色／暗色使用 Claude Paper 纸面布局与莫兰迪配�
 | `emerald` | Emerald 整页主题 |
 | `lite` / `lite-light` / `lite-dark` | Lite 自动明暗 / 固定浅色 / 固定深色 |
 | `nezha` / `nezha-light` / `nezha-dark` | 哪吒 跟随系统明暗 / 固定浅色 / 固定深色 |
+| `pane` / `pane-light` / `pane-dark` | Pane 跟随系统明暗 / 固定浅色 / 固定深色 |
 | `luminaplus` / `luminaplus-light` / `luminaplus-dark` | LuminaPlus 自动明暗 / 固定浅色 / 固定深色 |
 | `luminaplus-paper` | LuminaPlus 内的 Paper 陶纸暖纸配色（固定，不随时间变暗） |
 | 其他自定义名 | 经典界面 + `theme-{name}` 类（站长自写 CSS 接管） |
@@ -474,7 +493,7 @@ ProbeHub 连接或快照异常时会自动回退到原来的主控直连，不�
 - Node.js 22 或更高版本、npm 10 或更高版本
 - 主控具有可由 Cloudflare 访问的 HTTPS 地址
 
-十套主题的页首均提供 Passkey 登录入口，按钮、键盘焦点和错误提示随当前主题配色；Glassmorphism、Emerald 和 Ran（含各配色变体）使用各自的原生按钮样式。如需从外置探针使用 Passkey 登录，先在主控注册 Passkey，并在主控的 `MMWX_WEBAUTHN_RELATED_ORIGINS` 中加入探针完整来源（例如 `https://tz.example.com`）。探针只提供登录入口，不提供 Passkey 注册。
+十一套主题的页首均提供 Passkey 登录入口，按钮、键盘焦点和错误提示随当前主题配色；Glassmorphism、Emerald 和 Ran（含各配色变体）使用各自的原生按钮样式。如需从外置探针使用 Passkey 登录，先在主控注册 Passkey，并在主控的 `MMWX_WEBAUTHN_RELATED_ORIGINS` 中加入探针完整来源（例如 `https://tz.example.com`）。探针只提供登录入口，不提供 Passkey 注册。
 
 先进入主控的"系统设置 → 探针"，启用探针、选择展示服务器和指标，然后生成"独立探针访问密钥"。密钥明文只显示一次，请立即保存，切勿提交到 Git。
 

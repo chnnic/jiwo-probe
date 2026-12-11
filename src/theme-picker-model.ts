@@ -17,6 +17,7 @@ export const THEME_OPTIONS: { value: ThemeName | null; label: string; color: str
   { value: 'emerald', label: 'Emerald', color: '#46ad83' },
   { value: 'lite', label: 'Lite', color: '#9489cc' },
   { value: 'nezha', label: '哪吒', color: '#3b82f6' },
+  { value: 'pane', label: 'Pane', color: '#71717a' },
 ]
 
 export function pickerPosition(rect: { top: number; bottom: number; right: number }, viewport: { width: number; height: number }, height = 328) {

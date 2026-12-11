@@ -16,6 +16,8 @@ const DARK_OVERRIDE = 'mmwx-probe-dark-override'
 const THEME_OVERRIDE = 'mmwx-probe-theme-override'
 /** 哪吒主题访客的明暗选择：light / dark；不存在表示跟随系统 */
 export const NEZHA_MODE_KEY = 'jiwo-nezha-mode'
+/** Pane 主题访客的明暗选择：light / dark；不存在表示跟随系统 */
+export const PANE_MODE_KEY = 'jiwo-pane-mode'
 let runtimeBackground: ProbeBackgroundAppearance | undefined
 let runtimePingGroups = DEFAULT_PING_GROUP_CONFIG
 let runtimeNetworkSpeedUnit = DEFAULT_NETWORK_SPEED_UNIT
@@ -240,6 +242,12 @@ export function applyAppearance(input?: ProbeAppearance) {
     if (saved === 'light' || saved === 'dark') dark = saved === 'dark'
     else if (parsed.light !== undefined) dark = !parsed.light
     else dark = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches
+  } else if (theme === 'pane') {
+    // Pane 主题：访客手动选的明暗（jiwo-pane-mode）优先；主控写 pane-light / pane-dark 固定明暗；都没有时跟随系统
+    const saved = (() => { try { return localStorage.getItem(PANE_MODE_KEY) } catch { return null } })()
+    if (saved === 'light' || saved === 'dark') dark = saved === 'dark'
+    else if (parsed.light !== undefined) dark = !parsed.light
+    else dark = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches
   } else if (theme === 'premium') {
     const premiumMode = localStorage.getItem('premium-probe-color-mode')
     if (premiumMode === 'platinum') {
@@ -346,6 +354,24 @@ export function setNezhaMode(mode: 'light' | 'dark' | null) {
 export function getNezhaMode(): 'light' | 'dark' | null {
   try {
     const saved = localStorage.getItem(NEZHA_MODE_KEY)
+    return saved === 'light' || saved === 'dark' ? saved : null
+  } catch {
+    return null
+  }
+}
+
+/** Pane 主题：访客选浅色 / 深色，传 null 表示跟随系统 */
+export function setPaneMode(mode: 'light' | 'dark' | null) {
+  try {
+    if (mode) localStorage.setItem(PANE_MODE_KEY, mode)
+    else localStorage.removeItem(PANE_MODE_KEY)
+  } catch { /* 隐私模式下只在本页生效 */ }
+  applyAppearance()
+}
+
+export function getPaneMode(): 'light' | 'dark' | null {
+  try {
+    const saved = localStorage.getItem(PANE_MODE_KEY)
     return saved === 'light' || saved === 'dark' ? saved : null
   } catch {
     return null
