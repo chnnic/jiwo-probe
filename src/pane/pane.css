@@ -103,8 +103,9 @@
 
 /* ---- 基础 ---- */
 .pn-app { box-sizing: border-box; min-height: 100vh; padding: 14px 20px 0; color: var(--pn-fg); font: 13px/1.45 var(--pn-font); -webkit-font-smoothing: antialiased; }
-.pn-app :is(h1, h2, h3, h4, p, dl, dd, ol, ul), .pn-detail :is(h2, h3, h4, p, dl, dd, ol, ul) { margin: 0; padding: 0; }
-.pn-app :is(ol, ul), .pn-detail :is(ol, ul) { list-style: none; }
+/* 重置用 :where()，优先级只算外层一个类名：后面任何带类名的规则都能盖过它（写成 :is() 会多算一个标签，把单类名规则的边距压没） */
+:is(.pn-app, .pn-detail) :where(h1, h2, h3, h4, p, dl, dd, ol, ul) { margin: 0; padding: 0; }
+:is(.pn-app, .pn-detail) :where(ol, ul) { list-style: none; }
 .pn-app button, .pn-detail button { color: inherit; font: inherit; }
 .pn-app svg, .pn-detail svg { flex: none; }
 .pn-mono { font-family: var(--pn-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
@@ -299,7 +300,8 @@
 .pn-chain-stats dt abbr { margin-left: 2px; color: var(--pn-warn); text-decoration: none; cursor: help; }
 .pn-chain-stats dd { font-size: 16px; font-weight: 650; }
 .pn-chain-speed { display: flex; gap: 16px; padding: 7px 11px; font-size: 12.5px; font-weight: 600; }
-.pn-chain .pn-timeline { margin-top: -5px; padding-right: 0; }
+/* 只有卡片上那条状态格下面的时间贴近一点；展开后图表下面的时间照常留空，不压到图上 */
+.pn-chain > .pn-timeline { margin-top: -5px; padding-right: 0; }
 .pn-chain-reasons { color: var(--pn-warn); font-size: 11.5px; }
 .pn-chain[data-status="down"] .pn-chain-reasons { color: var(--pn-danger); }
 .pn-expand { align-self: flex-start; min-height: 28px; padding: 0 10px; font-size: 11.5px; }
@@ -356,10 +358,15 @@
 .pn-well-list > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 7px 0; border-top: 1px solid var(--pn-border); }
 .pn-well-list > div:first-child { border-top: 0; }
 .pn-well-list dt { flex: none; color: var(--pn-muted); }
-.pn-well-list dt small { display: block; max-width: 260px; overflow: hidden; color: var(--pn-faint); font-size: 10.5px; text-overflow: ellipsis; white-space: nowrap; }
 .pn-well-list dd { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 5px; min-width: 0; font-weight: 550; text-align: right; overflow-wrap: anywhere; }
 .pn-well-list dd small { color: var(--pn-faint); font-size: 11px; font-weight: 500; }
-.pn-traffic-roles { margin-top: 8px; }
+.pn-traffic-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); align-items: start; gap: 12px 20px; margin-top: 12px; }
+.pn-traffic-roles h4 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 5px; border-bottom: 1px solid var(--pn-border); font-size: 12px; font-weight: 650; }
+.pn-traffic-roles h4 span { color: var(--pn-muted); }
+.pn-traffic-roles ul { display: grid; gap: 4px; margin-top: 7px; }
+.pn-traffic-roles li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 11.5px; }
+.pn-traffic-roles li span { min-width: 0; overflow: hidden; color: var(--pn-muted); text-overflow: ellipsis; white-space: nowrap; }
+.pn-traffic-roles li b { flex: none; font-weight: 600; }
 
 /* ---- 页脚 ---- */
 .pn-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; padding: 22px 4px 14px; color: var(--pn-faint); font-size: 11.5px; }

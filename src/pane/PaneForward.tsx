@@ -196,7 +196,11 @@ function ChainDetail({ chain, probed }: { chain: ForwardChainData; probed?: Prob
             <p className="pn-axis pn-mono"><span>{formatGb(niceMax(Math.max(0, ...traffic.daily.map((item) => item.gb)), 1)).replace(' ', '')}</span><span /><span>0</span></p>
           </div>
           <p className="pn-timeline pn-mono"><span>{traffic.daily[0].date.slice(5)}</span><span>{traffic.daily[traffic.daily.length - 1].date.slice(5)}</span></p>
-          <dl className="pn-well-list pn-traffic-roles">{traffic.groups.map((group) => <div key={group.role || 'other'}><dt>{group.label}<small>{group.servers.map((server) => server.name).join('、')}</small></dt><dd className="pn-mono">{formatGb(group.gb)}</dd></div>)}</dl>
+          {/* 按角色分栏，每台服务器各写各的 7 天用量（0 流量的不列，口径见 chainTraffic） */}
+          <div className="pn-traffic-roles">{traffic.groups.map((group) => <section key={group.role || 'other'}>
+            <h4><span>{group.label}</span><b className="pn-mono">{formatGb(group.gb)}</b></h4>
+            <ul>{group.servers.map((server) => <li key={`${server.group}/${server.name}`}><span title={server.name}>{server.name}</span><b className="pn-mono">{formatGb(server.gb)}</b></li>)}</ul>
+          </section>)}</div>
         </> : <p className="pn-chart-note">暂无流量数据。</p>}
       </section>
     </div>
