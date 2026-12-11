@@ -305,6 +305,13 @@
 .pn-expand { align-self: flex-start; min-height: 28px; padding: 0 10px; font-size: 11.5px; }
 .pn-expand[aria-expanded="true"] > svg { transform: rotate(180deg); }
 .pn-forward-more { display: flex; margin: 12px auto 0; }
+.pn-forward-head { cursor: pointer; user-select: none; }
+.pn-forward-head h2 > button { display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; background: none; font-weight: inherit; cursor: pointer; }
+.pn-forward-head h2 > button > svg { color: var(--pn-muted); }
+.pn-forward-head h2 > button:focus-visible { outline: 2px solid var(--pn-fg); outline-offset: 4px; border-radius: 6px; }
+.pn-forward-chevron { transform: rotate(180deg); }
+.pn-forward[data-collapsed] .pn-forward-chevron { transform: none; }
+.pn-forward[data-collapsed] > .pn-forward-head { margin-bottom: 0; }
 .pn-chain-detail { display: grid; gap: 14px; padding-top: 12px; border-top: 1px solid var(--pn-border); }
 .pn-hops { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
 .pn-hops > li { display: flex; align-items: center; gap: 8px; min-width: 0; }

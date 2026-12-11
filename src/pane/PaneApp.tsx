@@ -244,13 +244,15 @@ function useDetailLink(index: number) {
   }
 }
 
-function Meter({ label, percent, detail }: { label: string; percent?: number; detail?: string }) {
+function Meter({ label, percent, detail, value }: { label: string; percent?: number; detail?: string; /** 没有上限可比时（不限流量）直接写数值，占用条留空 */ value?: string }) {
   const tone = meterTone(percent)
   return <div className="pn-meter">
-    <p><span>{label}</span><strong className="pn-mono" data-tone={tone}>{percent === undefined ? '–' : `${percent.toFixed(percent >= 99.95 || label !== 'CPU' ? 0 : 1)}%`}</strong>{detail && <small className="pn-mono">{detail}</small>}</p>
-    <span className="pn-well" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent === undefined ? undefined : Math.round(percent)}>
-      <i data-tone={tone} style={{ transform: `scaleX(${Math.max(0, Math.min(100, percent ?? 0)) / 100})` }} />
-    </span>
+    <p><span>{label}</span><strong className="pn-mono" data-tone={tone}>{value ?? (percent === undefined ? '–' : `${percent.toFixed(percent >= 99.95 || label !== 'CPU' ? 0 : 1)}%`)}</strong>{detail && <small className="pn-mono">{detail}</small>}</p>
+    {value === undefined
+      ? <span className="pn-well" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent === undefined ? undefined : Math.round(percent)}>
+        <i data-tone={tone} style={{ transform: `scaleX(${Math.max(0, Math.min(100, percent ?? 0)) / 100})` }} />
+      </span>
+      : <span className="pn-well" aria-hidden="true" />}
   </div>
 }
 
@@ -308,6 +310,7 @@ const PaneCard = memo(function PaneCard({ server, index }: { server: ProbeServer
   const cpu = server.online ? cpuPct(server) : undefined, mem = server.online ? memPct(server) : undefined
   const load = server.online ? loadInfo(server) : undefined
   const quota = server.traffic_limit ? quotaPct(server) : undefined
+  const used = server.traffic_used ?? server.traffic_used_total
   const expiry = expiryText(server)
   const routes = (server.return_routes || []).filter((route) => route.route_type && !/unknown/i.test(route.route_type))
   return (
@@ -316,7 +319,10 @@ const PaneCard = memo(function PaneCard({ server, index }: { server: ProbeServer
       <Meter label="CPU" percent={cpu} detail={load ? `Load ${load.load1.toFixed(2)}` : undefined} />
       <Meter label="内存" percent={mem} detail={server.mem_total ? formatCapacity(server.mem_used || 0, server.mem_total) : undefined} />
       <Meter label="磁盘" percent={diskPct(server)} detail={server.disk_total ? formatCapacity(server.disk_used || 0, server.disk_total) : undefined} />
-      {quota !== undefined && <Meter label="流量" percent={quota} detail={`${bytes(server.traffic_used)} / ${bytes(server.traffic_limit, false)}`} />}
+      {/* 不限流量的服务器没有占比可算：照样占一行，写本期已用流量 */}
+      {quota !== undefined
+        ? <Meter label="流量" percent={quota} detail={`${bytes(server.traffic_used)} / ${bytes(server.traffic_limit, false)}`} />
+        : <Meter label="流量" value={used === undefined ? '–' : bytes(used)} detail="不限" />}
       <div className="pn-inset pn-traffic pn-mono">
         <span><ArrowUp size={11} /><Speed text={networkSpeed(server.online ? server.upload_speed : 0)} /></span>
         <span><ArrowDown size={11} /><Speed text={networkSpeed(server.online ? server.download_speed : 0)} /></span>

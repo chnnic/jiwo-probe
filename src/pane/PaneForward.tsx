@@ -62,7 +62,7 @@ function PaneCells({ cells, label }: { cells: { tone: CellTone; label: string }[
 }
 
 /** 网格当前排了几列（auto-fill 的结果），宽度变了重新量 */
-function useGridColumns(ref: React.RefObject<HTMLElement | null>): number {
+function useGridColumns(ref: React.RefObject<HTMLElement | null>, active: boolean): number {
   const [columns, setColumns] = useState(3)
   useEffect(() => {
     const element = ref.current
@@ -72,7 +72,7 @@ function useGridColumns(ref: React.RefObject<HTMLElement | null>): number {
     const observer = new ResizeObserver(measure)
     observer.observe(element)
     return () => observer.disconnect()
-  }, [ref])
+  }, [ref, active]) // 整块收起时网格不在页面里，展开后要重新挂上
   return columns
 }
 
@@ -86,21 +86,25 @@ export default function PaneForward({ data }: { data: ProbePayload }) {
   const summary = useMemo(() => forwardSummary(data.forward || [], probed), [data.forward, probed])
   const [open, setOpen] = useState<string | null>(null)
   const [all, setAll] = useState(() => readPref('jiwo-pane-forward-all', '0') === '1')
+  // 点标题栏把整块转发链收起，只留一行标题和各状态的条数；收起时链卡片和画布都不渲染
+  const [collapsed, setCollapsed] = useState(() => readPref('jiwo-pane-forward-collapsed', '0') === '1')
+  const toggle = () => { setCollapsed(!collapsed); writePref('jiwo-pane-forward-collapsed', collapsed ? '0' : '1') }
   const grid = useRef<HTMLDivElement>(null)
-  const columns = useGridColumns(grid)
+  const columns = useGridColumns(grid, !collapsed)
   // 默认只铺两行（单列时 3 条）；异常的链排在最前面，而且不管多少条都不折叠
   const abnormal = summary.warn + summary.down
   const limit = Math.max(columns > 1 ? columns * 2 : 3, abnormal)
   const shown = all || chains.length <= limit ? chains : chains.slice(0, limit)
-  return <section className="pn-panel pn-forward" aria-label="转发链">
-    <div className="pn-panel-head">
-      <h2><Waypoints size={15} />转发链<span className="pn-count pn-mono">{summary.total}</span></h2>
+  return <section className="pn-panel pn-forward" aria-label="转发链" data-collapsed={collapsed || undefined}>
+    {/* 整条标题栏都能点；键盘和读屏走标题里的按钮（点击事件冒泡到这一层，只切换一次） */}
+    <div className="pn-panel-head pn-forward-head" onClick={toggle}>
+      <h2><button type="button" aria-expanded={!collapsed} title={collapsed ? '展开转发链' : '收起转发链'}><Waypoints size={15} />转发链<span className="pn-count pn-mono">{summary.total}</span><ChevronDown size={14} className="pn-forward-chevron" /></button></h2>
       <p className="pn-legend">{(['ok', 'warn', 'down'] as const).map((status) => <span key={status}><i className="pn-dot" data-tone={STATUS_TONE[status]} />{STATUS_LABEL[status]} <b className="pn-mono">{summary[status]}</b></span>)}</p>
     </div>
-    {chains.length ? <div className="pn-chain-grid" ref={grid}>{shown.map(({ chain, status, reasons }) => (
+    {!collapsed && (chains.length ? <div className="pn-chain-grid" ref={grid}>{shown.map(({ chain, status, reasons }) => (
       <ChainCard key={chain.name} chain={chain} status={status} reasons={reasons} probed={probed} open={open === chain.name} onToggle={() => setOpen(open === chain.name ? null : chain.name)} />
-    ))}</div> : <p className="pn-empty">暂无转发链数据，等待主控上报。</p>}
-    {chains.length > limit && <button type="button" className="pn-ctl pn-expand pn-forward-more" aria-expanded={all} onClick={() => { setAll(!all); writePref('jiwo-pane-forward-all', all ? '0' : '1') }}>
+    ))}</div> : <p className="pn-empty">暂无转发链数据，等待主控上报。</p>)}
+    {!collapsed && chains.length > limit && <button type="button" className="pn-ctl pn-expand pn-forward-more" aria-expanded={all} onClick={() => { setAll(!all); writePref('jiwo-pane-forward-all', all ? '0' : '1') }}>
       {all ? '收起' : `展开全部 ${chains.length} 条`}<ChevronDown size={13} />
     </button>}
   </section>
