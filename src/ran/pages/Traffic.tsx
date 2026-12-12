@@ -14,7 +14,7 @@ import { BarChart } from '@/components/charts/BarChart'
 import type { KomariNode, KomariPublicConfig, KomariRecord } from '@/types/komari'
 import type { GlobalHistoryState } from '@/hooks/useGlobalHistory'
 import { useGlobalHistory } from '@/hooks/useGlobalHistory'
-import { formatBps, formatBytes } from '@/utils/format'
+import { formatBps, formatBytes, sharedTrafficUnit } from '@/utils/format'
 import { filterWindowsByRetention, getRecordRetentionHours } from '@/utils/retention'
 import { contentFs } from '@/utils/fontScale'
 import { hashFor } from '@/router/route'
@@ -86,9 +86,9 @@ function sumComplete(values: Array<number | undefined>): number | undefined {
     : undefined
 }
 
-function metricParts(value: number | undefined): [string, string] {
+function metricParts(value: number | undefined, trafficUnit?: string): [string, string] {
   if (value === undefined) return ['—', '']
-  const [amount = '0', unit = 'B'] = formatBytes(value).split(' ')
+  const [amount = '0', unit = 'B'] = formatBytes(value, 1, trafficUnit).split(' ')
   return [amount, unit]
 }
 
@@ -165,6 +165,8 @@ export function TrafficPage({
 
   // Period usage comes from the MMWX accounting fields. System cumulative
   // counters are intentionally kept separate: their reset semantics differ.
+  // 多台合计的进制：全部十进制才按 1000；每行按那台服务器自己的进制
+  const sharedUnit = useMemo(() => sharedTrafficUnit(nodes), [nodes])
   const nodeTraffic: NodeTraffic[] = useMemo(() => {
     return nodes.map((n) => {
       const r = records[n.uuid]
@@ -264,9 +266,9 @@ export function TrafficPage({
 
   // Hero stats — sparklines are derived from the global 1H history aggregate.
   const heroStats = useMemo(() => {
-    const totalStr = metricParts(stats.total)
-    const txStr = metricParts(stats.totalTx)
-    const rxStr = metricParts(stats.totalRx)
+    const totalStr = metricParts(stats.total, sharedUnit)
+    const txStr = metricParts(stats.totalTx, sharedUnit)
+    const rxStr = metricParts(stats.totalRx, sharedUnit)
     const liveStr = stats.liveBps === undefined ? ['—', ''] : formatBps(stats.liveBps).split(' ')
     const agg = effectiveHistory?.aggregate
     const txSpark = agg?.netOut ?? []
@@ -306,7 +308,7 @@ export function TrafficPage({
         sparkColor: 'var(--signal-info)',
       },
     ]
-  }, [stats, effectiveHistory])
+  }, [stats, effectiveHistory, sharedUnit])
 
   // Trend chart data — summed bytes/s across all nodes for the selected window.
   const trendData = useMemo(() => {
@@ -325,9 +327,9 @@ export function TrafficPage({
   }, [win.hours])
 
   const subtitle = useMemo(() => {
-    const total = stats.total === undefined ? 'PERIOD N/A' : `${formatBytes(stats.total)} PERIOD`
+    const total = stats.total === undefined ? 'PERIOD N/A' : `${formatBytes(stats.total, 1, sharedUnit)} PERIOD`
     return `${nodes.length} PROBES · ${total}`
-  }, [nodes.length, stats.total])
+  }, [nodes.length, stats.total, sharedUnit])
 
   // Topbar online count
   const globalOnline = stats.online
@@ -400,9 +402,10 @@ export function TrafficPage({
                   gap: 10,
                 }}
               >
-                <TrafficSummary label="累计上传" value={stats.cumulativeTx} color="var(--accent-bright)" />
-                <TrafficSummary label="累计下载" value={stats.cumulativeRx} color="var(--signal-good)" />
+                <TrafficSummary unit={sharedUnit} label="累计上传" value={stats.cumulativeTx} color="var(--accent-bright)" />
+                <TrafficSummary unit={sharedUnit} label="累计下载" value={stats.cumulativeRx} color="var(--signal-good)" />
                 <TrafficSummary
+                  unit={sharedUnit}
                   label="累计合计"
                   value={
                     stats.cumulativeTx !== undefined && stats.cumulativeRx !== undefined
@@ -471,9 +474,9 @@ export function TrafficPage({
                     borderTop: '1px solid var(--edge-engrave)',
                   }}
                 >
-                  <TrafficSummary label="上传" value={dailyTrafficTotals.uplink} color="var(--accent-bright)" />
-                  <TrafficSummary label="下载" value={dailyTrafficTotals.downlink} color="var(--signal-good)" />
-                  <TrafficSummary label="合计" value={dailyTrafficTotals.total} color="var(--signal-info)" />
+                  <TrafficSummary unit={sharedUnit} label="上传" value={dailyTrafficTotals.uplink} color="var(--accent-bright)" />
+                  <TrafficSummary unit={sharedUnit} label="下载" value={dailyTrafficTotals.downlink} color="var(--signal-good)" />
+                  <TrafficSummary unit={sharedUnit} label="合计" value={dailyTrafficTotals.total} color="var(--signal-info)" />
                 </div>
               </div>
             </CardFrame>
@@ -618,7 +621,7 @@ export function TrafficPage({
                         fontSize: contentFs(12),
                       }}
                     >
-                      {t.tx === undefined ? '—' : formatBytes(t.tx)}
+                      {t.tx === undefined ? '—' : formatBytes(t.tx, 1, t.node.traffic_unit)}
                     </span>
                     <span
                       className="mono tnum traffic-col-rx"
@@ -628,7 +631,7 @@ export function TrafficPage({
                         fontSize: contentFs(12),
                       }}
                     >
-                      {t.rx === undefined ? '—' : formatBytes(t.rx)}
+                      {t.rx === undefined ? '—' : formatBytes(t.rx, 1, t.node.traffic_unit)}
                     </span>
                     <span className="traffic-col-share">
                       <ShareBar tx={t.tx} rx={t.rx} total={t.total} max={topMax} />
@@ -649,7 +652,7 @@ export function TrafficPage({
   )
 }
 
-function TrafficSummary({ label, value, color }: { label: string; value?: number; color: string }) {
+function TrafficSummary({ label, value, color, unit }: { label: string; value?: number; color: string; /** 合计的流量进制 */ unit?: string }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Etch>{label}</Etch>
@@ -657,7 +660,7 @@ function TrafficSummary({ label, value, color }: { label: string; value?: number
         className="mono tnum"
         style={{ color, fontSize: contentFs(15), fontWeight: 600, letterSpacing: '-0.02em' }}
       >
-        {value === undefined ? '—' : formatBytes(value)}
+        {value === undefined ? '—' : formatBytes(value, 1, unit)}
       </span>
     </div>
   )
@@ -711,17 +714,19 @@ function ShareBar({ tx, rx, total, max }: { tx?: number; rx?: number; total?: nu
 /** Per-region traffic distribution as a horizontal bar chart. */
 function RegionDistribution({ traffic }: { traffic: NodeTraffic[] }) {
   const byRegion = useMemo(() => {
-    const map = new Map<string, { total: number; nodes: number }>()
+    const map = new Map<string, { total: number; nodes: number; members: KomariNode[] }>()
     for (const t of traffic) {
       if (t.total === undefined) continue
       const key = t.node.region?.split('-')[0]?.toUpperCase() ?? '—'
-      const ex = map.get(key) ?? { total: 0, nodes: 0 }
+      const ex = map.get(key) ?? { total: 0, nodes: 0, members: [] }
       ex.total += t.total
       ex.nodes += 1
+      ex.members.push(t.node)
       map.set(key, ex)
     }
+    // 每个区域的合计按区域内服务器的进制：全部十进制才按 1000
     return Array.from(map.entries())
-      .map(([region, data]) => ({ region, ...data }))
+      .map(([region, { members, ...data }]) => ({ region, ...data, unit: sharedTrafficUnit(members) }))
       .sort((a, b) => b.total - a.total)
   }, [traffic])
 
@@ -766,7 +771,7 @@ function RegionDistribution({ traffic }: { traffic: NodeTraffic[] }) {
                 <SerialPlate>{r.region}</SerialPlate>
                 <Etch>{r.nodes} NODE{r.nodes === 1 ? '' : 'S'}</Etch>
               </div>
-              <Numeric value={formatBytes(r.total)} size={14} weight={500} />
+              <Numeric value={formatBytes(r.total, 1, r.unit)} size={14} weight={500} />
             </div>
           ))}
         </div>

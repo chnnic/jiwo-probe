@@ -150,13 +150,13 @@ export function Leaderboard({ servers, open, onToggle, initialTab = LEADERBOARD_
   const format = (value: number, server: ProbeServer) =>
     tab === 'cpu' || tab === 'mem' || tab === 'disk' ? `${value.toFixed(1)}%`
     : tab === 'load' ? value.toFixed(2)
-    : tab === 'traffic' ? bytes(value, false)
+    : tab === 'traffic' ? bytes(value, false, server.traffic_unit)
     : tab === 'usage' ? `${value.toFixed(1)}%`
     : tab === 'speed' ? `↓${networkSpeed(server.download_speed ?? 0)} ↑${networkSpeed(server.upload_speed ?? 0)}`
     : connectionTab ? connectionCount(value)
     : unlockTab ? (() => { const row = unlockRows?.get(server); return row ? `${row.unlocked}/${row.total} · ${Math.round(row.ratio * 100)}%` : String(value) })()
     : tab === 'uptime' ? formatUptime(value)
-    : tab === 'today' || tab === 'week' ? bytes(value, false)
+    : tab === 'today' || tab === 'week' ? bytes(value, false, server.traffic_unit)
     : tab === 'loss-cn' || tab === 'loss-idc' ? `${value.toFixed(2)}%`
     : tab === 'cost' ? `¥${value.toFixed(0)}/月`
     : tab === 'expiry' ? `${Math.round(value)} 天`

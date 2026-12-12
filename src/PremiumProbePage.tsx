@@ -12,7 +12,7 @@ import { getThemeOverride, parseThemeName } from './use-probe'
 import { EXTRA_LICENSE_BADGES, HEADER_LICENSE_BADGES } from './license-badges'
 import { FLAG_OPTIONS } from './country-flag'
 import { displayServerName } from './server-name'
-import { dailyTrafficRows, hasMoreDailyTraffic, hasTrafficPeriod, trafficPeriodText, trafficRuleLabel, type TrafficRange } from './traffic-display'
+import { dailyTrafficRows, hasMoreDailyTraffic, hasTrafficPeriod, sharedTrafficUnit, trafficBase, trafficPeriodText, trafficRuleLabel, type TrafficRange } from './traffic-display'
 import { BlackGoldGlobe, type PremiumProbeRegion } from './BlackGoldGlobe'
 import { useProbeRange } from './use-probe-range'
 import { probeBucketLabel } from './probe-ranges'
@@ -61,12 +61,17 @@ function LicenseNameplate({ label }: { label: string }) {
   )
 }
 
-function formatTrafficCompact(value = 0): string {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
+/**
+ * unit 是服务器的流量进制（traffic_unit，主控 #2092）：decimal 按 1000 进位；binary 按 1024、标 KiB / MiB / GiB；
+ * 不传（进制混着的多台合计）按 1024、标 GB。
+ */
+function formatTrafficCompact(value = 0, unit?: string): string {
+  const base = trafficBase(unit)
+  const units = unit === 'binary' ? ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'] : ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
   let size = Math.max(0, value)
   let index = 0
-  while (size >= 1024 && index < units.length - 1) {
-    size /= 1024
+  while (size >= base && index < units.length - 1) {
+    size /= base
     index++
   }
   const digits = index === 0 || size >= 100 ? 0 : size >= 10 ? 1 : 2
@@ -274,6 +279,7 @@ function trafficQuotaRows(servers: ProbeServer[]) {
       name: server.name || `#${index + 1}`,
       used: server.traffic_used ?? server.traffic_used_total ?? 0,
       limit: server.traffic_limit || 0,
+      unit: server.traffic_unit,
     }))
     .filter((item) => item.limit > 0)
     .map((item) => ({ ...item, percent: percentage(item.used, item.limit) }))
@@ -532,6 +538,8 @@ function DataInsightPanels({
   showRenewalTimeline: boolean
 }) {
   const traffic = summarizeSevenDayTraffic(servers)
+  // 多台合计的进制：全部十进制才按 1000
+  const insightUnit = sharedTrafficUnit(servers)
   const heatmap = resourcePressureRows(servers)
   const quota = trafficQuotaRows(servers)
   const renewals = renewalTimelineRows(servers)
@@ -576,7 +584,7 @@ function DataInsightPanels({
               {traffic.map((item) => (
                 <div
                   key={item.date}
-                  title={`${item.date} · ${formatTrafficCompact(item.total)}`}
+                  title={`${item.date} · ${formatTrafficCompact(item.total, insightUnit)}`}
                 >
                   <div>
                     <i
@@ -658,8 +666,8 @@ function DataInsightPanels({
                   </i>
                   <strong>{item.percent.toFixed(0)}%</strong>
                   <small>
-                    {formatTrafficCompact(item.used)} /{' '}
-                    {formatTrafficCompact(item.limit)}
+                    {formatTrafficCompact(item.used, item.unit)} /{' '}
+                    {formatTrafficCompact(item.limit, item.unit)}
                   </small>
                 </div>
               ))}
@@ -935,10 +943,11 @@ function DailyTrafficTrend({ servers }: { servers: ProbeServer[] }) {
 
   const days = allDays.slice(-visibleDays)
   const latest = days[days.length - 1]
+  const trendUnit = sharedTrafficUnit(servers)
   const samples = days.map((day, index) => ({
     label: index === days.length - 1 ? `今日 ${day.date}` : day.date,
     value: day.total,
-    formatted: formatTrafficCompact(day.total),
+    formatted: formatTrafficCompact(day.total, trendUnit),
   }))
 
   return (
@@ -949,7 +958,7 @@ function DailyTrafficTrend({ servers }: { servers: ProbeServer[] }) {
       <div className='premium-probe-overview-chart-heading'>
         <span>每日流量趋势</span>
         <strong>
-          今日 {latest ? formatTrafficCompact(latest.total) : '—'}
+          今日 {latest ? formatTrafficCompact(latest.total, trendUnit) : '—'}
         </strong>
       </div>
       <InteractiveTrend samples={samples} />
@@ -2408,8 +2417,8 @@ function PremiumServerCard({
     server.traffic_used_up ??
     0
   const trafficValue = server.traffic_limit
-    ? `${formatTrafficCompact(trafficUsed)} / ${formatTrafficCompact(server.traffic_limit)}`
-    : formatTrafficCompact(trafficUsed)
+    ? `${formatTrafficCompact(trafficUsed, server.traffic_unit)} / ${formatTrafficCompact(server.traffic_limit, server.traffic_unit)}`
+    : formatTrafficCompact(trafficUsed, server.traffic_unit)
   const latency = averageLatency(server)
   const losses = primaryPing(server.ping)
     .map((item) => item.loss_pct)
@@ -2529,7 +2538,7 @@ function PremiumServerCard({
                   title={
                     day.missing
                       ? `${day.date} · 暂无数据`
-                      : `${day.date} · ${formatTrafficCompact(total)}`
+                      : `${day.date} · ${formatTrafficCompact(total, server.traffic_unit)}`
                   }
                   style={{
                     height: day.missing
@@ -2599,23 +2608,23 @@ function ServerDetailDrawer({
     server.traffic_used === undefined
       ? null
       : {
-          used: formatTrafficCompact(server.traffic_used),
+          used: formatTrafficCompact(server.traffic_used, server.traffic_unit),
           meter: trafficRuleLabel(server),
-          rawUp: formatTrafficCompact(server.traffic_used_up ?? 0),
-          rawDown: formatTrafficCompact(server.traffic_used_down ?? 0),
+          rawUp: formatTrafficCompact(server.traffic_used_up ?? 0, server.traffic_unit),
+          rawDown: formatTrafficCompact(server.traffic_used_down ?? 0, server.traffic_unit),
           hasRaw:
             server.traffic_used_up !== undefined ||
             server.traffic_used_down !== undefined,
           adj:
             server.traffic_adjustment === undefined
               ? null
-              : `${server.traffic_adjustment < 0 ? '−' : '+'}${formatTrafficCompact(Math.abs(server.traffic_adjustment))}`,
+              : `${server.traffic_adjustment < 0 ? '−' : '+'}${formatTrafficCompact(Math.abs(server.traffic_adjustment), server.traffic_unit)}`,
           recon:
             server.traffic_used_total !== undefined &&
             server.traffic_adjustment !== undefined
-              ? `${formatTrafficCompact(server.traffic_used_total)} ${
+              ? `${formatTrafficCompact(server.traffic_used_total, server.traffic_unit)} ${
                   server.traffic_adjustment < 0 ? '−' : '+'
-                } ${formatTrafficCompact(Math.abs(server.traffic_adjustment))} = ${formatTrafficCompact(server.traffic_used)}`
+                } ${formatTrafficCompact(Math.abs(server.traffic_adjustment), server.traffic_unit)} = ${formatTrafficCompact(server.traffic_used, server.traffic_unit)}`
               : null,
           period: trafficPeriodText(server) ?? null,
           boot:
@@ -2623,8 +2632,8 @@ function ServerDetailDrawer({
               server.boot_traffic_down !== undefined) &&
             server.boot_traffic_scope !== 'all_time'
               ? {
-                  up: formatTrafficCompact(server.boot_traffic_up ?? 0),
-                  down: formatTrafficCompact(server.boot_traffic_down ?? 0),
+                  up: formatTrafficCompact(server.boot_traffic_up ?? 0, server.traffic_unit),
+                  down: formatTrafficCompact(server.boot_traffic_down ?? 0, server.traffic_unit),
                 }
               : null,
         }
@@ -2781,11 +2790,11 @@ function ServerDetailDrawer({
                   </i>
                   <strong>
                     {trafficLines.has('total')
-                      ? formatTrafficCompact(item.total)
+                      ? formatTrafficCompact(item.total, server.traffic_unit)
                       : item.uplink !== undefined && item.downlink !== undefined && trafficLines.size === 2
-                        ? `${formatTrafficCompact(trafficLines.has('uplink') ? item.uplink : item.downlink)}`
+                        ? `${formatTrafficCompact(trafficLines.has('uplink') ? item.uplink : item.downlink, server.traffic_unit)}`
                         : trafficLines.has('uplink') || trafficLines.has('downlink')
-                          ? `${formatTrafficCompact(trafficLines.has('uplink') ? item.uplink : item.downlink)}`
+                          ? `${formatTrafficCompact(trafficLines.has('uplink') ? item.uplink : item.downlink, server.traffic_unit)}`
                           : '—'}
                   </strong>
                 </div>

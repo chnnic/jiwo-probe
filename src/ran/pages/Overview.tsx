@@ -19,7 +19,7 @@ import type { KomariNode, KomariPublicConfig, KomariRecord } from '@/types/komar
 import type { PingHistory } from '@/api/client'
 import type { GlobalHistoryState } from '@/hooks/useGlobalHistory'
 import { aggregatePingByTarget, hasPingData } from '@/utils/ping'
-import { formatBytes, formatBps } from '@/utils/format'
+import { formatBytes, formatBps, sharedTrafficUnit } from '@/utils/format'
 import { contentFs } from '@/utils/fontScale'
 import { useMobileDrawer } from '@/hooks/useMediaQuery'
 import { useSearchQuery, nodeMatchesQuery } from '@/hooks/useSearchQuery'
@@ -108,7 +108,7 @@ export function OverviewPage({
 
     const totalTraffic = totalNetTx + totalNetRx
     const total = nodes.length
-    const trafficStr = formatBytes(totalTraffic)
+    const trafficStr = formatBytes(totalTraffic, 1, sharedTrafficUnit(nodes))
     const [trafficVal, trafficUnit] = trafficStr.split(' ')
     const txStr = formatBps(liveTx).split(' ')
     const rxStr = formatBps(liveRx).split(' ')
@@ -285,12 +285,12 @@ export function OverviewPage({
     const peakStr = formatBytes(peak)
     const [peakVal, peakUnit] = peakStr.split(' ')
     return {
-      up: formatBytes(up),
-      down: formatBytes(down),
+      up: formatBytes(up, 1, sharedTrafficUnit(nodes)),
+      down: formatBytes(down, 1, sharedTrafficUnit(nodes)),
       peak: peakVal || '0',
       peakUnit: peakUnit || 'B/s',
     }
-  }, [records, trafficSeries])
+  }, [records, trafficSeries, nodes])
 
   const viewLabel = view === 'grid' ? 'GRID · COMPACT' : 'LIST · ROW'
 

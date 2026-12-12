@@ -26,7 +26,8 @@ export function LuminaPlusRanking({ servers, metric, children }: { servers: Prob
   const Icon = isTraffic ? Database : Gauge
   const sorts = [{ key: 'total', label: isTraffic ? '计费用量' : '合计' }, { key: 'upload', label: '上行' }, { key: 'download', label: '下行' }] as const
   const rankServers = isTraffic ? rankPeriodTraffic : rankLiveSpeeds
-  const format = (value?: number) => value === undefined ? '—' : isTraffic ? bytes(value) : formatSpeed(value)
+  // 流量排行每行按那台服务器自己的进制
+  const format = (value: number | undefined, server: ProbeServer) => value === undefined ? '—' : isTraffic ? bytes(value, true, server.traffic_unit) : formatSpeed(value)
   const ranked = open ? rankServers(servers, sort) : []
   const holdOrder = hovered || focused
   const byIndex = new Map(ranked.map(row => [row.index, row]))
@@ -85,8 +86,8 @@ export function LuminaPlusRanking({ servers, metric, children }: { servers: Prob
       <ol className="lp-ranking-list" aria-label={isTraffic ? '周期流量排名' : '实时网速排名'} onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(true) }} onPointerLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}>
         {rows.map((row, rank) => <li key={row.index}><a href={`#/server/${row.index}`} aria-label={`查看 ${row.server.name || `服务器 ${row.index + 1}`} 详情`} onClick={() => close()}>
           <span className="lp-ranking-number" data-top={rank < 3}>{rank + 1}</span>
-          <div className="lp-ranking-node"><div><strong title={row.server.name}>{row.server.name || `服务器 ${row.index + 1}`}</strong><b className={isTraffic ? 'lp-period-ranking-value' : 'lp-speed-tone'} data-tone={isTraffic ? undefined : speedTone(row.value)}>{format(row.value)}</b></div>
-            <div className="lp-ranking-directions"><span><ArrowUp size={12} />{format(row.upload)}</span><span><ArrowDown size={12} />{format(row.download)}</span></div>
+          <div className="lp-ranking-node"><div><strong title={row.server.name}>{row.server.name || `服务器 ${row.index + 1}`}</strong><b className={isTraffic ? 'lp-period-ranking-value' : 'lp-speed-tone'} data-tone={isTraffic ? undefined : speedTone(row.value)}>{format(row.value, row.server)}</b></div>
+            <div className="lp-ranking-directions"><span><ArrowUp size={12} />{format(row.upload, row.server)}</span><span><ArrowDown size={12} />{format(row.download, row.server)}</span></div>
             {isTraffic && <p className="lp-ranking-period" title={`${row.server.period_start || '未知'} ～ ${row.server.period_end || '未知'} · ${trafficUsageLabel(row.server)} · ${trafficRuleLabel(row.server)}`}>
               {!row.server.online && <span>离线 · </span>}{trafficPeriodText(row.server, '–') ?? '周期未提供'} · {trafficRuleLabel(row.server)}
             </p>}

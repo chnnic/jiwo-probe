@@ -53,6 +53,8 @@ export interface ProbeServer {
   traffic_used_down?: number
   traffic_used_total?: number
   traffic_limit?: number
+  /** 服务器流量进制：decimal 时 1 GB = 1000³ 字节，其余按 1024³（主控 #2092） */
+  traffic_unit?: 'binary' | 'decimal' | string
   traffic_source?: 'xray' | 'system'
   traffic_stats_mode?: 'both' | 'upload' | 'download' | 'max'
   traffic_adjustment?: number

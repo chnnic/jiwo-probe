@@ -23,7 +23,8 @@ const tabs = [
   { key: 'unlocks', label: '解锁' },
 ] as const
 type DetailTab = typeof tabs[number]['key']
-const size = (value?: number) => validNumber(value) === undefined ? '—' : bytes(value)
+/** unit 只有流量才传：服务器的流量进制（traffic_unit） */
+const size = (value?: number, unit?: string) => validNumber(value) === undefined ? '—' : bytes(value, true, unit)
 const percent = (value?: number) => value === undefined ? '—' : `${value.toFixed(1)}%`
 function duration(value?: number) {
   if (validNumber(value) === undefined) return '未上报'
@@ -42,7 +43,7 @@ export default function MiniServerDetail({ server, index, onClose, showHealthSco
   const flag = regionFlag(server.region || server.region_country)
   const latency = averageLatency(server)
   const period = isOneTimeTraffic(server) ? '一次性流量（不重置）' : server.period_start && server.period_end ? `${server.period_start} ～ ${server.period_end}` : '未设置'
-  const quota = server.traffic_limit === 0 ? '不限' : size(server.traffic_limit)
+  const quota = server.traffic_limit === 0 ? '不限' : size(server.traffic_limit, server.traffic_unit)
   const monthly = computeMonthlyTrafficCost(server)
   const remaining = computeRemainingValue(server)
   const originalCurrency = server.renewal_currency || 'CNY'
@@ -58,10 +59,10 @@ export default function MiniServerDetail({ server, index, onClose, showHealthSco
     ['连接数', <span className="mini-detail-connections"><span><ConnectionLabel protocol="TCP" />{connectionCount(server.tcp_connections)}</span><span><ConnectionLabel protocol="UDP" />{connectionCount(server.udp_connections)}</span></span>],
   ]
   const trafficRows: [string, ReactNode][] = [
-    ['计费周期', period], ['周期流量', `${size(server.traffic_used)} / ${quota}`],
-    ['周期 上行 / 下行', `${size(server.traffic_used_up)} / ${size(server.traffic_used_down)}`],
-    ['网卡累计 上 / 下', `${size(server.cumulative_up)} / ${size(server.cumulative_down)}`],
-    ['累计总流量', size(total)], ['到期时间', isPermanent(server) ? '永久' : server.expires_at || '未设置'],
+    ['计费周期', period], ['周期流量', `${size(server.traffic_used, server.traffic_unit)} / ${quota}`],
+    ['周期 上行 / 下行', `${size(server.traffic_used_up, server.traffic_unit)} / ${size(server.traffic_used_down, server.traffic_unit)}`],
+    ['网卡累计 上 / 下', `${size(server.cumulative_up, server.traffic_unit)} / ${size(server.cumulative_down, server.traffic_unit)}`],
+    ['累计总流量', size(total, server.traffic_unit)], ['到期时间', isPermanent(server) ? '永久' : server.expires_at || '未设置'],
     ['续费价格', renewal],
     ['每月每 TB 费用', isPermanent(server) ? '不适用（永久买断）' : isOneTimeTraffic(server) ? '不适用（一次性流量）' : monthly ? `${monthly.perTB > 0 && monthly.perTB < .01 ? '< ' : ''}${formatMoney(monthly.perTB > 0 && monthly.perTB < .01 ? .01 : monthly.perTB, monthly.currency, monthly.isCny, true)} / TB / 月（${monthly.currency}）` : '无法计算'],
     ...(remaining ? [['剩余价值（估算）', formatMoney(remaining.value, remaining.currency, remaining.isCny)] as [string, ReactNode]] : []),
@@ -116,7 +117,7 @@ export default function MiniServerDetail({ server, index, onClose, showHealthSco
         {item.key === 'traffic' && <>
           <InfoRows rows={trafficRows} />
           <h3 className="mini-detail-chart-title">每日流量</h3>
-          {server.daily_traffic?.length ? <TrafficChart daily={server.daily_traffic} /> : <p className="mini-detail-empty">暂无每日流量记录。</p>}
+          {server.daily_traffic?.length ? <TrafficChart daily={server.daily_traffic} unit={server.traffic_unit} /> : <p className="mini-detail-empty">暂无每日流量记录。</p>}
         </>}
         {item.key === 'routes' && <>
           <p className="mini-detail-description">三网回程 · 最近一次检测结果</p>

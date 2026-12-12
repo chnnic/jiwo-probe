@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dailyTrafficRows, hasMoreDailyTraffic, isOneTimeTraffic, trafficPeriodMonths, trafficPeriodText, trafficRangeLabel } from './traffic-display.ts'
+import { dailyTrafficRows, hasMoreDailyTraffic, isOneTimeTraffic, quotaTrafficUnit, sharedTrafficUnit, trafficBase, trafficPeriodMonths, trafficPeriodText, trafficRangeLabel } from './traffic-display.ts'
+import { bytes } from './server-format.ts'
 
 const day = (date) => ({ date, uplink: 1, downlink: 2, total: 3 })
 // 30 天每日流量，乱序给出；计费周期从 09-25 开始
@@ -54,4 +55,41 @@ test('每日流量没覆盖到长周期开头时，标签写本周期近 N 日',
   const server = { online: true, period_start: '2026-05-01', period_end: '2027-05-01', daily_traffic_start: '2026-10-30', daily_traffic }
   assert.equal(trafficRangeLabel('period', server), '本周期近 3 日')
   assert.equal(trafficRangeLabel('period', { ...server, period_start: '2026-10-30', period_end: '2026-11-30' }), '当前周期')
+})
+
+test('流量进位基数：十进制服务器按 1000，二进制、没设、不认识的值按 1024', () => {
+  assert.equal(trafficBase('decimal'), 1000)
+  assert.equal(trafficBase('binary'), 1024)
+  assert.equal(trafficBase(undefined), 1024)
+  assert.equal(trafficBase('unknown'), 1024)
+})
+
+test('多台合计：全部十进制才按十进制，混着的和空列表不指定进制', () => {
+  assert.equal(sharedTrafficUnit([{ traffic_unit: 'decimal' }, { traffic_unit: 'decimal' }]), 'decimal')
+  assert.equal(sharedTrafficUnit([{ traffic_unit: 'decimal' }, { traffic_unit: 'binary' }]), undefined)
+  assert.equal(sharedTrafficUnit([{ traffic_unit: 'decimal' }, {}]), undefined)
+  assert.equal(sharedTrafficUnit([{ traffic_unit: 'binary' }, { traffic_unit: 'binary' }]), undefined)
+  assert.equal(sharedTrafficUnit([]), undefined)
+})
+
+test('额度汇总的进制只看设了限额的服务器', () => {
+  const decimal = { traffic_unit: 'decimal', traffic_limit: 1000 ** 4 }
+  assert.equal(quotaTrafficUnit([decimal, { traffic_unit: 'binary' }, { traffic_unit: 'binary', traffic_limit: 0 }]), 'decimal')
+  assert.equal(quotaTrafficUnit([decimal, { traffic_unit: 'binary', traffic_limit: 1024 ** 4 }]), undefined)
+  assert.equal(quotaTrafficUnit([{ traffic_unit: 'binary' }]), undefined)
+})
+
+test('流量文字：十进制按 1000 进位，二进制标 GiB，不传进制照旧按 1024 标 GB', () => {
+  // 主控 #2092 的例子：750 GB 限额在十进制服务器上不能显示成 698 GB
+  assert.equal(bytes(750e9, false, 'decimal'), '750 GB')
+  assert.equal(bytes(750e9, false), '698 GB')
+  assert.equal(bytes(1024e9, false, 'decimal'), '1.02 TB')
+  assert.equal(bytes(17_978_992_107, true, 'decimal'), '18 GB')
+  assert.equal(bytes(1500, true, 'decimal'), '2 KB')
+  assert.equal(bytes(100 * 1024 ** 3, false, 'binary'), '100 GiB')
+  assert.equal(bytes(1.5 * 1024 ** 2, true, 'binary'), '1.5 MiB')
+  assert.equal(bytes(2 * 1024 ** 4, true, 'binary'), '2 TiB')
+  assert.equal(bytes(512, true, 'binary'), '512 B')
+  assert.equal(bytes(100 * 1024 ** 3, false), '100 GB')
+  assert.equal(bytes(1.5 * 1024 ** 2), '1.5 MB')
 })

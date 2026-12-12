@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, CircleDollarSign, Database, Network, Server } from 'lucide-react'
 import type { ProbeServer } from '../types'
+import { sharedTrafficUnit } from '../traffic-display'
 import { miniSummary } from '../mini/mini-model'
 import { useNetworkSpeed } from '../use-network-speed'
 import { assetOverview, speedTone } from './luminaplus-model'
@@ -14,6 +15,8 @@ function NumberUnit({ text }: { text: string }) {
 
 export default function LuminaPlusOverview({ servers }: { servers: ProbeServer[] }) {
   const summary = miniSummary(servers)
+  // 合计的进制：全部十进制才按 1000
+  const summaryUnit = sharedTrafficUnit(servers)
   const assets = assetOverview(servers)
   const main = assets.groups[0]
   const formatSpeed = useNetworkSpeed()
@@ -32,8 +35,8 @@ export default function LuminaPlusOverview({ servers }: { servers: ProbeServer[]
       <div className="lp-overview-foot"><span>上行 + 下行</span><span className="lp-ranking-hint">查看排行 ›</span></div>
     </LuminaPlusRanking>
     <LuminaPlusRanking servers={servers} metric="traffic"><header><span>周期流量</span><Database size={17} /></header>
-      <strong className="lp-overview-value"><NumberUnit text={size(summary.traffic)} /></strong>
-      <div className="lp-overview-directions"><span><ArrowUp size={13} />{size(summary.outbound)}</span><span><ArrowDown size={13} />{size(summary.inbound)}</span></div>
+      <strong className="lp-overview-value"><NumberUnit text={size(summary.traffic, summaryUnit)} /></strong>
+      <div className="lp-overview-directions"><span><ArrowUp size={13} />{size(summary.outbound, summaryUnit)}</span><span><ArrowDown size={13} />{size(summary.inbound, summaryUnit)}</span></div>
       <div className="lp-overview-foot"><span title="按主控计费口径汇总">主控计费</span><span className="lp-ranking-hint">查看排行 ›</span></div>
     </LuminaPlusRanking>
     <article className="lp-overview-card lp-overview-assets"><header><span>资产概览</span><CircleDollarSign size={17} /></header>

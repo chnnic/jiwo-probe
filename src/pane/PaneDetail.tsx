@@ -12,7 +12,7 @@ import { historyPingSeries } from '../ping-groups'
 import { formatCapacity } from '../probe-overview'
 import { CYCLE_LABELS, isPermanent } from '../renewal'
 import { computeMonthlyTrafficCost, computeRemainingValue, formatMoney } from '../value'
-import { isOneTimeTraffic, trafficPeriodText, trafficRuleLabel } from '../traffic-display'
+import { isOneTimeTraffic, trafficBase, trafficPeriodText, trafficRuleLabel } from '../traffic-display'
 import { connectionCount, normalizeUnlocks, unlockCategories, unlockService, unlockStatus } from '../unlocks'
 import { displayReturnRoute } from '../components/ServerVisuals'
 import { ProviderLogo } from '../ProviderLogo'
@@ -51,7 +51,8 @@ function useSeries<T extends { success: boolean }>(index: number, range: ProbeRa
 
 const PING_TONES: SlatTone[] = ['a', 'b', 'c', 'd', 'e', 'f']
 const CARRIERS = { telecom: '电信', unicom: '联通', mobile: '移动' } as const
-const size = (value?: number) => typeof value === 'number' && Number.isFinite(value) ? bytes(value) : '—'
+/** unit 只有流量才传：服务器的流量进制（traffic_unit） */
+const size = (value?: number, unit?: string) => typeof value === 'number' && Number.isFinite(value) ? bytes(value, true, unit) : '—'
 
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
   return <dl className="pn-well-list">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
@@ -110,6 +111,11 @@ export default function PaneDetail({ server, index, onClose, showHealthScore = f
     : typeof server.renewal_price === 'number' ? `${formatMoney(server.renewal_price, currency, currency === 'CNY', true)} / ${cycle}` : ''
   const daily = useMemo(() => [...(server.daily_traffic || [])].sort((a, b) => a.date.localeCompare(b.date)), [server.daily_traffic])
   const dailyTotals = useMemo(() => daily.map((row) => row.total), [daily])
+  // 每日流量的刻度上限取整到这台服务器的 GB（十进制 1000³，否则 1024³）
+  const dailyMax = useMemo(() => {
+    const gb = trafficBase(server.traffic_unit) ** 3
+    return niceMax(Math.max(0, ...dailyTotals) / gb, 1) * gb
+  }, [dailyTotals, server.traffic_unit])
   const dailyTimes = useMemo(() => daily.map((row) => Math.round(Date.parse(`${row.date}T12:00:00`) / 1000)), [daily])
   const unlocks = useMemo(() => normalizeUnlocks(server.unlocks), [server.unlocks])
   const routes = (['telecom', 'unicom', 'mobile'] as const).flatMap((carrier) => {
@@ -121,8 +127,8 @@ export default function PaneDetail({ server, index, onClose, showHealthScore = f
 
   const billingRows: [string, ReactNode][] = [
     ...(trafficPeriodText(server) ? [['流量周期', trafficPeriodText(server)] as [string, ReactNode]] : []),
-    ['本期用量', `${size(server.traffic_used)} / ${server.traffic_limit ? bytes(server.traffic_limit, false) : '不限'}`],
-    ['本期 上行 / 下行', `${size(server.traffic_used_up)} / ${size(server.traffic_used_down)}`],
+    ['本期用量', `${size(server.traffic_used, server.traffic_unit)} / ${server.traffic_limit ? bytes(server.traffic_limit, false, server.traffic_unit) : '不限'}`],
+    ['本期 上行 / 下行', `${size(server.traffic_used_up, server.traffic_unit)} / ${size(server.traffic_used_down, server.traffic_unit)}`],
     ['计费口径', trafficRuleLabel(server)],
     ['到期时间', isPermanent(server) ? '永久' : server.expires_at || '未设置'],
     ...(price ? [['续费价格', price] as [string, ReactNode]] : []),
@@ -163,7 +169,7 @@ export default function PaneDetail({ server, index, onClose, showHealthScore = f
 
       <div className="pn-kpis">
         <div className="pn-inset"><span>在线时长</span><strong className="pn-mono">{server.online ? uptimeShort(server.uptime) : '离线'}</strong></div>
-        <div className="pn-inset"><span>本期流量{quota !== undefined && <small className="pn-mono">{quota.toFixed(0)}%</small>}</span><strong className="pn-mono">{size(server.traffic_used)}{server.traffic_limit ? ` / ${bytes(server.traffic_limit, false)}` : ''}</strong></div>
+        <div className="pn-inset"><span>本期流量{quota !== undefined && <small className="pn-mono">{quota.toFixed(0)}%</small>}</span><strong className="pn-mono">{size(server.traffic_used, server.traffic_unit)}{server.traffic_limit ? ` / ${bytes(server.traffic_limit, false, server.traffic_unit)}` : ''}</strong></div>
         <div className="pn-inset"><span>磁盘</span><strong className="pn-mono">{server.disk_total ? formatCapacity(server.disk_used || 0, server.disk_total) : '—'}</strong></div>
         <div className="pn-inset"><span>TCP / UDP</span><strong className="pn-mono">{connectionCount(server.tcp_connections)} / {connectionCount(server.udp_connections)}</strong></div>
       </div>
@@ -218,7 +224,7 @@ export default function PaneDetail({ server, index, onClose, showHealthScore = f
 
       <div className="pn-detail-grid">
         <section className="pn-card pn-detail-block">
-          <div className="pn-panel-head"><h3><Activity size={15} />网络与流量</h3><span className="pn-head-meta pn-mono"><ArrowUp size={11} />{size(server.traffic_used_up ?? server.cumulative_up)}<ArrowDown size={11} />{size(server.traffic_used_down ?? server.cumulative_down)}</span></div>
+          <div className="pn-panel-head"><h3><Activity size={15} />网络与流量</h3><span className="pn-head-meta pn-mono"><ArrowUp size={11} />{size(server.traffic_used_up ?? server.cumulative_up, server.traffic_unit)}<ArrowDown size={11} />{size(server.traffic_used_down ?? server.cumulative_down, server.traffic_unit)}</span></div>
           {([['up', '上行', ArrowUp, history.up, server.upload_speed], ['down', '下行', ArrowDown, history.down, server.download_speed]] as const).map(([tone, label, Icon, values, current]) => {
             const max = niceSpeedMax(Math.max(0, ...values.map((value) => value ?? 0)), networkSpeedUnit)
             return <section className="pn-net-row" key={tone} aria-label={`${label}网速`}>
@@ -243,8 +249,8 @@ export default function PaneDetail({ server, index, onClose, showHealthScore = f
           <div className="pn-panel-head"><h3><BarChart3 size={15} />每日流量</h3>{daily.length > 0 && <span className="pn-head-meta">近 {daily.length} 日{server.daily_traffic_estimated ? ' · 估算' : ''}</span>}</div>
           {daily.length ? <>
             <div className="pn-chart">
-              <PaneSlats values={dailyTotals} times={dailyTimes} max={niceMax(Math.max(0, ...dailyTotals) / 1024 ** 3, 1) * 1024 ** 3} tone="ink" label={`${name} 每日流量`} format={(value) => bytes(value)} height={96} />
-              <p className="pn-axis pn-mono"><span>{bytes(niceMax(Math.max(0, ...dailyTotals) / 1024 ** 3, 1) * 1024 ** 3, false).replace(' ', '')}</span><span /><span>0</span></p>
+              <PaneSlats values={dailyTotals} times={dailyTimes} max={dailyMax} tone="ink" label={`${name} 每日流量`} format={(value) => bytes(value, true, server.traffic_unit)} height={96} />
+              <p className="pn-axis pn-mono"><span>{bytes(dailyMax, false, server.traffic_unit).replace(' ', '')}</span><span /><span>0</span></p>
             </div>
             <p className="pn-timeline pn-mono"><span>{daily[0].date.slice(5)}</span><span>{daily[daily.length - 1].date.slice(5)}</span></p>
           </> : <p className="pn-chart-note">暂无每日流量记录。</p>}

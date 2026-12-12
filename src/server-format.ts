@@ -1,6 +1,7 @@
 import type { ProbeBucket, ProbePingSeries, ProbeServer } from './types.ts'
 import { expiryTimestamp } from './renewal.ts'
 import { primaryPing } from './ping-groups.ts'
+import { trafficBase } from './traffic-display.ts'
 
 export function formatAxisDateTime(unixSeconds: number, showMinutes = true): string {
   return new Intl.DateTimeFormat('zh-CN', {
@@ -13,12 +14,17 @@ export function formatAxisDateTime(unixSeconds: number, showMinutes = true): str
 }
 
 
-export function bytes(value = 0, decimal = true): string {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+/**
+ * unit 是服务器的流量进制（traffic_unit），只有流量才传：decimal 按 1000 进位；
+ * binary 按 1024、标 KiB / MiB / GiB；不传（内存、硬盘，以及进制混着的多台合计）按 1024、标 GB。
+ */
+export function bytes(value = 0, decimal = true, unit?: string): string {
+  const base = trafficBase(unit)
+  const units = unit === 'binary' ? ['B', 'KiB', 'MiB', 'GiB', 'TiB'] : ['B', 'KB', 'MB', 'GB', 'TB']
   let n = Math.max(0, value)
   let i = 0
-  while (n >= 1024 && i < units.length - 1) {
-    n /= 1024
+  while (n >= base && i < units.length - 1) {
+    n /= base
     i++
   }
   if (i === 4) {

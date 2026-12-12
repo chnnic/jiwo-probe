@@ -302,11 +302,11 @@ function NodeCardCompact_({ node, record, netSpark = [], pingSpark = [], pingLos
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, fontSize: contentFs(11) }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', minWidth: 0, gap: 6 }}>
           <span style={{ color: 'var(--fg-2)', fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap' }}>周期上行</span>
-          <span className="mono tnum" style={{ color: 'var(--fg-0)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{formatBytes(record?.traffic_period_up)}</span>
+          <span className="mono tnum" style={{ color: 'var(--fg-0)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{formatBytes(record?.traffic_period_up, 1, node.traffic_unit)}</span>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', minWidth: 0, gap: 6 }}>
           <span style={{ color: 'var(--fg-2)', fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap' }}>周期下行</span>
-          <span className="mono tnum" style={{ color: 'var(--fg-0)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{formatBytes(record?.traffic_period_down)}</span>
+          <span className="mono tnum" style={{ color: 'var(--fg-0)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{formatBytes(record?.traffic_period_down, 1, node.traffic_unit)}</span>
         </div>
       </div>
 

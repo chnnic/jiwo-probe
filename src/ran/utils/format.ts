@@ -31,12 +31,17 @@ export function parseBpsUnitMode(v: unknown): BpsUnitMode {
   return 'auto'
 }
 
-export function formatBytes(bytes?: number, digits = 1): string {
+/**
+ * trafficUnit 是服务器的流量进制（traffic_unit），只有流量才传：decimal 按 1000 进位；
+ * binary 按 1024、标 KiB / MiB / GiB；不传（内存、硬盘、网速，以及进制混着的多台合计）按 1024、标 GB。
+ */
+export function formatBytes(bytes?: number, digits = 1, trafficUnit?: string): string {
   if (bytes == null || !Number.isFinite(bytes)) return PLACEHOLDER
   if (bytes === 0) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
-  const idx = Math.max(0, Math.min(Math.floor(Math.log(Math.abs(bytes)) / Math.log(1024)), units.length - 1))
-  const v = bytes / Math.pow(1024, idx)
+  const base = trafficUnit === 'decimal' ? 1000 : 1024
+  const units = trafficUnit === 'binary' ? ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'] : ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
+  const idx = Math.max(0, Math.min(Math.floor(Math.log(Math.abs(bytes)) / Math.log(base)), units.length - 1))
+  const v = bytes / Math.pow(base, idx)
   return `${v.toFixed(idx === 0 ? 0 : digits)} ${units[idx]}`
 }
 
@@ -132,6 +137,14 @@ export function daysUntil(iso?: string): number | undefined {
   if (!Number.isFinite(target)) return undefined
   const now = Date.now()
   return Math.ceil((target - now) / 86400000)
+}
+
+/**
+ * 多台服务器的合计按哪种进制显示：全部设成十进制才是 'decimal'；混着的、空列表是 undefined（按 1024、标 GB）。
+ * 与 src/traffic-display.ts 的同名函数同一规则。
+ */
+export function sharedTrafficUnit(nodes: Array<{ traffic_unit?: string }>): 'decimal' | undefined {
+  return nodes.length > 0 && nodes.every((node) => node.traffic_unit === 'decimal') ? 'decimal' : undefined
 }
 
 /** Parse tags like "2Gbps<green>;3T<blue>" into structured labels */

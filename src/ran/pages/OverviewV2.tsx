@@ -33,6 +33,7 @@
  */
 
 import { useMemo, useState } from 'react'
+import { sharedTrafficUnit } from '@/utils/format'
 import type { PingHistory } from '@/api/client'
 import { Sidebar } from '@/components/panels/Sidebar'
 import { Topbar } from '@/components/panels/Topbar'
@@ -114,6 +115,8 @@ export function OverviewV2Page({
 }: Props) {
   // ── Data layer ──
   const stats = useAggregateStats(nodes, records, { expiringWithinDays: 30 })
+  // 多台合计的进制：全部十进制才按 1000
+  const sharedUnit = useMemo(() => sharedTrafficUnit(nodes), [nodes])
   const health = useClusterHealth(stats)
   const attention = useAttentionNeeded(nodes, records, { topN: 5 })
   const alertSummary = useAlertSummary(nodes, records, { topN: 5 })
@@ -287,6 +290,7 @@ export function OverviewV2Page({
             />
             <ThroughputSummaryCard
               totalBytes={stats.totalNetUp + stats.totalNetDown}
+              unit={sharedUnit}
               spark={throughputHistory.spark}
               deltaPct={throughputHistory.deltaPct}
             />
@@ -306,6 +310,7 @@ export function OverviewV2Page({
             netOut={historyChart.aggregate.netOut}
             totalIn={stats.totalNetDown}
             totalOut={stats.totalNetUp}
+            unit={sharedUnit}
             windowLabel={
               chartHours === 24
                 ? 'Last 24h'

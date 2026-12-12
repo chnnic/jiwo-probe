@@ -181,6 +181,8 @@ export function ActiveAlertsCard({
 interface ThroughputSummaryProps {
   /** Combined network total (bytes), e.g. totalNetUp + totalNetDown */
   totalBytes: number
+  /** 合计的流量进制（全部服务器都是十进制时为 decimal） */
+  unit?: string
   /** Sparkline of recent throughput */
   spark?: number[]
   /** % change vs yesterday — positive = up, negative = down */
@@ -190,13 +192,14 @@ interface ThroughputSummaryProps {
 
 export function ThroughputSummaryCard({
   totalBytes,
+  unit,
   spark,
   deltaPct,
   serial = 'T01',
 }: ThroughputSummaryProps) {
-  const formatted = formatBytes(totalBytes, 1)
+  const formatted = formatBytes(totalBytes, 1, unit)
   // Split "85.4 TB" into number + unit
-  const m = formatted.match(/^(.+?)\s*([A-Z]+)$/)
+  const m = formatted.match(/^(.+?)\s*([A-Za-z]+)$/)
   const numStr = m ? m[1] : formatted
   const unitStr = m ? m[2] : ''
 

@@ -22,7 +22,8 @@ import { SystemTrendChart, TrafficDialog } from '../deferred'
 import { ProbeHistoryDialog } from '../components/ProbeHistoryDialog'
 import { LazyCard } from '../LazyCard'
 
-export const size = (value?: number) => validNumber(value) === undefined ? '—' : bytes(value)
+/** unit 只有流量才传：服务器的流量进制（traffic_unit） */
+export const size = (value?: number, unit?: string) => validNumber(value) === undefined ? '—' : bytes(value, true, unit)
 const percent = (value?: number) => validNumber(value) === undefined ? '—' : `${value!.toFixed(1)}%`
 
 function LuminaPlusConnections({ server }: { server: ProbeServer }) {
@@ -100,7 +101,7 @@ function LuminaPlusCardBody({ server, index, view, trail }: LuminaPlusCardProps)
     return <article className={`lp-list-row${server.online ? '' : ' is-offline'}`} aria-label={name}>
       <div className="lp-list-identity"><a href={`#/server/${index}`} className="lp-name" title={`${name} · 查看详情`}><i className="lp-status" aria-label={server.online ? '在线' : '离线'} />{flag && <Twemoji>{flag}</Twemoji>}<h2>{name}</h2></a><small>{country || '地区未知'} · <ProviderLogo path={server.provider_logo} size={14} style={{ marginRight: 4, verticalAlign: '-2px' }} />{server.provider_name || '服务商未上报'}</small><div className="lp-routes" role="group" aria-label="电信、联通、移动回程"><ReturnRouteBadges routes={server.return_routes || []} telecomPaidPeer={server.telecom_paid_peer} variant="lumina" /></div></div>
       <div className="lp-list-resources">{resources.slice(0, 3).map(item => <span key={item.label} className="lp-trend-trigger" {...trendTrigger(RESOURCE_TREND[item.label], item.label)}><span>{item.label}</span><strong>{item.value}</strong></span>)}</div>
-      <div className="lp-list-network"><span className="lp-blue"><ArrowUp size={13} /><span className="lp-speed-tone" data-tone={speedTone(server.upload_speed)}>{validNumber(server.upload_speed) === undefined ? '—' : formatSpeed(server.upload_speed!)}</span></span><span className="lp-green"><ArrowDown size={13} /><span className="lp-speed-tone" data-tone={speedTone(server.download_speed)}>{validNumber(server.download_speed) === undefined ? '—' : formatSpeed(server.download_speed!)}</span></span><small className="lp-list-today lp-trend-trigger" {...trendTrigger('traffic', '日流量')} title={`今日上下行合计 ${size(today.total)}（上行 ${size(today.upload)} · 下行 ${size(today.download)}）· 点击查看日流量趋势`} aria-label={`今日上下行合计 ${size(today.total)}，查看日流量趋势`}><span aria-hidden="true"><ArrowUp size={12} /><ArrowDown size={12} /></span>{size(today.total)}</small></div>
+      <div className="lp-list-network"><span className="lp-blue"><ArrowUp size={13} /><span className="lp-speed-tone" data-tone={speedTone(server.upload_speed)}>{validNumber(server.upload_speed) === undefined ? '—' : formatSpeed(server.upload_speed!)}</span></span><span className="lp-green"><ArrowDown size={13} /><span className="lp-speed-tone" data-tone={speedTone(server.download_speed)}>{validNumber(server.download_speed) === undefined ? '—' : formatSpeed(server.download_speed!)}</span></span><small className="lp-list-today lp-trend-trigger" {...trendTrigger('traffic', '日流量')} title={`今日上下行合计 ${size(today.total, server.traffic_unit)}（上行 ${size(today.upload, server.traffic_unit)} · 下行 ${size(today.download, server.traffic_unit)}）· 点击查看日流量趋势`} aria-label={`今日上下行合计 ${size(today.total, server.traffic_unit)}，查看日流量趋势`}><span aria-hidden="true"><ArrowUp size={12} /><ArrowDown size={12} /></span>{size(today.total, server.traffic_unit)}</small></div>
       <div className="lp-list-connections"><LuminaPlusConnections server={server} /><small>平均延迟 <strong>{latency === undefined ? '—' : `${latency.toFixed(0)} ms`}</strong></small></div>
       <div className="lp-card-actions"><UnlockButton server={server} /><LuminaPlusTrafficPopover server={server} name={name} /></div>
       {trendDialog}
@@ -124,7 +125,7 @@ function LuminaPlusCardBody({ server, index, view, trail }: LuminaPlusCardProps)
         const [amount, unit] = text.split(' ')
         return <div className={`lp-speed lp-${direction}`} key={direction}><div className="lp-speed-value"><span><Icon size={17} />{up ? '上行' : '下行'}</span><strong className="lp-speed-tone" data-tone={speedTone(value)}>{amount}<small>{unit}</small></strong></div>
           <SpeedPulse samples={trail?.[direction] || []} value={value} online={server.online} />
-          <div className="lp-period lp-trend-trigger" {...trendTrigger('traffic', '日流量')} title={`本周期${up ? '上行' : '下行'}流量 · 点击查看日流量趋势`}><span><Globe2 size={15} />{up ? '出站' : '入站'}</span><b>{size(up ? server.traffic_used_up : server.traffic_used_down)}</b></div></div>
+          <div className="lp-period lp-trend-trigger" {...trendTrigger('traffic', '日流量')} title={`本周期${up ? '上行' : '下行'}流量 · 点击查看日流量趋势`}><span><Globe2 size={15} />{up ? '出站' : '入站'}</span><b>{size(up ? server.traffic_used_up : server.traffic_used_down, server.traffic_unit)}</b></div></div>
       })}</div>
       <LuminaPlusConnections server={server} />
     </section> : view === 'compact' ? <section className="lp-info-strip" aria-label="实时速度、周期流量、到期费用与连接数">
@@ -132,19 +133,19 @@ function LuminaPlusCardBody({ server, index, view, trail }: LuminaPlusCardProps)
         const [amount, unit] = (validNumber(value) === undefined ? '—' : formatSpeed(value!)).split(' ')
         return <span key={direction} className={`lp-info-speed lp-${direction}`} title={`${label}实时速度`}><Icon size={11} /><strong className="lp-speed-tone" data-tone={speedTone(value)}>{amount}<small>{unit}</small></strong></span>
       })}<SpeedPulse samples={combinedSpeedTrail(trail)} value={validNumber(server.upload_speed) !== undefined && validNumber(server.download_speed) !== undefined ? server.upload_speed! + server.download_speed! : undefined} online={server.online} /></div>
-      <div className="lp-info-tile lp-info-totals lp-trend-trigger" {...trendTrigger('traffic', '日流量')} aria-label="周期流量，点击查看日流量趋势">{directions.map(({ direction, Icon, label, total }) => <span key={direction} title={`本周期${label}流量`}><Icon size={11} /><strong>{size(total)}</strong></span>)}</div>
+      <div className="lp-info-tile lp-info-totals lp-trend-trigger" {...trendTrigger('traffic', '日流量')} aria-label="周期流量，点击查看日流量趋势">{directions.map(({ direction, Icon, label, total }) => <span key={direction} title={`本周期${label}流量`}><Icon size={11} /><strong>{size(total, server.traffic_unit)}</strong></span>)}</div>
       <div className="lp-info-tile lp-info-billing" role="group" aria-label="剩余天数与续费费用"><span className="lp-info-expiry" title={permanent ? '永久买断，无到期日' : `到期日期：${expiryDate || '未设置'} · ${remainingDays}`}><CalendarDays size={11} /><strong>{permanent ? '永久' : days === undefined ? '—' : days > 0 ? `余 ${days}天` : remainingDays}</strong></span><span className="lp-info-price" title={priceTitle || '续费价格未设置'}><Wallet size={11} /><strong>{compactPrice}{originalPrice && <small className="lp-price-original">{originalPrice}</small>}</strong></span></div>
       <div className="lp-info-tile" role="group" aria-label="连接数"><LuminaPlusConnections server={server} /></div>
     </section> : <section className="lp-mini-network" aria-label="实时速度、周期流量与连接数">
       {directions.map(({ direction, Icon, label, value, total }) => <div className="lp-mini-flow" key={direction}>
         <span className={`lp-${direction}`} title={`${label}实时速度`}><Icon size={13} /><strong className="lp-speed-tone" data-tone={speedTone(value)}>{validNumber(value) === undefined ? '—' : formatSpeed(value!)}</strong></span>
-        <span className="lp-trend-trigger" {...trendTrigger('traffic', '日流量')} title={`本周期${label}流量 · 点击查看日流量趋势`}><small>周期{label}</small><b>{size(total)}</b></span>
+        <span className="lp-trend-trigger" {...trendTrigger('traffic', '日流量')} title={`本周期${label}流量 · 点击查看日流量趋势`}><small>周期{label}</small><b>{size(total, server.traffic_unit)}</b></span>
       </div>)}
       <LuminaPlusConnections server={server} />
     </section>}
     {view !== 'mini' && <div className="lp-quota lp-trend-trigger" {...trendTrigger('traffic', '日流量')} title={`${trafficUsageLabel(server)} · ${trafficRuleLabel(server)} · 点击查看日流量趋势`}>
-      <div className="lp-quota-heading"><span><Database size={14} />{quota.unlimited ? '不限流量' : quota.exceeded ? '额度已超出' : `剩余 ${size(quota.remaining)}`}{reset !== undefined ? <small>· {reset === 0 ? '今天重置' : `${reset}天后重置`}</small> : isOneTimeTraffic(server) && <small>· 一次性</small>}</span>{view === 'compact' ? <span className="lp-quota-age" title="运行时间">{server.online ? '在线' : '离线'}：{age}</span> : <span>{size(quota.used)} / {quota.unlimited ? '不限' : size(quota.limit)}</span>}</div>
-      <div className="lp-quota-meter"><SegmentMeter value={quota.percent} tone={quota.exceeded ? 'danger' : 'traffic'} label="已用计费额度" />{view === 'compact' && <span>{size(quota.used)} / {quota.unlimited ? '不限' : size(quota.limit)}</span>}</div>
+      <div className="lp-quota-heading"><span><Database size={14} />{quota.unlimited ? '不限流量' : quota.exceeded ? '额度已超出' : `剩余 ${size(quota.remaining, server.traffic_unit)}`}{reset !== undefined ? <small>· {reset === 0 ? '今天重置' : `${reset}天后重置`}</small> : isOneTimeTraffic(server) && <small>· 一次性</small>}</span>{view === 'compact' ? <span className="lp-quota-age" title="运行时间">{server.online ? '在线' : '离线'}：{age}</span> : <span>{size(quota.used, server.traffic_unit)} / {quota.unlimited ? '不限' : size(quota.limit, server.traffic_unit)}</span>}</div>
+      <div className="lp-quota-meter"><SegmentMeter value={quota.percent} tone={quota.exceeded ? 'danger' : 'traffic'} label="已用计费额度" />{view === 'compact' && <span>{size(quota.used, server.traffic_unit)} / {quota.unlimited ? '不限' : size(quota.limit, server.traffic_unit)}</span>}</div>
     </div>}
     <ConnectionHistory server={server} serverIndex={index} />
     <CardPingGroups ping={server.ping} serverIndex={index} serverName={server.name} variant="classic" averageOnly={view === 'mini'} />

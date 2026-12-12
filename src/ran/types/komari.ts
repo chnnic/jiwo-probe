@@ -54,6 +54,8 @@ export interface KomariNode {
    * progress bar in that case, and so do we.
    */
   traffic_limit?: number
+  /** 服务器流量进制：decimal 时 1 GB = 1000³ 字节，其余按 1024³（主控 #2092） */
+  traffic_unit?: 'binary' | 'decimal' | string
   /** Total traffic usage supplied by mmwx when cumulative TX/RX are not split. */
   traffic_used?: number
   /** Actual traffic split for the current reset/billing period. */

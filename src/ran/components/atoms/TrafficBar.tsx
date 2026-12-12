@@ -20,8 +20,8 @@ function TrafficBar_({ quota, variant = 'grid' }: { quota: TrafficQuota; variant
   const compact = variant === 'compact'
   const color = trafficColor(quota.level)
   const pctText = formatTrafficPercent(quota.percent)
-  const usedText = formatBytes(quota.used)
-  const limitText = formatBytes(quota.limit)
+  const usedText = formatBytes(quota.used, 1, quota.unit)
+  const limitText = formatBytes(quota.limit, 1, quota.unit)
 
   // Once the fill covers the centred label, invert it for contrast.
   const knockout = quota.ratio > 0.55

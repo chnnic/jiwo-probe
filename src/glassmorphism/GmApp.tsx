@@ -41,6 +41,7 @@ import { useVisitorInfo } from '../ran/hooks/useVisitorInfo'
 import { ReturnRouteBadges, SystemIcon } from '../components/ServerVisuals'
 import { ForwardOverview, ServerDetail, TrafficDialog } from '../deferred'
 import { bytes, expiring, expired, hasLeadingFlag, pct, regionFlag } from '../server-format'
+import { sharedTrafficUnit } from '../traffic-display'
 import type { EnrichedServer } from '../use-probe'
 import { GmEarth, type GmRegion } from './GmEarth'
 
@@ -54,8 +55,8 @@ function systemTitle(server: ProbeServer): string {
   return parts.join(' · ') || '系统信息'
 }
 
-function splitBytesText(value: number): { value: string; unit: string } {
-  const v = bytes(value)
+function splitBytesText(value: number, trafficUnit?: string): { value: string; unit: string } {
+  const v = bytes(value, true, trafficUnit)
   const match = /^([\d.]+)\s*(\w+)?$/.exec(v)
   if (!match) return { value: v, unit: '' }
   return { value: match[1], unit: match[2] || '' }
@@ -246,8 +247,8 @@ function GmNodeCard({ server, index }: { server: EnrichedServer; index: number }
                 </div>
                 <div className="gm-meter"><i className={`gm-fill-${trafficPct !== undefined ? statusOf(trafficPct) : 'ok'}`} style={{ width: `${Math.min(100, trafficPct ?? (server.traffic_limit ? 0 : 100))}%` }} /></div>
                 <div className="gm-metric-sub">
-                  {bytes(server.traffic_used, false)}
-                  {server.traffic_limit ? ` / ${bytes(server.traffic_limit, false)}` : ' / ∞'}
+                  {bytes(server.traffic_used, false, server.traffic_unit)}
+                  {server.traffic_limit ? ` / ${bytes(server.traffic_limit, false, server.traffic_unit)}` : ' / ∞'}
                 </div>
               </button>
             )}
@@ -267,11 +268,11 @@ function GmNodeCard({ server, index }: { server: EnrichedServer; index: number }
             <div className="gm-quick-cell">
               <div className="gm-quick-line gm-q-cycle-up">
                 <ArrowUp size={11} />
-                <span>{cycleUp !== undefined ? bytes(cycleUp) : '—'}</span>
+                <span>{cycleUp !== undefined ? bytes(cycleUp, true, server.traffic_unit) : '—'}</span>
               </div>
               <div className="gm-quick-line gm-q-cycle-down">
                 <ArrowDown size={11} />
-                <span>{cycleDown !== undefined ? bytes(cycleDown) : '—'}</span>
+                <span>{cycleDown !== undefined ? bytes(cycleDown, true, server.traffic_unit) : '—'}</span>
               </div>
             </div>
             <div className="gm-quick-cell gm-connection-cell" aria-label="整机连接数">
@@ -341,7 +342,9 @@ function GmGeneralCards({ servers }: { servers: ProbeServer[] }) {
     }
     const mem = splitBytesText(memUsed)
     const disk = splitBytesText(diskUsed)
-    const traffic = splitBytesText(trafficUsed)
+    // 合计的进制：全部十进制才按 1000
+    const trafficUnit = sharedTrafficUnit(servers)
+    const traffic = splitBytesText(trafficUsed, trafficUnit)
     const upSpeed = splitSpeedText(up, networkSpeed)
     const downSpeed = splitSpeedText(down, networkSpeed)
     const valueText = totalValue > 0 ? formatMoney(totalValue, 'CNY', true).replace(/¥/, '') : '—'
@@ -376,7 +379,7 @@ function GmGeneralCards({ servers }: { servers: ProbeServer[] }) {
         icon: <Database size={20} />,
         value: traffic.value,
         unit: traffic.unit,
-        tooltip: `↑ ${bytes(servers.reduce((acc, s) => acc + (s.cumulative_up || 0), 0))}\n↓ ${bytes(servers.reduce((acc, s) => acc + (s.cumulative_down || 0), 0))}`,
+        tooltip: `↑ ${bytes(servers.reduce((acc, s) => acc + (s.cumulative_up || 0), 0), true, trafficUnit)}\n↓ ${bytes(servers.reduce((acc, s) => acc + (s.cumulative_down || 0), 0), true, trafficUnit)}`,
       },
       {
         key: 'uploadSpeed',
@@ -679,7 +682,7 @@ export default function GmApp({
                         <td className="tabular">{server.cpu_pct !== undefined ? `${server.cpu_pct.toFixed(1)}%` : '—'}</td>
                         <td className="tabular">{server.mem_total ? `${pct(server.mem_used, server.mem_total).toFixed(1)}%` : '—'}</td>
                         <td className="tabular">{server.disk_total ? `${pct(server.disk_used, server.disk_total).toFixed(1)}%` : '—'}</td>
-                        <td className="tabular">{server.traffic_used !== undefined ? bytes(server.traffic_used, false) : '—'}</td>
+                        <td className="tabular">{server.traffic_used !== undefined ? bytes(server.traffic_used, false, server.traffic_unit) : '—'}</td>
                         <td className="tabular">
                           <span className="gm-table-speed-down">{networkSpeed(server.download_speed)}</span>
                           {' / '}

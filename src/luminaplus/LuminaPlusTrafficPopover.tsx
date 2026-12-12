@@ -5,7 +5,7 @@ import type { ProbeServer } from '../types'
 import { bytes } from '../server-format'
 import { trafficPopoverPosition, trafficWeek } from './luminaplus-traffic'
 
-const size = (value?: number) => value === undefined ? '—' : bytes(value)
+const size = (value?: number, unit?: string) => value === undefined ? '—' : bytes(value, true, unit)
 
 export function LuminaPlusTrafficPopover({ server, name }: { server: ProbeServer; name: string }) {
   const id = useId()
@@ -88,14 +88,14 @@ export function LuminaPlusTrafficPopover({ server, name }: { server: ProbeServer
     </button>
     {open && createPortal(<div ref={panel} id={id} className="lp-traffic-popover" role="dialog" aria-label={`${name} 流量统计`} tabIndex={-1} style={position} onPointerEnter={cancelLeave} onPointerLeave={leave}>
       <header className="lp-traffic-heading"><div><h2>今日流量</h2><span title={name}>{name}</span></div><button type="button" aria-label="关闭流量小窗" onClick={() => close(true)}><X size={16} /></button></header>
-      <div className="lp-traffic-today"><strong>{size(week.today.total)}</strong><time dateTime={week.today.date}>{week.today.date}</time></div>
-      <div className="lp-traffic-directions"><span><ArrowUp size={15} />上行 <b>{size(week.today.upload)}</b></span><span><ArrowDown size={15} />下行 <b>{size(week.today.download)}</b></span></div>
+      <div className="lp-traffic-today"><strong>{size(week.today.total, server.traffic_unit)}</strong><time dateTime={week.today.date}>{week.today.date}</time></div>
+      <div className="lp-traffic-directions"><span><ArrowUp size={15} />上行 <b>{size(week.today.upload, server.traffic_unit)}</b></span><span><ArrowDown size={15} />下行 <b>{size(week.today.download, server.traffic_unit)}</b></span></div>
       <section className="lp-traffic-week" aria-label="近七日流量统计"><div className="lp-traffic-week-heading"><h3>近七日流量</h3><small>{reported === 7 ? '每日总量' : `已上报 ${reported}/7 天`}</small></div>
-        <div className="lp-traffic-bars" role="group" aria-label="选择日期查看每日流量">{week.days.map((item, index) => <button type="button" key={item.date} aria-label={`${item.date}：${item.total === undefined ? '未上报' : size(item.total)}`} aria-pressed={selected === index} onPointerEnter={event => { if (event.pointerType === 'mouse') setSelected(index) }} onFocus={() => setSelected(index)} onClick={() => setSelected(index)}>
+        <div className="lp-traffic-bars" role="group" aria-label="选择日期查看每日流量">{week.days.map((item, index) => <button type="button" key={item.date} aria-label={`${item.date}：${item.total === undefined ? '未上报' : size(item.total, server.traffic_unit)}`} aria-pressed={selected === index} onPointerEnter={event => { if (event.pointerType === 'mouse') setSelected(index) }} onFocus={() => setSelected(index)} onClick={() => setSelected(index)}>
           <span className="lp-traffic-bar-track" aria-hidden="true"><i data-missing={item.total === undefined} data-zero={item.total === 0} style={{ height: item.total === undefined ? '0%' : `${item.total / maximum * 100}%` }} />{item.total === undefined && <em>—</em>}</span>
           <span>{index === 6 ? '今天' : item.date.slice(5).replace('-', '/')}</span>
         </button>)}</div>
-        <div className="lp-traffic-day" aria-live="polite"><div><time dateTime={day.date}>{day.date.slice(5).replace('-', '/')}</time><strong>{day.total === undefined ? '未上报' : size(day.total)}</strong></div><span><ArrowUp size={12} />{size(day.upload)}<ArrowDown size={12} />{size(day.download)}</span></div>
+        <div className="lp-traffic-day" aria-live="polite"><div><time dateTime={day.date}>{day.date.slice(5).replace('-', '/')}</time><strong>{day.total === undefined ? '未上报' : size(day.total, server.traffic_unit)}</strong></div><span><ArrowUp size={12} />{size(day.upload, server.traffic_unit)}<ArrowDown size={12} />{size(day.download, server.traffic_unit)}</span></div>
       </section>
       <p className="lp-traffic-note">{week.utc ? 'UTC 日期' : '本地日期'} · {week.estimated ? '根据累计流量估算' : '主控日流量'} · 缺失不补零</p>
     </div>, document.body)}

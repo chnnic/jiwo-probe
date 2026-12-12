@@ -73,6 +73,7 @@ export function toMmwxNode(server: ProbeServer, index: number): KomariNode {
     billing_cycle: billingCycleDays(server.renewal_cycle),
     currency: useCny ? '¥' : currencySymbol(server.renewal_currency),
     traffic_limit: server.traffic_limit,
+    traffic_unit: server.traffic_unit,
     traffic_used: server.traffic_used,
     traffic_used_up: server.traffic_used_up,
     traffic_used_down: server.traffic_used_down,

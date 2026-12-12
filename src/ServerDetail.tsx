@@ -381,11 +381,11 @@ export function ServerDetail({ server, index, onClose, showHealthScore = false }
                   <DetailMetric
                     icon={<PieChart size={15} />}
                     label="流量"
-                    value={server.traffic_limit ? `${bytes(server.traffic_used, false)} / ${bytes(server.traffic_limit, false)}` : bytes(server.traffic_used, false)}
+                    value={server.traffic_limit ? `${bytes(server.traffic_used, false, server.traffic_unit)} / ${bytes(server.traffic_limit, false, server.traffic_unit)}` : bytes(server.traffic_used, false, server.traffic_unit)}
                     percent={pct(server.traffic_used, server.traffic_limit)}
                     sub={[
                       (server.traffic_used_up !== undefined || server.traffic_used_down !== undefined)
-                        ? `↑ ${bytes(server.traffic_used_up, false)} · ↓ ${bytes(server.traffic_used_down, false)}`
+                        ? `↑ ${bytes(server.traffic_used_up, false, server.traffic_unit)} · ↓ ${bytes(server.traffic_used_down, false, server.traffic_unit)}`
                         : null,
                       trafficPeriodText(server) ?? null,
                     ].filter(Boolean).join(' · ')}
@@ -447,7 +447,7 @@ export function ServerDetail({ server, index, onClose, showHealthScore = false }
                     return (
                       <span title="今日使用流量">
                         <TrendingUp size={13} />
-                        今日 {bytes(last.total)}
+                        今日 {bytes(last.total, true, server.traffic_unit)}
                       </span>
                     )
                   })()}
@@ -459,7 +459,7 @@ export function ServerDetail({ server, index, onClose, showHealthScore = false }
                     return (
                       <span title="累计总流量（上行 + 下行）">
                         <Database size={13} />
-                        累计 {bytes(total)}
+                        累计 {bytes(total, true, server.traffic_unit)}
                       </span>
                     )
                   })()}
@@ -548,7 +548,7 @@ export function ServerDetail({ server, index, onClose, showHealthScore = false }
                 </div>
               </div>
               {trendMode === 'traffic' ? (
-                <TrafficChart daily={server.daily_traffic || []} containerClass="detail-chart detail-chart-traffic" />
+                <TrafficChart daily={server.daily_traffic || []} unit={server.traffic_unit} containerClass="detail-chart detail-chart-traffic" />
               ) : trendMode === 'cpu' || trendMode === 'mem' || trendMode === 'disk' || trendMode === 'connections' ? (
                 <SystemTrendChart serverIndex={index} metric={trendMode} containerClass="detail-chart detail-chart-system" />
               ) : (

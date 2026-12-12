@@ -31,6 +31,8 @@ export interface TrafficQuota {
   level: 'ok' | 'warn' | 'crit'
   /** Billing period end (ISO), for showing days-until-reset. */
   periodEnd?: string
+  /** 这台服务器的流量进制（traffic_unit），显示用量和限额时传给 formatBytes */
+  unit?: string
 }
 
 /**
@@ -77,7 +79,7 @@ export function computeTrafficQuota(
   const ratio = Math.min(1, Math.max(0, used / limit))
   const level: TrafficQuota['level'] = percent >= 85 ? 'crit' : percent >= 60 ? 'warn' : 'ok'
 
-  return { used, limit, ratio, percent, mode, up, down, level, periodEnd: node.period_end }
+  return { used, limit, ratio, percent, mode, up, down, level, periodEnd: node.period_end, unit: node.traffic_unit }
 }
 
 /** Bar fill color for a severity band. */

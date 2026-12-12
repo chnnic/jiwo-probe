@@ -13,6 +13,7 @@ import { displayReturnRoute, goldRoutes } from '../components/ServerVisuals'
 import { applyAppearance, getPaneMode, getThemeOverride, setPaneMode, useProbe } from '../use-probe'
 import { useNetworkSpeed } from '../use-network-speed'
 import { bytes, hasLeadingFlag, regionFlag, regionLabel } from '../server-format'
+import { sharedTrafficUnit } from '../traffic-display'
 import { expiryTimestamp, isPermanent } from '../renewal'
 import { MAX_CONTROLLER_PING_TARGETS, pingTargetOptions, resolvePingGroups } from '../ping-groups'
 import { formatCapacity } from '../probe-overview'
@@ -156,7 +157,7 @@ function NetworkPanel({ servers, samples }: { servers: ProbeServer[]; samples: P
     { key: 'down', label: '下行', Icon: ArrowDown, values: down, current: last?.down ?? 0 },
   ] as const
   return <div className="pn-panel pn-overview-network">
-    <div className="pn-panel-head"><h2><Activity size={15} />网络与流量</h2><span className="pn-head-meta">本期合计 <b className="pn-mono">{bytes(total)}</b></span></div>
+    <div className="pn-panel-head"><h2><Activity size={15} />网络与流量</h2><span className="pn-head-meta">本期合计 <b className="pn-mono">{bytes(total, true, sharedTrafficUnit(servers))}</b></span></div>
     {rows.map(({ key, label, Icon, values, current }) => {
       const max = niceSpeedMax(Math.max(0, ...values), networkSpeedUnit)
       return <section className="pn-net-row" key={key} aria-label={`全站${label}`}>
@@ -321,13 +322,13 @@ const PaneCard = memo(function PaneCard({ server, index }: { server: ProbeServer
       <Meter label="磁盘" percent={diskPct(server)} detail={server.disk_total ? formatCapacity(server.disk_used || 0, server.disk_total) : undefined} />
       {/* 不限流量的服务器没有占比可算：照样占一行，写本期已用流量 */}
       {quota !== undefined
-        ? <Meter label="流量" percent={quota} detail={`${bytes(server.traffic_used)} / ${bytes(server.traffic_limit, false)}`} />
-        : <Meter label="流量" value={used === undefined ? '–' : bytes(used)} detail="不限" />}
+        ? <Meter label="流量" percent={quota} detail={`${bytes(server.traffic_used, true, server.traffic_unit)} / ${bytes(server.traffic_limit, false, server.traffic_unit)}`} />
+        : <Meter label="流量" value={used === undefined ? '–' : bytes(used, true, server.traffic_unit)} detail="不限" />}
       <div className="pn-inset pn-traffic pn-mono">
         <span><ArrowUp size={11} /><Speed text={networkSpeed(server.online ? server.upload_speed : 0)} /></span>
         <span><ArrowDown size={11} /><Speed text={networkSpeed(server.online ? server.download_speed : 0)} /></span>
-        <span className="is-total"><ArrowUp size={11} />{bytes(server.traffic_used_up ?? server.cumulative_up)}</span>
-        <span className="is-total"><ArrowDown size={11} />{bytes(server.traffic_used_down ?? server.cumulative_down)}</span>
+        <span className="is-total"><ArrowUp size={11} />{bytes(server.traffic_used_up ?? server.cumulative_up, true, server.traffic_unit)}</span>
+        <span className="is-total"><ArrowDown size={11} />{bytes(server.traffic_used_down ?? server.cumulative_down, true, server.traffic_unit)}</span>
       </div>
       <CardPing server={server} index={index} />
       {(server.provider_name || routes.length > 0 || expiry) && <footer className="pn-tags">
@@ -360,7 +361,7 @@ const PaneRow = memo(function PaneRow({ server, index }: { server: ProbeServer; 
     <td><TableBar percent={server.online ? memPct(server) : undefined} /></td>
     <td><TableBar percent={diskPct(server)} /></td>
     <td className="pn-mono pn-pair"><span><ArrowUp size={11} /><Speed text={networkSpeed(server.online ? server.upload_speed : 0)} /></span><span><ArrowDown size={11} /><Speed text={networkSpeed(server.online ? server.download_speed : 0)} /></span></td>
-    <td className="pn-mono pn-pair"><span><ArrowUp size={11} />{bytes(server.traffic_used_up ?? server.cumulative_up)}</span><span><ArrowDown size={11} />{bytes(server.traffic_used_down ?? server.cumulative_down)}</span></td>
+    <td className="pn-mono pn-pair"><span><ArrowUp size={11} />{bytes(server.traffic_used_up ?? server.cumulative_up, true, server.traffic_unit)}</span><span><ArrowDown size={11} />{bytes(server.traffic_used_down ?? server.cumulative_down, true, server.traffic_unit)}</span></td>
     <td className="pn-mono" data-tone={best ? latencyTone(best.current_ms, best.loss_pct) : undefined}>{best ? <>{best.current_ms.toFixed(0)}<small>ms</small></> : '–'}</td>
     <td className="pn-mono pn-uptime">{status === 'offline' ? '离线' : uptimeShort(server.uptime)}</td>
   </tr>

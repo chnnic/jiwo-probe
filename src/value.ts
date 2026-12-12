@@ -1,8 +1,7 @@
 import type { ProbeServer } from './types'
 import { CYCLE_DAYS, CYCLE_MONTHS, expiryTimestamp, isPermanent } from './renewal.ts'
-import { isOneTimeTraffic, trafficPeriodMonths } from './traffic-display.ts'
+import { isOneTimeTraffic, trafficBase, trafficPeriodMonths } from './traffic-display.ts'
 export { CYCLE_DAYS } from './renewal.ts'
-const BYTES_PER_TB = 1024 ** 4
 
 export interface MonthlyTrafficCost {
   monthlyPrice: number
@@ -24,7 +23,8 @@ export function computeMonthlyTrafficCost(server: ProbeServer): MonthlyTrafficCo
   if (!validPrice(price) || typeof quota !== 'number' || !Number.isFinite(quota) || quota <= 0 || !months) return null
   const currency = validPrice(server.renewal_price_cny) ? 'CNY' : server.renewal_currency?.trim().toUpperCase() || 'CNY'
   const monthlyPrice = price / months
-  const quotaTB = quota / BYTES_PER_TB / trafficPeriodMonths(server)
+  // 十进制服务器的 1 TB 是 1000⁴ 字节
+  const quotaTB = quota / trafficBase(server.traffic_unit) ** 4 / trafficPeriodMonths(server)
   const perTB = monthlyPrice / quotaTB
   if (!Number.isFinite(perTB)) return null
   return { monthlyPrice, quotaTB, perTB, currency, isCny: currency === 'CNY' }

@@ -17,7 +17,7 @@ import { LEADERBOARD_ORDER } from './leaderboards'
 import { Leaderboard, formatUptime, monthlyCost } from './Leaderboard'
 import { ProbeHistoryDaysContext } from './use-probe-range'
 import { CYCLE_LABELS as cycleLabel, expiryTimestamp, isPermanent, renewalPriceCny, upcomingExpiries } from './renewal'
-import { isOneTimeTraffic, trafficPeriodText } from './traffic-display'
+import { isOneTimeTraffic, quotaTrafficUnit, sharedTrafficUnit, trafficPeriodText } from './traffic-display'
 import { bytes, expiring, expired, remainingDays, regionFlag, hasLeadingFlag, pct, averagePing, probeRegion, logicalCpus } from './server-format'
 import { StaleDataBanner } from './StaleDataBanner'
 import { ForwardOverview, prefetchDeferred, ServerDetail, SystemTrendChart, TrafficDialog, TrendDialog } from './deferred'
@@ -283,7 +283,7 @@ function luminaTrafficWindow(samples: ProbeServer['daily_traffic'], dots?: numbe
   })
 }
 
-function LuminaTrafficPulse({ samples, dots }: { samples: ProbeServer['daily_traffic']; dots?: number }) {
+function LuminaTrafficPulse({ samples, dots, unit }: { samples: ProbeServer['daily_traffic']; dots?: number; unit?: string }) {
   // 有数据时至少展示连续 7 个自然日，缺失日补 0；完全无数据时保持空白。
   const list = luminaTrafficWindow(samples, dots)
   const max = Math.max(1, ...list.map((item) => item.total ?? 0))
@@ -296,7 +296,7 @@ function LuminaTrafficPulse({ samples, dots }: { samples: ProbeServer['daily_tra
           <span
             key={sample.date}
             data-active={value > 0 ? 'true' : 'false'}
-            title={`${sample.date}\n上行 ${bytes(sample.uplink)}\n下行 ${bytes(sample.downlink)}`}
+            title={`${sample.date}\n上行 ${bytes(sample.uplink, true, unit)}\n下行 ${bytes(sample.downlink, true, unit)}`}
             style={
               {
                 '--pulse-h': `${Math.max(8, Math.round((value / max) * 100))}%`,
@@ -444,15 +444,15 @@ function ServerCardLumina({ server, index }: { server: EnrichedServer; index: nu
               <div className="lumina-today-stat" title="今日流量用量(总/上行/下行)">
                 <span className="lumina-today-head">
                   <span className="lumina-today-label">今日</span>
-                  <strong className="tabular lumina-today-total">{todayTotal !== null ? bytes(todayTotal) : '—'}</strong>
+                  <strong className="tabular lumina-today-total">{todayTotal !== null ? bytes(todayTotal, true, server.traffic_unit) : '—'}</strong>
                 </span>
                 <span className="lumina-today-row" style={{ color: 'var(--traffic-up)' }}>
                   <ArrowUp size={12} />
-                  <strong className="tabular">{todayUp !== null ? bytes(todayUp) : '—'}</strong>
+                  <strong className="tabular">{todayUp !== null ? bytes(todayUp, true, server.traffic_unit) : '—'}</strong>
                 </span>
                 <span className="lumina-today-row" style={{ color: 'var(--traffic-down)' }}>
                   <ArrowDown size={12} />
-                  <strong className="tabular">{todayDown !== null ? bytes(todayDown) : '—'}</strong>
+                  <strong className="tabular">{todayDown !== null ? bytes(todayDown, true, server.traffic_unit) : '—'}</strong>
                 </span>
               </div>
               <button
@@ -466,19 +466,19 @@ function ServerCardLumina({ server, index }: { server: EnrichedServer; index: nu
                   setTrafficOpen(true)
                 }}
               >
-                <LuminaTrafficPulse samples={server.daily_traffic} />
+                <LuminaTrafficPulse samples={server.daily_traffic} unit={server.traffic_unit} />
               </button>
             </div>
           )}
         </div>
 
         {server.traffic_used !== undefined && (
-          <div className="lumina-quota" title={`流量阈值 · 剩余 ${server.traffic_limit ? bytes(server.traffic_limit - server.traffic_used) : ''}`}>
+          <div className="lumina-quota" title={`流量阈值 · 剩余 ${server.traffic_limit ? bytes(server.traffic_limit - server.traffic_used, true, server.traffic_unit) : ''}`}>
             <div className="lumina-quota-head">
               <span className="lumina-quota-label">
                 <Database size={13} />
                 <span>剩余流量</span>
-                <strong>{server.traffic_limit ? bytes(Math.max(0, server.traffic_limit - server.traffic_used)) : bytes(server.traffic_used)}</strong>
+                <strong>{server.traffic_limit ? bytes(Math.max(0, server.traffic_limit - server.traffic_used), true, server.traffic_unit) : bytes(server.traffic_used, true, server.traffic_unit)}</strong>
                 {(() => {
                   // 周期重置倒计时 + 重置日 (主控 period_end, 如 2026-08-31)
                   if (!server.period_end) return isOneTimeTraffic(server) ? <span className="lumina-quota-reset" title="一次性流量：用完不重置">一次性流量</span> : null
@@ -487,7 +487,8 @@ function ServerCardLumina({ server, index }: { server: EnrichedServer; index: nu
                   return <span className="lumina-quota-reset" title={`流量周期 ${server.period_start ?? ''} ~ ${server.period_end}`}>{`重置 ${server.period_end.slice(5)} · 剩 ${days} 天`}</span>
                 })()}
               </span>
-              <span className="lumina-quota-usage tabular">{server.traffic_limit ? `${bytes(server.traffic_used)} / ${bytes(server.traffic_limit)}` : ''}</span>
+              {/* 用量不带小数：GiB / TiB 比 GB / TB 多一个字母，手机宽度下会把左边的剩余流量挤成省略号 */}
+              <span className="lumina-quota-usage tabular">{server.traffic_limit ? `${bytes(server.traffic_used, false, server.traffic_unit)} / ${bytes(server.traffic_limit, false, server.traffic_unit)}` : ''}</span>
             </div>
             <div className="lumina-quota-track" aria-hidden>
               {Array.from({ length: LUMINA_QUOTA_SEGMENTS }, (_, i) => {
@@ -676,7 +677,7 @@ function ServerCard({ server, index, dense = false }: { server: ProbeServer; ind
                 <span className="metric-label">流量</span>
               </span>
               <strong>
-                {server.traffic_limit ? `${bytes(server.traffic_used, false)} / ${bytes(server.traffic_limit, false)}` : bytes(server.traffic_used, false)}
+                {server.traffic_limit ? `${bytes(server.traffic_used, false, server.traffic_unit)} / ${bytes(server.traffic_limit, false, server.traffic_unit)}` : bytes(server.traffic_used, false, server.traffic_unit)}
               </strong>
             </div>
             <div className="meter">
@@ -698,8 +699,8 @@ function ServerCard({ server, index, dense = false }: { server: ProbeServer; ind
         <ConnectionBox server={server} serverIndex={index} />
         <div className="net-box" title="本次开机以来网卡收发">
           <span className="net-box-label">开机以来</span>
-          <span>↓ <b>{bootDown !== undefined ? bytes(bootDown, false) : '—'}</b></span>
-          <span>↑ <b>{bootUp !== undefined ? bytes(bootUp, false) : '—'}</b></span>
+          <span>↓ <b>{bootDown !== undefined ? bytes(bootDown, false, server.traffic_unit) : '—'}</b></span>
+          <span>↑ <b>{bootUp !== undefined ? bytes(bootUp, false, server.traffic_unit) : '—'}</b></span>
         </div>
       </div>
       {!dense && <CardPingGroups variant="probe" ping={server.ping} serverIndex={index} serverName={server.name} />}
@@ -742,7 +743,7 @@ function ServerMiniCard({ server, index, expanded }: { server: ProbeServer; inde
   const flag = regionFlag(server.region)
   const memPct = server.mem_total ? pct(server.mem_used, server.mem_total) : undefined
   const diskPct = server.disk_total ? pct(server.disk_used, server.disk_total) : undefined
-  const traffic = server.traffic_limit ? `${bytes(server.traffic_used, false)}/${bytes(server.traffic_limit, false)}` : server.traffic_used !== undefined ? bytes(server.traffic_used, false) : undefined
+  const traffic = server.traffic_limit ? `${bytes(server.traffic_used, false, server.traffic_unit)}/${bytes(server.traffic_limit, false, server.traffic_unit)}` : server.traffic_used !== undefined ? bytes(server.traffic_used, false, server.traffic_unit) : undefined
   const dying = server.expires_at && (expiring(server) || expired(server))
   const pingAvg = server.ping?.length ? averagePing(server.ping) : undefined
   return (
@@ -770,7 +771,7 @@ function ServerMiniCard({ server, index, expanded }: { server: ProbeServer; inde
             {traffic !== undefined && (
               <span title={`流量 ${traffic}`}>
                 <PieChart size={12} />
-                {server.traffic_limit ? `${pct(server.traffic_used, server.traffic_limit).toFixed(0)}%` : bytes(server.traffic_used, false)}
+                {server.traffic_limit ? `${pct(server.traffic_used, server.traffic_limit).toFixed(0)}%` : bytes(server.traffic_used, false, server.traffic_unit)}
               </span>
             )}
             {server.download_speed !== undefined && (
@@ -890,11 +891,11 @@ function TrafficCell({ server }: { server: ProbeServer }) {
         title={server.daily_traffic?.length ? '查看日流量趋势' : undefined}
       >
         <span className="table-traffic-main">
-          {server.traffic_limit ? `${bytes(server.traffic_used, false)} / ${bytes(server.traffic_limit, false)}` : bytes(server.traffic_used, false)}
+          {server.traffic_limit ? `${bytes(server.traffic_used, false, server.traffic_unit)} / ${bytes(server.traffic_limit, false, server.traffic_unit)}` : bytes(server.traffic_used, false, server.traffic_unit)}
         </span>
         {showDetail && (
           <small className="table-traffic-ud">
-            ↑ {bytes(server.traffic_used_up, false)} · ↓ {bytes(server.traffic_used_down, false)}
+            ↑ {bytes(server.traffic_used_up, false, server.traffic_unit)} · ↓ {bytes(server.traffic_used_down, false, server.traffic_unit)}
           </small>
         )}
         {trafficPeriodText(server) && (
@@ -1423,6 +1424,9 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
   const todayTraffic = dailyTotals.at(-1)?.total
   const recentTraffic = dailyTotals.reduce((sum, day) => sum + day.total, 0)
   const quota = quotaSummary(servers)
+  // 合计的进制：全部十进制才按 1000；额度汇总只看设了限额的服务器
+  const overviewUnit = sharedTrafficUnit(servers)
+  const quotaUnit = quotaTrafficUnit(servers)
   // 续费格右栏列出最近到期的三台
   const expiries = upcomingExpiries(servers)
   const quality = networkQuality(servers)
@@ -1478,9 +1482,9 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
         key="today"
         icon={<ChartColumn size={14} />}
         label="今日流量"
-        value={bytes(todayTraffic, false)}
-        sub={`近 ${dailyTotals.length} 天 ${bytes(recentTraffic, false)}`}
-        title={dailyTotals.map((day) => `${day.date.slice(5)} ${bytes(day.total, false)}`).join('\n')}
+        value={bytes(todayTraffic, false, overviewUnit)}
+        sub={`近 ${dailyTotals.length} 天 ${bytes(recentTraffic, false, overviewUnit)}`}
+        title={dailyTotals.map((day) => `${day.date.slice(5)} ${bytes(day.total, false, overviewUnit)}`).join('\n')}
         aside={<span className="kpi-columns">{dailyTotals.map((day, index) => <i key={day.date} className={index === dailyTotals.length - 1 ? 'today' : undefined} style={{ height: `${Math.max(4, (day.total / dailyMax) * 100)}%` }} />)}</span>}
       />
     ),
@@ -1493,7 +1497,7 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
         sub={<span className="kpi-quota-line">
           {quota && <>
             <span className="kpi-mini-bar"><i className={meterTone(quota.pct) ?? undefined} style={{ width: `${Math.min(100, quota.pct)}%` }} /></span>
-            <span>{bytes(quota.used, false)} / {bytes(quota.limit, false)}</span>
+            <span>{bytes(quota.used, false, quotaUnit)} / {bytes(quota.limit, false, quotaUnit)}</span>
           </>}
           {quality && <>
             {qualityBar(quality)}
@@ -1501,7 +1505,7 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
           </>}
         </span>}
         title={[
-          quota && `本期流量额度：设了限额的 ${quota.count} 台合计 ${bytes(quota.used, false)} / ${bytes(quota.limit, false)}${quota.over80 ? `，${quota.over80} 台超 80%` : ''}`,
+          quota && `本期流量额度：设了限额的 ${quota.count} 台合计 ${bytes(quota.used, false, quotaUnit)} / ${bytes(quota.limit, false, quotaUnit)}${quota.over80 ? `，${quota.over80} 台超 80%` : ''}`,
           quality && `网络质量：在线服务器近 1 小时平均延迟 ${quality.latency.toFixed(0)} ms${quality.loss !== undefined ? `、丢包 ${quality.loss.toFixed(1)}%` : ''}；优 ${quality.good} · 中 ${quality.medium} · 差 ${quality.poor}（丢包 ≥10% 或延迟 ≥250ms 为差，丢包 ≥3% 或延迟 ≥120ms 为中）`,
         ].filter(Boolean).join('\n')}
       />

@@ -9,6 +9,7 @@ import { Twemoji } from '../Twemoji'
 import { applyAppearance, getNezhaMode, getThemeOverride, setNezhaMode } from '../use-probe'
 import { useNetworkSpeed } from '../use-network-speed'
 import { bytes, hasLeadingFlag, probeRegion, regionFlag } from '../server-format'
+import { sharedTrafficUnit } from '../traffic-display'
 import { SystemIcon, displayReturnRoute, routeCarrierLabels } from '../components/ServerVisuals'
 import { ProbeLicenseBar } from '../components/ProbeLicenseBar'
 import { ForwardOverview } from '../deferred'
@@ -59,7 +60,7 @@ export default function NezhaApp({ data, error, onThemeChange }: { data: ProbePa
           <button type="button" className={`nz-card nz-overview-card tone-red${status === 'offline' ? ' is-active' : ''}`} aria-pressed={status === 'offline'} onClick={() => setStatus(status === 'offline' ? 'all' : 'offline')}>
             <p>离线服务器</p><div><i className="nz-dot red" /><strong>{overview.offline}</strong></div>
           </button>
-          <NetworkCard up={overview.up} down={overview.down} upSpeed={overview.upSpeed} downSpeed={overview.downSpeed} />
+          <NetworkCard up={overview.up} down={overview.down} upSpeed={overview.upSpeed} downSpeed={overview.downSpeed} unit={sharedTrafficUnit(servers)} />
         </section>
         {servers.length > 0 && (
           <div className="nz-controls">
@@ -158,12 +159,12 @@ function NezhaGreeting() {
   )
 }
 
-function NetworkCard({ up, down, upSpeed, downSpeed }: { up: number; down: number; upSpeed: number; downSpeed: number }) {
+function NetworkCard({ up, down, upSpeed, downSpeed, unit }: { up: number; down: number; upSpeed: number; downSpeed: number; /** 合计的流量进制 */ unit?: string }) {
   const networkSpeed = useNetworkSpeed()
   return (
     <div className="nz-card nz-overview-card tone-purple nz-network-card">
       <p>网络</p>
-      <section className="nz-network-total"><span className="up">↑{bytes(up, false)}</span><span className="down">↓{bytes(down, false)}</span></section>
+      <section className="nz-network-total"><span className="up">↑{bytes(up, false, unit)}</span><span className="down">↓{bytes(down, false, unit)}</span></section>
       <section className="nz-network-speed"><span><ArrowUp size={11} />{networkSpeed(upSpeed)}</span><span><ArrowDown size={11} />{networkSpeed(downSpeed)}</span></section>
     </div>
   )
@@ -204,7 +205,7 @@ function Plan({ server }: { server: ProbeServer }) {
   if (!server.traffic_limit && !carriers.length) return null
   return (
     <section className="nz-plan">
-      {!!server.traffic_limit && <span className="green">{bytes(server.traffic_limit, false)}</span>}
+      {!!server.traffic_limit && <span className="green">{bytes(server.traffic_limit, false, server.traffic_unit)}</span>}
       {!!carriers.length && <span className="blue">{carriers.join('｜')}</span>}
     </section>
   )
@@ -247,8 +248,8 @@ const NezhaCard = memo(function NezhaCard({ server, index }: { server: ProbeServ
           {metrics.map((item) => <div key={item.label}><p>{item.label}</p><strong>{item.value}</strong>{item.bar !== undefined && <UsageBar value={item.bar} />}</div>)}
         </section>
         <section className="nz-transfer">
-          <span className="secondary" title="本期上行流量">上传：{bytes(totalUp(server), false)}</span>
-          <span className="outline" title="本期下行流量">下载：{bytes(totalDown(server), false)}</span>
+          <span className="secondary" title="本期上行流量">上传：{bytes(totalUp(server), false, server.traffic_unit)}</span>
+          <span className="outline" title="本期下行流量">下载：{bytes(totalDown(server), false, server.traffic_unit)}</span>
         </section>
         <Plan server={server} />
       </div>
@@ -270,8 +271,8 @@ const NezhaInlineCard = memo(function NezhaInlineCard({ server, index }: { serve
     { label: '存储', value: `${diskPct(server).toFixed(2)}%`, bar: diskPct(server) },
     { label: '上传', value: <SpeedValue text={networkSpeed(server.upload_speed)} /> },
     { label: '下载', value: <SpeedValue text={networkSpeed(server.download_speed)} /> },
-    { label: '上传总量', value: bytes(totalUp(server), false) },
-    { label: '下载总量', value: bytes(totalDown(server), false) },
+    { label: '上传总量', value: bytes(totalUp(server), false, server.traffic_unit) },
+    { label: '下载总量', value: bytes(totalDown(server), false, server.traffic_unit) },
   ]
   return (
     <article className="nz-card nz-inline" {...link} aria-label={`${name}，查看详情`}>

@@ -3,6 +3,24 @@ import type { ProbeServer } from './types'
 // all：主控下发的全部每日流量（主控最多保存 30 天，每台服务器从开始统计算起，天数各不相同）
 export type TrafficRange = 'period' | 'recent7' | 'all'
 
+/** 流量进位基数（主控 #2092）：服务器设成十进制按 1000，否则 1024 */
+export function trafficBase(unit?: string): number {
+  return unit === 'decimal' ? 1000 : 1024
+}
+
+/**
+ * 多台服务器的合计按哪种进制显示：全部设成十进制才是 'decimal'；混着的、空列表是 undefined（按 1024、标 GB）。
+ * 单台服务器的数字一律按它自己的 traffic_unit，明确设成二进制的标 KiB / MiB / GiB（与主控面板一致）。
+ */
+export function sharedTrafficUnit(servers: Array<{ traffic_unit?: string }>): 'decimal' | undefined {
+  return servers.length > 0 && servers.every((server) => server.traffic_unit === 'decimal') ? 'decimal' : undefined
+}
+
+/** 额度汇总只累加设了限额的服务器，进制也只看它们 */
+export function quotaTrafficUnit(servers: Array<{ traffic_unit?: string; traffic_limit?: number }>): 'decimal' | undefined {
+  return sharedTrafficUnit(servers.filter((server) => (server.traffic_limit ?? 0) > 0))
+}
+
 export function billableTraffic(server: ProbeServer): number | undefined {
   return server.traffic_used ?? server.traffic_used_total
 }

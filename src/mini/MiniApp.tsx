@@ -2,6 +2,7 @@ import { ProviderLogo } from '../ProviderLogo'
 import { useMemo, useState } from 'react'
 import { Activity, ArrowDown, ArrowUp, CalendarClock, Cpu, HardDrive, LayoutGrid, List, MemoryStick, Moon, Network, PieChart, Rows3, Search, Server, Sun, Wallet } from 'lucide-react'
 import type { ProbePayload, ProbeServer, ThemeName } from '../types'
+import { sharedTrafficUnit } from '../traffic-display'
 import { bytes, hasLeadingFlag, regionFlag } from '../server-format'
 import { ReturnRouteBadges, SystemIcon } from '../components/ServerVisuals'
 import { ThemeSelect } from '../ThemePicker'
@@ -23,7 +24,8 @@ const views = { compact: LayoutGrid, detailed: Rows3, list: List }
 const ESTIMATED_HEIGHT: Record<MiniView, number> = { compact: 340, detailed: 600, list: 90 }
 const sortLabels: Record<MiniSort, string> = { default: '默认排序', name: '名称 A–Z', cpu: 'CPU 占用 ↓', memory: '内存占用 ↓', traffic: '已用流量 ↓', latency: '延迟最低', expiry: '到期最近' }
 
-function size(value?: number) { return validNumber(value) === undefined ? '—' : bytes(value) }
+/** unit 只有流量才传：服务器的流量进制（traffic_unit） */
+function size(value?: number, unit?: string) { return validNumber(value) === undefined ? '—' : bytes(value, true, unit) }
 function uptime(value?: number) {
   if (validNumber(value) === undefined) return '运行时间未上报'
   return value! >= 86400 ? `已运行 ${Math.floor(value! / 86400)} 天` : `已运行 ${Math.floor(value! / 3600)} 小时`
@@ -50,7 +52,7 @@ function Resources({ server, detailed }: { server: ProbeServer; detailed: boolea
     { name: 'CPU', Icon: Cpu, value: validNumber(server.cpu_pct), note: server.loadavg || '负载未上报' },
     { name: '内存', Icon: MemoryStick, value: ratio(server.mem_used, server.mem_total), note: `${size(server.mem_used)} / ${size(server.mem_total)}` },
     { name: '硬盘', Icon: HardDrive, value: ratio(server.disk_used, server.disk_total), note: `${size(server.disk_used)} / ${size(server.disk_total)}` },
-    { name: '流量', Icon: PieChart, value: ratio(server.traffic_used, server.traffic_limit), note: `${size(server.traffic_used)} / ${server.traffic_limit === 0 ? '无限' : size(server.traffic_limit)}` },
+    { name: '流量', Icon: PieChart, value: ratio(server.traffic_used, server.traffic_limit), note: `${size(server.traffic_used, server.traffic_unit)} / ${server.traffic_limit === 0 ? '无限' : size(server.traffic_limit, server.traffic_unit)}` },
   ]
   return <div className="mini-resource-grid">
     {metrics.map(({ name, Icon, value, note }) => <div className="mini-resource" key={name}>
@@ -96,8 +98,8 @@ function NodeCard({ server, index, view }: { server: ProbeServer; index: number;
       <div className="mini-extra-item mini-extra-traffic">
         <span className="mini-extra-label">周期流量</span>
         <div className="mini-extra-content">
-          <span className="mini-extra-value" title="周期上行流量"><ArrowUp size={12} aria-hidden="true" /><span className="sr-only">上行</span><strong>{size(server.traffic_used_up)}</strong></span>
-          <span className="mini-extra-value" title="周期下行流量"><ArrowDown size={12} aria-hidden="true" /><span className="sr-only">下行</span><strong>{size(server.traffic_used_down)}</strong></span>
+          <span className="mini-extra-value" title="周期上行流量"><ArrowUp size={12} aria-hidden="true" /><span className="sr-only">上行</span><strong>{size(server.traffic_used_up, server.traffic_unit)}</strong></span>
+          <span className="mini-extra-value" title="周期下行流量"><ArrowDown size={12} aria-hidden="true" /><span className="sr-only">下行</span><strong>{size(server.traffic_used_down, server.traffic_unit)}</strong></span>
         </div>
       </div>
       <div className={`mini-extra-item mini-extra-expiry${isExpiring(server) ? ' is-expiring' : ''}`}>
@@ -133,6 +135,8 @@ export default function MiniApp({ data, error, onThemeChange }: { data: ProbePay
   const providers = useMemo(() => [...new Set(servers.map(providerName))].sort((a, b) => a.localeCompare(b, 'zh-CN')), [servers])
   const visible = useMemo(() => selectServers(servers, { query, status, provider, sort }), [servers, query, status, provider, sort])
   const summary = useMemo(() => miniSummary(servers), [servers])
+  // 合计的进制：全部十进制才按 1000
+  const summaryUnit = useMemo(() => sharedTrafficUnit(servers), [servers])
   const statusOptions: { value: MiniStatus; label: string; count: number }[] = [
     { value: 'all', label: '全部', count: servers.length }, { value: 'online', label: '在线', count: summary.online },
     { value: 'offline', label: '离线', count: servers.length - summary.online }, { value: 'expiring', label: '临期', count: servers.filter(server => isExpiring(server)).length },
@@ -147,9 +151,9 @@ export default function MiniApp({ data, error, onThemeChange }: { data: ProbePay
     <main className="mini-main">
       <section className="mini-summary" aria-label="集群概览">
         <div className="mini-summary-tile"><span><Server size={15} />服务器在线</span><strong><i className="mini-status-dot" />{summary.online}<small>/ {servers.length}</small></strong><p>{servers.length - summary.online} 台离线 · {servers.length} 台节点</p></div>
-        <div className="mini-summary-tile"><span><Activity size={15} />已用流量</span><strong>{size(summary.traffic)}</strong><p>平均延迟 {summary.latency === undefined ? '—' : `${summary.latency.toFixed(0)} ms`}</p></div>
-        <div className="mini-summary-tile"><span><ArrowDown size={15} className="mini-download" />实时下行</span><strong>{speed(summary.download)}</strong><p>周期下行 {size(summary.inbound)}</p></div>
-        <div className="mini-summary-tile"><span><ArrowUp size={15} className="mini-upload" />实时上行</span><strong>{speed(summary.upload)}</strong><p>周期上行 {size(summary.outbound)}</p></div>
+        <div className="mini-summary-tile"><span><Activity size={15} />已用流量</span><strong>{size(summary.traffic, summaryUnit)}</strong><p>平均延迟 {summary.latency === undefined ? '—' : `${summary.latency.toFixed(0)} ms`}</p></div>
+        <div className="mini-summary-tile"><span><ArrowDown size={15} className="mini-download" />实时下行</span><strong>{speed(summary.download)}</strong><p>周期下行 {size(summary.inbound, summaryUnit)}</p></div>
+        <div className="mini-summary-tile"><span><ArrowUp size={15} className="mini-upload" />实时上行</span><strong>{speed(summary.upload)}</strong><p>周期上行 {size(summary.outbound, summaryUnit)}</p></div>
       </section>
       <ForwardOverview data={data} />
       <div className="mini-section-title"><div><h2>节点总览</h2><p>共 {servers.length} 台节点，当前显示 {visible.length} 台</p></div><span className={`mini-sync${error ? ' has-error' : ''}`} role="status"><i />{error ? '连接暂时中断' : '数据已同步'}</span></div>

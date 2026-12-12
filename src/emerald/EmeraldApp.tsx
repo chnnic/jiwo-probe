@@ -56,6 +56,7 @@ import type { ProbePayload, ProbeServer, ThemeName } from '../types'
 import type { EnrichedServer } from '../use-probe'
 import { getDarkOverride, setDarkOverride } from '../use-probe'
 import { computeRemainingValue, formatMoney } from '../value'
+import { sharedTrafficUnit, trafficBase } from '../traffic-display'
 import { EMERALD_LEADERBOARD_ORDER, rankConnectionCounts, rankUnlocks, type EmeraldRankingType } from '../leaderboards'
 import { connectionCount } from '../unlocks'
 import './emerald.css'
@@ -92,12 +93,17 @@ function percentage(value?: number, total?: number): number {
   return clamp(((value || 0) / total) * 100)
 }
 
-function bytes(value = 0, decimals = true): string {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
+/**
+ * trafficUnit 是服务器的流量进制（traffic_unit），只有流量才传：decimal 按 1000 进位；
+ * binary 按 1024、标 KiB / MiB / GiB；不传（内存、硬盘，以及进制混着的多台合计）按 1024、标 GB。
+ */
+function bytes(value = 0, decimals = true, trafficUnit?: string): string {
+  const base = trafficBase(trafficUnit)
+  const units = trafficUnit === 'binary' ? ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'] : ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
   let next = Math.max(0, value)
   let unit = 0
-  while (next >= 1024 && unit < units.length - 1) {
-    next /= 1024
+  while (next >= base && unit < units.length - 1) {
+    next /= base
     unit += 1
   }
   const digits = decimals && unit >= 2 ? (next >= 100 ? 0 : next >= 10 ? 1 : 2) : 0
@@ -186,7 +192,7 @@ function Overview({ servers }: { servers: EnrichedServer[] }) {
       { key: 'memory', label: '内存用量', icon: <MemoryStick size={17} />, text: bytes(memoryUsed), unit: `/ ${bytes(memoryTotal)}`, tone: 'violet' },
       { key: 'disk', label: '硬盘用量', icon: <HardDrive size={17} />, text: bytes(diskUsed), unit: `/ ${bytes(diskTotal)}`, tone: 'amber' },
       { key: 'value', label: '剩余价值', icon: <Coins size={17} />, text: remaining ? formatMoney(remaining, 'CNY', true) : '—', unit: remaining ? 'CNY' : '', tone: 'mint' },
-      { key: 'traffic', label: '累计流量', icon: <Database size={17} />, text: bytes(traffic), unit: '', tone: 'cyan' },
+      { key: 'traffic', label: '累计流量', icon: <Database size={17} />, text: bytes(traffic, true, sharedTrafficUnit(servers)), unit: '', tone: 'cyan' },
       { key: 'upload', label: '实时上行', icon: <ArrowUp size={17} />, text: networkSpeed(upload), unit: '', tone: 'blue' },
       { key: 'download', label: '实时下行', icon: <ArrowDown size={17} />, text: networkSpeed(download), unit: '', tone: 'indigo' },
     ]
@@ -316,8 +322,8 @@ function RankingPanel({ servers, type, openServer }: { servers: EnrichedServer[]
     const max = Math.max(1, ...ranked.map((row) => row.total))
     return ranked.map(({ server, total }) => ({
       server,
-      value: bytes(total),
-      sub: `收 ${bytes(server.cumulative_down)} · 发 ${bytes(server.cumulative_up)}`,
+      value: bytes(total, true, server.traffic_unit),
+      sub: `收 ${bytes(server.cumulative_down, true, server.traffic_unit)} · 发 ${bytes(server.cumulative_up, true, server.traffic_unit)}`,
       score: (total / max) * 100,
     }))
   }, [servers, type, networkSpeed])
@@ -419,7 +425,7 @@ function NodeCard({ server, index, open }: { server: EnrichedServer; index: numb
     { key: 'cpu', label: 'CPU', value: cpu, detail: server.loadavg || `${server.cpu_cores || '—'} 核`, icon: <Cpu size={12} /> },
     { key: 'mem', label: '内存', value: memory, detail: `${bytes(server.mem_used)} / ${bytes(server.mem_total)}`, icon: <MemoryStick size={12} /> },
     { key: 'disk', label: '硬盘', value: disk, detail: `${bytes(server.disk_used)} / ${bytes(server.disk_total)}`, icon: <HardDrive size={12} /> },
-    { key: 'traffic', label: '流量', value: traffic, detail: server.traffic_limit ? `${bytes(server.traffic_used)} / ${bytes(server.traffic_limit)}` : bytes(server.traffic_used), icon: <Gauge size={12} /> },
+    { key: 'traffic', label: '流量', value: traffic, detail: server.traffic_limit ? `${bytes(server.traffic_used, true, server.traffic_unit)} / ${bytes(server.traffic_limit, true, server.traffic_unit)}` : bytes(server.traffic_used, true, server.traffic_unit), icon: <Gauge size={12} /> },
   ]
 
   return (
@@ -462,8 +468,8 @@ function NodeCard({ server, index, open }: { server: EnrichedServer; index: numb
           <span className="is-up"><ArrowUp size={11} />上 <b><MetricValue value={networkSpeed(server.upload_speed)} /></b></span>
         </div>
         <div>
-          <span title="当前周期下行流量"><ArrowDown size={11} />下行 <b>{bytes(server.traffic_used_down)}</b></span>
-          <span title="当前周期上行流量"><ArrowUp size={11} />上行 <b>{bytes(server.traffic_used_up)}</b></span>
+          <span title="当前周期下行流量"><ArrowDown size={11} />下行 <b>{bytes(server.traffic_used_down, true, server.traffic_unit)}</b></span>
+          <span title="当前周期上行流量"><ArrowUp size={11} />上行 <b>{bytes(server.traffic_used_up, true, server.traffic_unit)}</b></span>
         </div>
         <div className="emerald-connection-cell" aria-label="整机连接数">
           <span title={`TCP ${tcpCount}：整机已建立连接数，非代理用户数；未上报显示 —。`}><ConnectionLabel protocol="TCP" size={11} /><b>{tcpCount}</b></span>
@@ -508,7 +514,7 @@ function TableView({ servers, allServers, open }: { servers: EnrichedServer[]; a
                 <td>{(server.cpu_pct || 0).toFixed(1)}%</td>
                 <td>{percentage(server.mem_used, server.mem_total).toFixed(1)}%</td>
                 <td>{percentage(server.disk_used, server.disk_total).toFixed(1)}%</td>
-                <td>{bytes(server.traffic_used)}</td>
+                <td>{bytes(server.traffic_used, true, server.traffic_unit)}</td>
                 <td><span className="is-down">{networkSpeed(server.download_speed)}</span> / <span className="is-up">{networkSpeed(server.upload_speed)}</span></td>
                 <td>{ping ? `${ping.latency.toFixed(0)} ms` : '—'}</td>
               </tr>

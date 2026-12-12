@@ -759,12 +759,12 @@ export function NodeDetailPage({
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     <ConnRow
                       label="↑ TX"
-                      value={online ? formatBytes(record?.traffic_period_up) : '—'}
+                      value={online ? formatBytes(record?.traffic_period_up, 1, node.traffic_unit) : '—'}
                     />
                     <div style={{ borderTop: '1px solid var(--edge-engrave)' }} />
                     <ConnRow
                       label="↓ RX"
-                      value={online ? formatBytes(record?.traffic_period_down) : '—'}
+                      value={online ? formatBytes(record?.traffic_period_down, 1, node.traffic_unit) : '—'}
                     />
                     <div className="seam" style={{ margin: '6px 0' }} />
                     <div
@@ -780,6 +780,8 @@ export function NodeDetailPage({
                           record?.traffic_period_up !== undefined || record?.traffic_period_down !== undefined
                             ? (record?.traffic_period_up ?? 0) + (record?.traffic_period_down ?? 0)
                             : node.traffic_used,
+                          1,
+                          node.traffic_unit,
                         )}
                         size={16}
                       />

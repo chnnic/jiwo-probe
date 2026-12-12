@@ -31,6 +31,8 @@ interface Props {
   /** Cumulative totals for the legend, in bytes */
   totalIn?: number
   totalOut?: number
+  /** 合计的流量进制（全部服务器都是十进制时为 decimal） */
+  unit?: string
   /** Window label, e.g. "Last 24h" */
   windowLabel?: string
   title?: string
@@ -94,6 +96,7 @@ export function GlobalThroughput24hChart({
   netOut,
   totalIn,
   totalOut,
+  unit,
   windowLabel = 'Last 24h',
   title = 'GLOBAL THROUGHPUT',
   serial = 'T01',
@@ -320,7 +323,7 @@ export function GlobalThroughput24hChart({
                   fontWeight: 500,
                 }}
               >
-                {totalIn !== undefined ? formatBytes(totalIn) : '—'}
+                {totalIn !== undefined ? formatBytes(totalIn, 1, unit) : '—'}
               </div>
               <div
                 style={{
@@ -356,7 +359,7 @@ export function GlobalThroughput24hChart({
                   fontWeight: 500,
                 }}
               >
-                {totalOut !== undefined ? formatBytes(totalOut) : '—'}
+                {totalOut !== undefined ? formatBytes(totalOut, 1, unit) : '—'}
               </div>
               <div
                 style={{

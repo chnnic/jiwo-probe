@@ -101,3 +101,10 @@ test('最近到期：含已过期、跳过永久和没填日期的，按剩余�
     { name: 'soon', expires_at: '2026-11-03' },
   ], now), [{ name: 'gone', days: -8 }, { name: 'today', days: 1 }, { name: 'soon', days: 6 }])
 })
+
+test('十进制服务器的每 TB 单价按 1000⁴ 字节算，二进制和没设进制的仍按 1024⁴', () => {
+  const server = { online: true, renewal_currency: 'CNY', renewal_cycle: 'month', renewal_price: 10 }
+  assert.equal(computeMonthlyTrafficCost({ ...server, traffic_unit: 'decimal', traffic_limit: 2 * 1000 ** 4 }).perTB, 5)
+  assert.equal(computeMonthlyTrafficCost({ ...server, traffic_unit: 'binary', traffic_limit: 2 * 1024 ** 4 }).perTB, 5)
+  assert.equal(computeMonthlyTrafficCost({ ...server, traffic_limit: 2 * 1024 ** 4 }).perTB, 5)
+})

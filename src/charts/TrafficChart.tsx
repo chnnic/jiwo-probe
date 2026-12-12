@@ -14,7 +14,7 @@ const TRAFFIC_LINES = [
 ] as const
 
 
-export function TrafficChart({ daily, containerClass = 'detail-chart', showRange = true }: { daily: ProbeServer['daily_traffic']; containerClass?: string; showRange?: boolean }) {
+export function TrafficChart({ daily, unit, containerClass = 'detail-chart', showRange = true }: { daily: ProbeServer['daily_traffic']; /** 这台服务器的流量进制（traffic_unit） */ unit?: string; containerClass?: string; showRange?: boolean }) {
   const rows = daily || []
   const chartRef = useRef<HTMLDivElement>(null)
   const [trafficRange, setTrafficRange] = useState<'all' | '7d' | '30d'>('7d')
@@ -110,11 +110,11 @@ export function TrafficChart({ daily, containerClass = 'detail-chart', showRange
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={shown} margin={{ top: 8, right: 12, bottom: 0, left: 8 }}>
               <XAxis dataKey="date" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={28} />
-              <YAxis width={52} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(value) => bytes(Number(value), false)} />
+              <YAxis width={52} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(value) => bytes(Number(value), false, unit)} />
               <Tooltip
                 contentStyle={{ fontSize: 11, borderRadius: 8 }}
                 labelFormatter={(value) => String(value)}
-                formatter={(value, _name, item) => [bytes(Number(value)), (item as { dataKey?: string } | undefined)?.dataKey === 'total' ? '总流量' : (item as { dataKey?: string } | undefined)?.dataKey === 'uplink' ? '上行' : '下行']}
+                formatter={(value, _name, item) => [bytes(Number(value), true, unit), (item as { dataKey?: string } | undefined)?.dataKey === 'total' ? '总流量' : (item as { dataKey?: string } | undefined)?.dataKey === 'uplink' ? '上行' : '下行']}
               />
               {TRAFFIC_LINES.filter((line) => !hidden.has(line.key)).map((line) => (
                 <Line key={line.key} type="monotone" dataKey={line.key} name={line.label} stroke={line.stroke} strokeWidth={2} dot={false} isAnimationActive={false} />
@@ -187,7 +187,7 @@ export function TrafficDialog({ server, close }: { server: ProbeServer; close: (
             )}
           </div>
           <strong>
-            {trafficRangeLabel(range, server)}原始合计：{bytes(total, false)}
+            {trafficRangeLabel(range, server)}原始合计：{bytes(total, false, server.traffic_unit)}
           </strong>
           <small>
             趋势展示原始上、下行，不应用计费方向或对账调整；卡片按{trafficRuleLabel(server)}计费
@@ -197,7 +197,7 @@ export function TrafficDialog({ server, close }: { server: ProbeServer; close: (
         {rows.length === 0 ? (
           <div className='empty traffic-empty'>暂无每日流量趋势数据</div>
         ) : (
-          <TrafficChart daily={rows} containerClass='chart' showRange={false} />
+          <TrafficChart daily={rows} unit={server.traffic_unit} containerClass='chart' showRange={false} />
         )}
       </section>
     </div>,
