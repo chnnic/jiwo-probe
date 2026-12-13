@@ -6,6 +6,7 @@ import { sharedTrafficUnit } from '../traffic-display'
 import { bytes, hasLeadingFlag, regionFlag } from '../server-format'
 import { ReturnRouteBadges, SystemIcon } from '../components/ServerVisuals'
 import { ThemeSelect } from '../ThemePicker'
+import { BackgroundToggle } from '../BackgroundToggle'
 import { getThemeOverride, setDarkOverride } from '../use-probe'
 import { useNetworkSpeed } from '../use-network-speed'
 import { ConnectionCounts, UnlockButton } from '../ServerCapabilities'
@@ -146,7 +147,7 @@ export default function MiniApp({ data, error, onThemeChange }: { data: ProbePay
   return <div className="mini-app">
     <header className="mini-header"><div className="mini-header-inner">
       <a className="mini-brand" href="#" aria-label="返回首页"><span className="mini-brand-icon">{data.logo ? <img src={data.logo} alt="" /> : <Network size={23} />}</span><span><h1>{data.title?.trim() || '服务器状态'}</h1><small>集群实时探针 <b>LITE</b></small></span></a>
-      <nav aria-label="外观与登录"><PasskeyLogin buttonClassName="mini-icon-button" /><ThemeSelect value={getThemeOverride()} onChange={onThemeChange} /><button className="mini-icon-button" type="button" aria-label={dark ? '切换浅色模式' : '切换深色模式'} onClick={() => { setDarkOverride(dark ? 'light' : 'dark'); setColorRevision(value => value + 1) }}>{dark ? <Sun size={18} /> : <Moon size={18} />}</button></nav>
+      <nav aria-label="外观与登录"><PasskeyLogin buttonClassName="mini-icon-button" /><ThemeSelect value={getThemeOverride()} onChange={onThemeChange} /><BackgroundToggle className="mini-icon-button" /><button className="mini-icon-button" type="button" aria-label={dark ? '切换浅色模式' : '切换深色模式'} onClick={() => { setDarkOverride(dark ? 'light' : 'dark'); setColorRevision(value => value + 1) }}>{dark ? <Sun size={18} /> : <Moon size={18} />}</button></nav>
     </div></header>
     <main className="mini-main">
       <section className="mini-summary" aria-label="集群概览">

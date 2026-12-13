@@ -1,6 +1,7 @@
 import { ProviderLogo } from '../ProviderLogo'
 import { THEME_OPTIONS } from '../theme-picker-model'
 import { ThemeSelect } from '../ThemePicker'
+import { BackgroundToggle } from '../BackgroundToggle'
 import { useNetworkSpeed } from '../use-network-speed'
 import { UnlockButton } from '../ServerCapabilities'
 import { ConnectionLabel } from '../ConnectionLabel'
@@ -581,6 +582,7 @@ export default function GmApp({
           <span>{title}</span>
         </a>
         <div className="gm-header-actions">
+          <BackgroundToggle className="gm-header-btn" />
           <button
             type="button"
             className="gm-header-btn gm-color-btn"

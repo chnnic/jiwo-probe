@@ -300,6 +300,8 @@ PROBE_BACKGROUND_THEMES=pixel,flat,anime,glass,sweet,meow,mono,lumina,premium,ra
 
 仓库已在 `package.json` 声明这四项配置，并在 Worker 代码中提供默认值和校验。站点自己的图片地址不会硬编码到仓库，避免公开站点配置；`wrangler.jsonc` 启用了 `keep_vars`，因此从 Cloudflare 后台设置的变量不会被普通代码部署删除。背景配置由 Worker 的公开只读接口下发，不包含任何 Secret，请勿在这些变量中填写 token。未设置图片、链接无效或当前主题不在应用范围时，会自动回退到主题原生背景。
 
+**访客的背景图开关**（2026-12-13）——当前主题有背景图时（上面的自定义背景对这个主题生效，或 Glassmorphism 自带的背景图），页首多一个图片图标的按钮，点一下关掉背景图、回到主题原生背景，再点恢复。选择存在访客自己的浏览器里（`localStorage` 的 `jiwo-background-off`），各主题共用，不影响别的访客；没有背景图的主题不显示这个按钮。经典主题（像素、扁平、动漫、液态玻璃、天真、Meow、素墨、Lumina）、Premium、岚 · Ran、Glassmorphism、Emerald、Lite 都有。
+
 #### 全局网速单位（Ran 除外）
 
 默认使用 **bits**（bps / Kbps / Mbps / Gbps），也可统一切换为 **bytes**（B/s / KB/s / MB/s / GB/s）。适用于 pixel、flat、anime、glass、lumina、glassmorphism、emerald、premium 八个主题中的实时网速显示，包括网速概览、卡片、迷你/列表视图、网速榜单、二级详情页，以及网速历史图表的提示。**Ran 完全保持原样，不跟随这项设置。**

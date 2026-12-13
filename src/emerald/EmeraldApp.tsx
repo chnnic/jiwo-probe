@@ -1,6 +1,7 @@
 import { ProviderLogo } from '../ProviderLogo'
 import { THEME_OPTIONS } from '../theme-picker-model'
 import { ThemeSelect } from '../ThemePicker'
+import { BackgroundToggle } from '../BackgroundToggle'
 import { useNetworkSpeed } from '../use-network-speed'
 import { UnlockButton } from '../ServerCapabilities'
 import { ConnectionLabel } from '../ConnectionLabel'
@@ -662,6 +663,7 @@ export default function EmeraldApp({ data, onThemeChange }: { data: ProbePayload
             <button type="button" aria-label="表格视图" aria-pressed={view === 'table'} className={view === 'table' ? 'active' : ''} onClick={() => setViewMode('table')}><Table2 size={15} /><span>表格</span></button>
             <button type="button" aria-label="状态视图" aria-pressed={view === 'status'} className={view === 'status' ? 'active' : ''} onClick={() => setViewMode('status')}><Activity size={15} /><span>状态</span></button>
           </div>
+          <BackgroundToggle className="emerald-icon-button" size={17} />
           <button type="button" className="emerald-icon-button" aria-label={colorMode === 'auto' ? '自动模式' : colorMode === 'light' ? '浅色模式' : '深色模式'} title={colorMode === 'auto' ? '自动模式 · 点击切换' : colorMode === 'light' ? '浅色模式 · 点击切换' : '深色模式 · 点击切换'} onClick={switchColorMode}>
             {colorMode === 'auto' ? <SunMoon size={17} /> : colorMode === 'light' ? <Sun size={17} /> : <Moon size={17} />}
           </button>

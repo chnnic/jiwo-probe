@@ -1,5 +1,6 @@
 import { ProviderLogo, providerLogoSrc } from './ProviderLogo'
 import { ThemeSelect } from './ThemePicker'
+import { BackgroundToggle } from './BackgroundToggle'
 import { useNetworkSpeed } from './use-network-speed'
 import { ConnectionCounts, UnlockButton } from './ServerCapabilities'
 import { ConnectionBox, ConnectionHistory } from './ConnectionHistory'
@@ -1554,6 +1555,7 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
           <button aria-label="列表视图" title="列表视图" className={view === 'list' ? 'active' : ''} onClick={() => setMode('list')}>
             <List size={18} />
           </button>
+          <BackgroundToggle />
           <button aria-label="切换配色" title={isLuminaTheme ? (isPlatinum ? '切换浅色模式' : isGold ? '切换白金配色' : isDark ? '切换黑金配色' : '切换暗色模式') : colorMode === 'auto' ? '自动模式（跟随主控/时间）· 点击切换' : colorMode === 'light' ? '白色模式 · 点击切换' : '黑色模式 · 点击切换'} onClick={toggleDark}>
             {isLuminaTheme ? (
               isPlatinum ? <Crown size={18} /> : isGold ? <Gem size={18} /> : isDark ? <Sun size={18} /> : <Moon size={18} />

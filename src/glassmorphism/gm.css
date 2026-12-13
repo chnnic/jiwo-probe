@@ -21,6 +21,13 @@
   pointer-events: none;
   background: url('/images/default-background-v2.webp') no-repeat 50% 100% / cover;
 }
+/* 访客关掉背景图：去掉图片，只留深色 / 浅色底 */
+:root.probe-background-off .gm-bg {
+  background: #0b1019;
+}
+:root.probe-background-off .gm-app.gm-light .gm-bg {
+  background: #eef3f8;
+}
 .gm-bg::after {
   content: '';
   position: absolute;

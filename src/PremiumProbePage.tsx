@@ -1,4 +1,5 @@
 import { ThemeSelect } from './ThemePicker'
+import { BackgroundToggle } from './BackgroundToggle'
 import { useNetworkSpeed } from './use-network-speed'
 import { ConnectionCounts, UnlockButton, UnlockDetails } from './ServerCapabilities'
 import { ConnectionHistory } from './ConnectionHistory'
@@ -3190,6 +3191,7 @@ export function PremiumProbePage({
           >
             <Layers />
           </button>
+          <BackgroundToggle className='premium-probe-login premium-probe-watermark-toggle' />
           <button
             type='button'
             className={`premium-probe-login premium-probe-platinum-toggle${colorMode === 'dark' || (colorMode === 'auto' && !autoPlatinum) ? '' : ' is-on'}`}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PasskeyLogin } from '../../../PasskeyLogin'
+import { BackgroundToggle } from '../../../BackgroundToggle'
 import { Etch } from '@/components/atoms/Etch'
 import { SerialPlate } from '@/components/atoms/SerialPlate'
 import { StatusDot } from '@/components/atoms/StatusDot'
@@ -451,6 +452,7 @@ export function Topbar({
             onChange={onViewVersionChange}
           />
         )}
+        <BackgroundToggle className="ran-passkey-button" size={16} />
         <GlobalThemeSwitch />
         <ThemePicker value={theme} onChange={(v) => onTheme(v)} />
         <PasskeyLogin buttonClassName="ran-passkey-button" iconSize={16} />

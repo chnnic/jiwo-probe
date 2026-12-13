@@ -1,5 +1,6 @@
 import { createContext, createElement, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { setBackgroundSource } from './background-toggle'
 import type { ProbeAppearance, ProbeBackgroundAppearance, ProbePayload, ProbeServer, ThemeName } from './types'
 import { applyTriIsp, DEFAULT_PING_GROUP_CONFIG, parsePingGroupConfig, type PingGroupConfig } from './ping-groups'
 import { DEFAULT_NETWORK_SPEED_UNIT, parseNetworkSpeedUnit, type NetworkSpeedUnit } from './network-speed'
@@ -50,7 +51,8 @@ function applyCustomBackground(appearance: ProbeAppearance, theme: string): void
     allowedThemes.includes(family)
   )
 
-  root.classList.toggle('probe-custom-background', applies)
+  // 背景类由 background-toggle 统一挂：访客关掉背景图时不挂；Glassmorphism 自带背景图，没配自定义背景也能关
+  setBackgroundSource({ custom: applies, builtin: family === 'glassmorphism' })
   if (!applies || !background || !url) {
     root.style.removeProperty('--probe-background-image')
     root.style.removeProperty('--probe-background-overlay')
