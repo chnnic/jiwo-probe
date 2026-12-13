@@ -66,6 +66,21 @@ export function trafficPeriodText(server: ProbeServer, separator = ' — '): str
   return `${format(server.period_start)}${separator}${format(server.period_end)}`
 }
 
+/**
+ * 下次流量重置的日期和还有几天（01/03 · 21 天后）。period_end 是下个周期的第一天，按浏览器本地日期算天数；
+ * 按月重置只写月/日，半年、一年等长周期带年份。一次性流量、主控没下发周期时返回 undefined。
+ */
+export function trafficResetText(server: ProbeServer, now = Date.now()): string | undefined {
+  if (isOneTimeTraffic(server) || !server.period_end) return undefined
+  const day = server.period_end.slice(0, 10)
+  const at = new Date(`${day}T00:00:00`).getTime()
+  if (!Number.isFinite(at)) return undefined
+  const span = trafficPeriodDays(server)
+  const date = (span !== undefined && span <= 40 ? day.slice(5) : day).replaceAll('-', '/')
+  const days = Math.ceil((at - now) / DAY_MS)
+  return `${date} · ${days <= 0 ? '今天' : `${days} 天后`}`
+}
+
 export function trafficUsageLabel(server: ProbeServer): string {
   if (
     server.traffic_used_scope === 'configured_period' ||

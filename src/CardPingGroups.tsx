@@ -7,7 +7,7 @@ import { LuminaHealthBars, luminaHeatColor } from './components/LuminaHealthBars
 import { TrendDialog } from './deferred'
 import './card-ping-groups.css'
 
-type Variant = 'classic' | 'lumina' | 'gm' | 'emerald' | 'probe'
+type Variant = 'classic' | 'lumina' | 'gm' | 'emerald' | 'probe' | 'premium'
 type Mode = 'latency' | 'loss'
 
 function readSelections(key: string): Array<string | null> {
@@ -19,7 +19,7 @@ function readSelections(key: string): Array<string | null> {
 
 function barLevel(variant: Variant, kind: Mode, value: number, bucket?: ProbeBucket): string {
   // 经典卡片照主控探针页：整桶没数据为灰，只有延迟没回（超时）为红
-  if (variant === 'probe' && kind === 'latency' && bucket && bucket.ms < 0 && bucket.loss >= 0) return 'bad'
+  if ((variant === 'probe' || variant === 'premium') && kind === 'latency' && bucket && bucket.ms < 0 && bucket.loss >= 0) return 'bad'
   if (!Number.isFinite(value) || value < 0) return variant === 'emerald' ? 'empty' : 'none'
   if (variant === 'emerald') {
     return kind === 'latency'
@@ -27,6 +27,8 @@ function barLevel(variant: Variant, kind: Mode, value: number, bucket?: ProbeBuc
       : value > 9 ? 'bad' : value > 6 ? 'warn' : value > 1 ? 'fair' : 'good'
   }
   if (kind === 'loss') return value >= 20 ? 'bad' : value > 0 ? 'warn' : 'good'
+  // 黑金卡片的延迟档位沿用 Premium 转发页（forwardLatencyClass）：160ms 起算偏高
+  if (variant === 'premium') return value >= 160 ? 'warn' : 'good'
   return variant === 'gm' ? value >= 200 ? 'bad' : value >= 100 ? 'warn' : 'good' : value >= 200 ? 'warn' : 'good'
 }
 
@@ -50,7 +52,7 @@ function Bars({ variant, kind, buckets }: { variant: Variant; kind: Mode; bucket
   </span>
 }
 
-/** 七个常规主题的卡片显示；Premium / Ran 不接入。仅复用快照，不新增轮询。 */
+/** 各主题首页卡片的延迟组（Ran 不接入）。仅复用快照，不新增轮询。 */
 export function CardPingGroups({ ping = [], serverIndex, serverName, variant, averageOnly = false }: {
   ping?: ProbePingSeries[]
   serverIndex: number
@@ -96,6 +98,36 @@ export function CardPingGroups({ ping = [], serverIndex, serverName, variant, av
   const valueText = (kind: Mode, value: number | undefined, available: boolean) => {
     const valid = value !== undefined && Number.isFinite(value) && value >= 0
     return !available ? '—' : !valid ? kind === 'latency' ? '超时' : '—' : kind === 'latency' ? `${value.toFixed(0)} ms` : `${value.toFixed(1)} %`
+  }
+  // 黑金卡片（照主控内置探针的高级主题）：左右两栏，左栏各组延迟、右栏各组丢包，每组一行「目标 · 数值」加一条色块条。
+  // 不拦点击、不弹趋势窗：点这一块和点卡片别处一样打开详情抽屉（抽屉里有延迟历史），只有换目标的下拉和恢复按钮自己处理
+  if (variant === 'premium') {
+    return <div className="card-ping-groups card-ping-premium" data-group-count={groups.length}>
+      {(['latency', 'loss'] as const).map(kind => <div className="card-ping-column" key={kind}>
+        <div className="card-ping-column-head">
+          <b>{kind === 'latency' ? '延迟' : '丢包'}</b>
+          {kind === 'loss' && !averageOnly && overrides.some(Boolean) && <button type="button" className="card-ping-reset" title="恢复后台默认目标" aria-label={`${name} 恢复后台默认目标`}
+            onClick={event => { event.stopPropagation(); update([]) }} onKeyDown={event => event.stopPropagation()}><RotateCcw size={11} /></button>}
+          <small>近 1 小时</small>
+        </div>
+        {groups.map((group, index) => {
+          const current = group.target?.series
+          const value = kind === 'latency' ? current?.current_ms : current?.loss_pct
+          const valid = value !== undefined && Number.isFinite(value) && value >= 0
+          const level = !current ? undefined : !valid ? kind === 'latency' ? 'bad' : undefined
+            : kind === 'latency' ? value >= 300 ? 'warn' : undefined : value >= 20 ? 'bad' : value > 0 ? 'warn' : undefined
+          return <div key={index} className={`card-ping-metric${!current ? ' is-unavailable' : ''}`} data-target={group.target?.key || ''} data-fallback={group.fallback}>
+            <div className="card-ping-head">
+              {kind === 'latency' && !averageOnly
+                ? <span className="card-ping-selector" onKeyDown={event => event.stopPropagation()}>{selectFor(group, index)}</span>
+                : <span title={group.target?.label}>{averageOnly ? '平均' : group.target?.label.replace(/(.)延迟$/, '$1') || '未配置'}</span>}
+              <strong data-level={level}>{valueText(kind, value, !!current).replace(' %', '%')}</strong>
+            </div>
+            <Bars variant={variant} kind={kind} buckets={current?.buckets || []} />
+          </div>
+        })}
+      </div>)}
+    </div>
   }
   // 经典卡片（照主控 v0.6.1-beta.3 探针页）：每组一行「目标 · 延迟 · 丢包」，下面并排延迟条与丢包条
   if (variant === 'probe') {

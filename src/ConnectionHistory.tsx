@@ -14,13 +14,23 @@ function ConnectionHistoryDialog({ serverIndex, name, close }: { serverIndex: nu
 }
 
 /** 卡片共用主控快照，不启动请求/采样；只有打开历史弹窗才按需读取 /api/series。 */
-export function ConnectionHistory({ server, serverIndex }: { server: ProbeServer; serverIndex: number }) {
+export function ConnectionHistory({ server, serverIndex, variant }: {
+  server: ProbeServer
+  serverIndex: number
+  /** premium：标题写成「系统连接数 · TCP n · UDP n」，没有折线（主控关了连接数曲线）时也保留这一行数字 */
+  variant?: 'premium'
+}) {
   const { connectionChartEnabled } = useProbe()
   const [open, setOpen] = useState(false)
   const [hover, setHover] = useState<number | null>(null)
-  if (connectionChartEnabled !== true) return null
-  const history = normalizeConnHistory(server.conn_history)
-  if (!history) return null
+  const history = connectionChartEnabled === true ? normalizeConnHistory(server.conn_history) : null
+  const heading = (range: string) => variant === 'premium'
+    ? <span className="probe-conn-heading" title="TCP：整机已建立连接；UDP：整机 socket。不是代理用户数；未上报显示 —。">
+      <span><b>系统连接数</b><i className="probe-conn-tcp-dot" />TCP {connectionCount(server.tcp_connections)} <i className="probe-conn-udp-dot" />UDP {connectionCount(server.udp_connections)}</span>
+      <span>{range}</span>
+    </span>
+    : <span className="probe-conn-heading"><span><i className="probe-conn-tcp-dot" />TCP <i className="probe-conn-udp-dot" />UDP</span><span>近 1 小时 <span aria-hidden="true">↗</span></span></span>
+  if (!history) return variant === 'premium' ? <div className="probe-conn-history probe-conn-static">{heading('整机')}</div> : null
   const length = history.tcp.length
   const max = connSparklineMax(history)
   const hasSamples = [...history.tcp, ...history.udp].some(value => value !== null)
@@ -37,7 +47,7 @@ export function ConnectionHistory({ server, serverIndex }: { server: ProbeServer
           setHover(value => Math.max(0, Math.min(length - 1, (value ?? length - 1) + (event.key === 'ArrowLeft' ? -1 : 1))))
         }
       }}>
-      <span className="probe-conn-heading"><span><i className="probe-conn-tcp-dot" />TCP <i className="probe-conn-udp-dot" />UDP</span><span>近 1 小时 <span aria-hidden="true">↗</span></span></span>
+      {heading('整机 · 近 1 小时')}
       <span className="probe-conn-plot" onPointerMove={event => {
         const rect = event.currentTarget.getBoundingClientRect()
         setHover(connHoverIndex((event.clientX - rect.left) / rect.width, length))

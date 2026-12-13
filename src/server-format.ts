@@ -36,6 +36,23 @@ export function bytes(value = 0, decimal = true, unit?: string): string {
   return `${out} ${units[i]}`
 }
 
+/** 内存、硬盘的「已用 / 总量」，两个数共用总量的单位（0.4 / 1.9 GB、374 / 968 MB），按 1024 进位；没有总量时返回 undefined */
+export function usagePair(used?: number, total?: number): string | undefined {
+  if (used === undefined || !total || !Number.isFinite(total) || total <= 0) return undefined
+  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
+  let divisor = 1
+  let index = 0
+  while (total / divisor >= 1024 && index < units.length - 1) {
+    divisor *= 1024
+    index++
+  }
+  const text = (value: number) => {
+    const size = Math.max(0, value) / divisor
+    return size >= 100 || index === 0 ? size.toFixed(0) : size.toFixed(1)
+  }
+  return `${text(used)} / ${text(total)} ${units[index]}`
+}
+
 export function expiring(server: ProbeServer): boolean {
   const expiry = expiryTimestamp(server)
   if (expiry === undefined) return false
