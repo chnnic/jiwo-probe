@@ -114,8 +114,8 @@ function NodeCard({ server, index, view }: { server: ProbeServer; index: number;
     </div>}
     {view !== 'list' && <>
       <ConnectionHistory server={server} serverIndex={index} />
-      {detailed && !!server.return_routes?.length && <div className="mini-route-strip"><ReturnRouteBadges routes={server.return_routes} telecomPaidPeer={server.telecom_paid_peer} variant="lumina" /></div>}
       <CardPingGroups ping={server.ping} serverIndex={index} serverName={server.name} variant="classic" averageOnly={!detailed} />
+      {detailed && !!server.return_routes?.length && <div className="mini-route-strip"><ReturnRouteBadges routes={server.return_routes} telecomPaidPeer={server.telecom_paid_peer} variant="lumina" /></div>}
     </>}
     {view === 'list' && <a className="mini-details-link" href={`#/server/${index}`} aria-label={`查看 ${name} 详情`}>详情 →</a>}
   </article>

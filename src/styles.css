@@ -1070,8 +1070,9 @@ button.net-box:hover {
   width: calc(100% - 32px);
   margin-inline: 16px;
 }
-/* 动漫卡片自带内边距，曲线照常铺满 */
-.theme-anime .server-card > .probe-conn-history {
+/* 动漫、Lumina 卡片自带内边距，曲线照常铺满（再缩进 16px 就和上下的进度条、延迟条对不齐） */
+.theme-anime .server-card > .probe-conn-history,
+.lumina-card > .probe-conn-history {
   width: 100%;
   margin-inline: 0;
 }
