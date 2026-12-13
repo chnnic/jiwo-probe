@@ -50,6 +50,15 @@
 .card-ping-emerald .card-ping-bars .is-warn { background: #f59e0b; }
 .card-ping-emerald .card-ping-bars .is-bad { background: #f43f5e; }
 .card-ping-emerald option { color: var(--em-text); background: var(--em-surface-solid); }
+/* v4 / v6 切换：两格小按钮，颜色跟随所在卡片的文字色；只在有 IPv6 目标的服务器上出现 */
+.card-ping-groups span.card-ping-family.card-ping-family { display: inline-flex; flex: 0 0 auto; align-items: stretch; gap: 0; margin: 0 auto 0 4px; overflow: hidden; border: 1px solid color-mix(in srgb, currentColor 32%, transparent); border-radius: 5px; color: inherit; line-height: 1; }
+/* 经典主题的丢包格有丢包时整格变橙色，按钮不跟着变 */
+.card-ping-probe span.card-ping-family.card-ping-family { color: var(--muted); }
+.card-ping-groups .card-ping-family > button { display: block; min-width: 0; min-height: 0; width: auto; height: auto; margin: 0; border: 0; border-radius: 0; padding: 2px 4px; background: transparent; color: inherit; box-shadow: none; transform: none; font: inherit; font-size: 10px; font-weight: 600; line-height: 12px; letter-spacing: 0; opacity: .55; cursor: pointer; }
+.card-ping-groups .card-ping-family > button.active { background: color-mix(in srgb, currentColor 20%, transparent); opacity: 1; }
+.card-ping-groups .card-ping-static { display: block; flex: 1; min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.card-ping-premium .card-ping-static { font-weight: 400; }
+.card-ping-premium .card-ping-family { margin-left: 2px; }
 .card-ping-groups :is(select, button):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 /* 经典卡片（照主控 v0.6.1-beta.3 探针页）：一行「目标 · 延迟 · 丢包」，下面两条 10px 色块条 */

@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, Clock, RotateCcw, Unplug } from 'lucide-react'
 import type { ProbeBucket, ProbePingSeries } from './types'
 import { useProbe } from './use-probe'
-import { MAX_CONTROLLER_PING_TARGETS, pingTargetOptions, resolvePingGroups } from './ping-groups'
+import { hasIpv6Targets, ipv6Counterpart, MAX_CONTROLLER_PING_TARGETS, pingTargetOptions, resolvePingGroups } from './ping-groups'
+import { setPingFamily, usePingFamily } from './ping-family'
 import { LuminaHealthBars, luminaHeatColor } from './components/LuminaHealthBars'
 import { TrendDialog } from './deferred'
 import './card-ping-groups.css'
@@ -71,6 +72,16 @@ export function CardPingGroups({ ping = [], serverIndex, serverName, variant, av
   const groups = useMemo(() => averageOnly
     ? [{ requested: '__avg__', target: options.find(option => option.key === '__avg__' && option.series), fallback: false }]
     : resolvePingGroups(options, config, overrides), [options, config, overrides, averageOnly])
+  // v4 / v6：这台服务器有 IPv6 目标才出现按钮；切到 v6 后每组换成对应探测点的 IPv6 目标（见 ipv6Counterpart），所有卡片共用一个选择
+  const family = usePingFamily()
+  const canV6 = useMemo(() => hasIpv6Targets(options), [options])
+  const v6 = canV6 && family === 'v6'
+  const shown = useMemo(() => groups.map(group => {
+    if (!v6 || !group.target) return { ...group, label: group.target?.label }
+    const swap = ipv6Counterpart(group.target, options)
+    // target 要显式写：这台服务器没探对应的 IPv6 目标时是 undefined，不能留着 v4 的
+    return { ...group, target: swap.target, label: swap.label }
+  }), [groups, options, v6])
   const [trend, setTrend] = useState<{ key: string; label: string; mode: Mode } | null>(null)
   const update = (values: Array<string | null>) => {
     setEdited({ key: storageKey, values })
@@ -95,6 +106,16 @@ export function CardPingGroups({ ping = [], serverIndex, serverName, variant, av
         disabled={!option.series || groups.some((other, slot) => slot !== index && other.target?.key === option.key)}>{option.label}{!option.series ? '（无目标）' : ''}</option>)}
     </select>
   }
+  const familySwitch = canV6 && <span className="card-ping-family" role="group" aria-label={`${name} IPv4 / IPv6 延迟`}
+    onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
+    {(['v4', 'v6'] as const).map(item => <button type="button" key={item} className={family === item ? 'active' : undefined} aria-pressed={family === item}
+      title={item === 'v6' ? '看各探测点的 IPv6 延迟（所有开了 IPv6 的服务器一起切换）' : '看 IPv4 延迟'}
+      onClick={event => { event.stopPropagation(); setPingFamily(item) }}>{item}</button>)}
+  </span>
+  // v6 下目标由 v4 的选择推出来，不给下拉；要换探测点先切回 v4
+  const targetLabel = (group: (typeof shown)[number], index: number) => v6
+    ? <span className="card-ping-static" title={group.label}>{group.label || '未配置'}</span>
+    : selectFor(group, index)
   const valueText = (kind: Mode, value: number | undefined, available: boolean) => {
     const valid = value !== undefined && Number.isFinite(value) && value >= 0
     return !available ? '—' : !valid ? kind === 'latency' ? '超时' : '—' : kind === 'latency' ? `${value.toFixed(0)} ms` : `${value.toFixed(1)} %`
@@ -106,11 +127,12 @@ export function CardPingGroups({ ping = [], serverIndex, serverName, variant, av
       {(['latency', 'loss'] as const).map(kind => <div className="card-ping-column" key={kind}>
         <div className="card-ping-column-head">
           <b>{kind === 'latency' ? '延迟' : '丢包'}</b>
+          {kind === 'latency' && familySwitch}
           {kind === 'loss' && !averageOnly && overrides.some(Boolean) && <button type="button" className="card-ping-reset" title="恢复后台默认目标" aria-label={`${name} 恢复后台默认目标`}
             onClick={event => { event.stopPropagation(); update([]) }} onKeyDown={event => event.stopPropagation()}><RotateCcw size={11} /></button>}
           <small>近 1 小时</small>
         </div>
-        {groups.map((group, index) => {
+        {shown.map((group, index) => {
           const current = group.target?.series
           const value = kind === 'latency' ? current?.current_ms : current?.loss_pct
           const valid = value !== undefined && Number.isFinite(value) && value >= 0
@@ -119,8 +141,8 @@ export function CardPingGroups({ ping = [], serverIndex, serverName, variant, av
           return <div key={index} className={`card-ping-metric${!current ? ' is-unavailable' : ''}`} data-target={group.target?.key || ''} data-fallback={group.fallback}>
             <div className="card-ping-head">
               {kind === 'latency' && !averageOnly
-                ? <span className="card-ping-selector" onKeyDown={event => event.stopPropagation()}>{selectFor(group, index)}</span>
-                : <span title={group.target?.label}>{averageOnly ? '平均' : group.target?.label.replace(/(.)延迟$/, '$1') || '未配置'}</span>}
+                ? <span className="card-ping-selector" onKeyDown={event => event.stopPropagation()}>{targetLabel(group, index)}</span>
+                : <span title={group.label}>{averageOnly ? v6 ? 'IPv6' : '平均' : group.label?.replace(/(.)延迟$/, '$1') || '未配置'}</span>}
               <strong data-level={level}>{valueText(kind, value, !!current).replace(' %', '%')}</strong>
             </div>
             <Bars variant={variant} kind={kind} buckets={current?.buckets || []} />
@@ -133,7 +155,7 @@ export function CardPingGroups({ ping = [], serverIndex, serverName, variant, av
   if (variant === 'probe') {
     return <div className="card-ping-groups card-ping-probe" data-group-count={groups.length}
       onClick={event => event.stopPropagation()} onMouseDown={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
-      {groups.map((group, index) => {
+      {shown.map((group, index) => {
         const current = group.target?.series
         const targetKey = group.target?.key || ''
         const open = (mode: Mode) => group.target && setTrend({ key: targetKey, label: group.target.label, mode })
@@ -142,12 +164,12 @@ export function CardPingGroups({ ping = [], serverIndex, serverName, variant, av
           {/* 表头与下面两条色块条同一套两列：两列都是左标签右数值：延迟值在延迟条末端上方，丢包率数值在丢包条末端上方 */}
           <div className="card-ping-row">
             <div className="card-ping-row-main">
-              <span className="card-ping-selector"><Clock size={13} aria-hidden="true" />{averageOnly ? <span>平均延迟</span> : selectFor(group, index)}</span>
+              <span className="card-ping-selector"><Clock size={13} aria-hidden="true" />{averageOnly ? <span>{v6 ? 'IPv6 延迟' : '平均延迟'}</span> : targetLabel(group, index)}</span>
               <strong>{valueText('latency', current?.current_ms, !!current)}</strong>
             </div>
             <div className="card-ping-row-side">
               {!averageOnly && index === 0 && overrides.some(Boolean) && <button type="button" className="card-ping-reset" title="恢复后台默认目标" aria-label={`${name} 恢复后台默认目标`} onClick={event => { event.stopPropagation(); update([]) }}><RotateCcw size={11} /></button>}
-              <span className={`card-ping-loss${loss !== undefined && loss > 0 ? ' warning' : ''}`}><span><Unplug size={13} aria-hidden="true" />丢包率</span><strong>{valueText('loss', loss, !!current)}</strong></span>
+              <span className={`card-ping-loss${loss !== undefined && loss > 0 ? ' warning' : ''}`}><span><Unplug size={13} aria-hidden="true" />丢包率</span>{index === 0 && familySwitch}<strong>{valueText('loss', loss, !!current)}</strong></span>
             </div>
           </div>
           <div className="card-ping-bar-pair">
@@ -165,7 +187,7 @@ export function CardPingGroups({ ping = [], serverIndex, serverName, variant, av
   }
   return <div className={`card-ping-groups card-ping-${variant}`} data-group-count={groups.length}
     onClick={event => event.stopPropagation()} onMouseDown={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
-    {groups.map((group, index) => {
+    {shown.map((group, index) => {
       const current = group.target?.series
       const targetKey = group.target?.key || ''
       return <section className="card-ping-group" key={index} aria-label={`${name} 第 ${index + 1} 组延迟与丢包`} data-target={targetKey} data-fallback={group.fallback}>
@@ -178,15 +200,17 @@ export function CardPingGroups({ ping = [], serverIndex, serverName, variant, av
             const openTrend = () => group.target && setTrend({ key: targetKey, label: group.target.label, mode: kind })
             return <div key={kind} className={`card-ping-metric${!current ? ' is-unavailable' : ''}`} onClick={openTrend}>
               <div className="card-ping-head">
-                {kind === 'latency' ? averageOnly ? <span>平均延迟</span> : <span className="card-ping-selector">
-                  {selectFor(group, index)}
-                  <ChevronDown size={10} aria-hidden="true" />
+                {kind === 'latency' ? averageOnly ? <span>{v6 ? 'IPv6 延迟' : '平均延迟'}</span> : <span className="card-ping-selector">
+                  {targetLabel(group, index)}
+                  {!v6 && <ChevronDown size={10} aria-hidden="true" />}
                 </span> : <span>
                   {!averageOnly && index === 0 && overrides.some(Boolean)
                     ? <button type="button" className="card-ping-reset" title="恢复后台默认目标" aria-label={`${name} 恢复后台默认目标`} onClick={event => { event.stopPropagation(); update([]) }}><RotateCcw size={11} /></button>
                     : <Unplug size={11} />}
                   丢包率
                 </span>}
+                {/* 按钮放在丢包格：延迟格在手机宽度下放不下探测点名称加按钮，丢包格的标签短、有空位 */}
+                {kind === 'loss' && index === 0 && familySwitch}
                 <strong className={kind === 'loss' && valid && value > 0 ? 'warning' : undefined} style={variant === 'lumina' && valid ? { color: luminaValueColor(kind, value) } : undefined}>{text}</strong>
               </div>
               <button type="button" className="card-ping-trend" disabled={!current}
