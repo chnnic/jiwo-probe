@@ -2687,41 +2687,45 @@
 }
 
 .premium-probe-card-tags {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 0.35rem;
   padding-top: 0.75rem;
   container-type: inline-size;
 }
 
 .premium-probe-card-tags > span {
-  display: inline-flex;
+  display: flex;
   min-width: 0;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.34rem 0.5rem;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.34rem 0.35rem;
   color: #d9d0bd;
   font-size: 0.72rem;
-  font-weight: 600;
   white-space: nowrap;
   border: 1px solid rgba(216, 180, 106, 0.24);
   border-radius: 0.45rem;
   background: rgba(216, 180, 106, 0.05);
 }
 
-.premium-probe-card-tags > span.is-price,
-.premium-probe-card-tags > span.is-value {
-  font-weight: 500;
+.premium-probe-card-tags b {
+  overflow: hidden;
+  min-width: 0;
+  font-weight: 600;
+  text-overflow: ellipsis;
 }
 
-.premium-probe-card-tags > span:last-child {
-  flex: 1 1 auto;
+.premium-probe-card-tags > span.is-price b,
+.premium-probe-card-tags > span.is-value b {
+  font-weight: 500;
 }
 
 .premium-probe-card-tags svg {
   flex-shrink: 0;
-  width: 0.85rem;
-  height: 0.85rem;
+  width: 0.8rem;
+  height: 0.8rem;
   color: var(--pp-gold);
 }
 
@@ -2734,15 +2738,26 @@
   border-color: rgba(239, 91, 100, 0.3);
 }
 
-/* 窄卡片（手机、桌面四列）：去掉图标、收紧内边距，四个标签尽量排在一行 */
-@container (max-width: 400px) {
+/* 标签等宽平分一行；卡片窄到放不下图标时（手机、桌面四列）去掉图标、收紧字号 */
+@container (max-width: 420px) {
+  .premium-probe-card-tags {
+    gap: 0.3rem;
+  }
+
   .premium-probe-card-tags > span {
-    padding: 0.34rem 0.42rem;
+    padding: 0.34rem 0.25rem;
     font-size: 0.68rem;
   }
 
   :root.theme-premium .premium-probe-page .premium-probe-card-tags svg {
     display: none;
+  }
+}
+
+@container (max-width: 330px) {
+  .premium-probe-card-tags > span {
+    padding: 0.34rem 0.15rem;
+    font-size: 0.64rem;
   }
 }
 

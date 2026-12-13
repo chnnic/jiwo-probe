@@ -2459,9 +2459,9 @@ function PremiumServerCard({
       {(uptime || expiry || price || remaining) && (
         <div className='premium-probe-card-tags'>
           {uptime && (
-            <span title='系统运行时间'>
+            <span title={`系统运行时间：${uptime}`}>
               <Clock aria-hidden='true' />
-              {uptime}
+              <b>{uptime}</b>
             </span>
           )}
           {expiry && (
@@ -2470,22 +2470,22 @@ function PremiumServerCard({
               data-tone={expired(server) ? 'expired' : expiring(server) ? 'expiring' : undefined}
             >
               <CalendarClock aria-hidden='true' />
-              {expiry}
+              <b>{expiry}</b>
             </span>
           )}
           {price && (
-            <span className='is-price' title='续费价格'>
+            <span className='is-price' title={`续费价格：${price}`}>
               <Tag aria-hidden='true' />
-              {price}
+              <b>{price}</b>
             </span>
           )}
           {remaining && (
             <span
               className='is-value'
-              title={`剩余价值（估算）：续费价格按 ${remaining.cycleDays} 天摊到每天，乘以剩余 ${remaining.days} 天`}
+              title={`剩余价值（估算）${formatMoney(remaining.value, remaining.currency, remaining.isCny)}：续费价格按 ${remaining.cycleDays} 天摊到每天，乘以剩余 ${remaining.days} 天`}
             >
               <Coins aria-hidden='true' />
-              余值 {formatMoney(remaining.value, remaining.currency, remaining.isCny)}
+              <b>余值 {formatMoney(remaining.value, remaining.currency, remaining.isCny)}</b>
             </span>
           )}
         </div>
