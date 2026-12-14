@@ -264,6 +264,11 @@
 .pn-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; }
 .pn-tag { display: inline-flex; align-items: center; gap: 4px; height: 21px; padding: 0 7px; border-radius: 6px; background: var(--pn-well); color: var(--pn-muted); font-size: 11px; font-weight: 550; white-space: nowrap; }
 .pn-tag[data-premium] { color: var(--pn-warn); }
+/* 回程标签里的 IPv6 线路：细线隔开，「v6」小字，颜色不跟着前面的 IPv4 线路走 */
+.pn-tag i { display: inline-flex; align-items: center; gap: 3px; padding-left: 5px; border-left: 1px solid var(--pn-border); color: var(--pn-muted); font-style: normal; }
+.pn-tag i:first-child { padding-left: 0; border-left: 0; }
+.pn-tag i[data-premium] { color: var(--pn-warn); }
+.pn-tag i small { color: var(--pn-faint); font-size: 9px; font-weight: 600; }
 .pn-tag[data-tone="bad"] { color: var(--pn-danger); }
 .pn-tag[data-tone="warn"] { color: var(--pn-warn); }
 .pn-tag em { color: var(--pn-faint); font-style: normal; }

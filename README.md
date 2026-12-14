@@ -128,7 +128,7 @@
 
 主控 v0.6.6 起可以同时测 IPv6 回程（系统设置里的「同时测 IPv6 回程」，默认关），公开接口对有结果的服务器多下发一份 `return_routes_v6`。探针照这份数据显示，**没有 IPv6 结果的服务器、没开这个开关的主控一切不变**：
 
-- 卡片：经典主题、Lumina、LuminaPlus、Lite、Emerald、Premium 在三家回程格子下面加一行「`v6` + 线路名」，精品线路（CN2 GIA、9929、CMIN2、163 PP）金色，某一家没有 IPv6 结果时那一格留空。Glassmorphism 和经典紧凑列表接在同一家的 IPv4 线路后面；哪吒多一个「v6 电信 … ｜联通 … ｜移动 …」标签；Pane 的标签只写 IPv4，IPv6 写在悬停提示里。
+- 卡片：经典主题、Lumina、LuminaPlus、Lite、Emerald、Premium 在三家回程格子下面加一行「`v6` + 线路名」，精品线路（CN2 GIA、9929、CMIN2、163 PP）金色，某一家没有 IPv6 结果时那一格留空。Glassmorphism 和经典紧凑列表接在同一家的 IPv4 线路后面；哪吒多一个「v6 电信 … ｜联通 … ｜移动 …」标签；Pane 在每家的标签里接「v6 线路」，IPv4、IPv6 各按自己是不是精品线路上色。
 - 详情：经典详情和 Lite / 哪吒详情的回程页、Pane 详情、Premium 详情抽屉（IPv4 / IPv6 各一行）、岚的节点详情都列出 IPv6 线路。
 - 悬停提示写成「浙江 · IPv4 CN2 GIA · IPv6 163」。IPv6 与 IPv4 同一口径：CMIN 显示 CMI，电信付费对等的 163 显示 163 PP；结果是 Unknown 的 IPv6 线路不显示。
 - 顺带：Premium 卡片和抽屉里普通线路改成素色、只有精品线路是金色，电信付费对等显示 163 PP（此前照主控原值显示 163）。
