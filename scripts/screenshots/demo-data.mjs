@@ -29,6 +29,13 @@ const NODES = [
   ['YVR-Lab-12', 'CA', 'British Columbia', 'Vancouver', 'Demo VPS', ['163', '9929', 'CMI']],
 ]
 
+// 开了 IPv6 回程的服务器：电信、联通、移动的 IPv6 线路。和 IPv4 同线的写一遍标「4·6」，不同线的另起一行
+const IPV6_ROUTES = {
+  'HKG-Edge-01': ['163', 'CUG', 'CMI'],
+  'TYO-Core-02': ['CN2GIA', '4837', 'CMIN2'],
+  'LAX-Main-04': ['CN2GIA', '4837', 'CMIN2'],
+}
+
 const PING_TARGETS = [
   ['sh-ct-v4', '上海电信', 'telecom', 38],
   ['sh-cu-v4', '上海联通', 'unicom', 42],
@@ -158,6 +165,21 @@ export function buildDemoPayload({ theme = 'luminaplus', now = Date.now() } = {}
       provider_name: provider,
       provider_url: 'https://example.com/',
     }
+  })
+
+  // IPv6（主控 v0.6.6 起）：前几台开了 IPv6 回程和 IPv6 延迟，其余没有，截图里两种卡片都能看到。
+  // 数值由 IPv4 的结果按固定公式推出，不消耗随机数，其余演示数值不变。
+  Object.entries(IPV6_ROUTES).forEach(([name, routesV6]) => {
+    const server = servers.find((item) => item.name === name)
+    if (!server) return
+    server.return_routes_v6 = server.return_routes.map((route, i) => ({ ...route, route_type: routesV6[i] }))
+    server.ping.push(...server.ping.filter((line) => line.key.startsWith('sh-')).map((line, i) => ({
+      ...line,
+      key: line.key.replace(/-v4$/, '-v6'),
+      label: `${line.label} IPv6`,
+      current_ms: line.current_ms < 0 ? -1 : line.current_ms + 3 + i * 2,
+      buckets: line.buckets.map((bucket, b) => ({ ...bucket, ms: bucket.ms + 3 + ((i + b) % 4) })),
+    })))
   })
 
   // 转发链：与主控接口一致，近一小时 13 个 5 分钟段 + 7 天逐节点流量
