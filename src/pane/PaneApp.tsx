@@ -313,7 +313,8 @@ const PaneCard = memo(function PaneCard({ server, index }: { server: ProbeServer
   const quota = server.traffic_limit ? quotaPct(server) : undefined
   const used = server.traffic_used ?? server.traffic_used_total
   const expiry = expiryText(server)
-  const routes = returnRouteLines(server).lines.filter((line) => line.known || line.v6)
+  const { lines: routeLines, hasV6 } = returnRouteLines(server)
+  const routes = routeLines.filter((line) => line.known || line.v6)
   return (
     <article className="pn-card pn-node" data-status={paneStatus(server)} {...link} aria-label={`${name}${server.online ? '' : '（离线）'}，查看详情`}>
       <header><NodeName server={server} index={index} /><StatusBadge server={server} /></header>
@@ -333,10 +334,14 @@ const PaneCard = memo(function PaneCard({ server, index }: { server: ProbeServer
       <CardPing server={server} index={index} />
       {(server.provider_name || routes.length > 0 || expiry) && <footer className="pn-tags">
         {server.provider_name && <span className="pn-tag"><ProviderLogo path={server.provider_logo} size={12} />{server.provider_name}</span>}
-        {/* 每家一个标签：IPv4 线路，有 IPv6 回程时后面接「v6 线路」，各按自己是不是精品线路上色 */}
-        {routes.map((line) => <span key={line.carrier} className="pn-tag" data-premium={(line.known && line.premium) || undefined} title={`${line.label}回程${line.v6 ? ` · IPv4 ${line.routeType} · IPv6 ${line.v6.routeType}` : ''}`}>
-          {line.known && line.routeType}
-          {line.v6 && <i data-premium={line.v6.premium || undefined}><small>v6</small>{line.v6.routeType}</i>}
+        {/* 每家一个标签。这台有 IPv6 回程时两种都标出来：「v4 线路 | v6 线路」，各按自己是不是精品线路上色；没有 IPv6 的服务器只写线路名 */}
+        {routes.map((line) => <span key={line.carrier} className="pn-tag" data-premium={(!hasV6 && line.premium) || undefined} title={`${line.label}回程${line.v6 ? ` · IPv4 ${line.routeType} · IPv6 ${line.v6.routeType}` : ''}`}>
+          {hasV6
+            ? <>
+                {line.known && <i data-premium={line.premium || undefined}><small>v4</small>{line.routeType}</i>}
+                {line.v6 && <i data-premium={line.v6.premium || undefined}><small>v6</small>{line.v6.routeType}</i>}
+              </>
+            : line.routeType}
         </span>)}
         {expiry && <span className="pn-tag" data-tone={expiry.tone} title="到期时间">{expiry.text}</span>}
       </footer>}
