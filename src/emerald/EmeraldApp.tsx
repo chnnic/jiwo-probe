@@ -49,7 +49,7 @@ import { CardPingGroups } from '../CardPingGroups'
 import { LazyCard } from '../LazyCard'
 import { primaryPing } from '../ping-groups'
 import { ConnectionHistory } from '../ConnectionHistory'
-import { ReturnRouteV6Row } from '../components/ServerVisuals'
+import { RouteV6Mark } from '../components/ServerVisuals'
 import { returnRouteLines } from '../return-routes'
 import { ForwardOverview, ServerDetail, TrafficDialog } from '../deferred'
 import { Twemoji } from '../Twemoji'
@@ -488,15 +488,17 @@ function NodeCard({ server, index, open }: { server: EnrichedServer; index: numb
           let routeType = displayRoute(route?.route_type)
           if (key === 'telecom' && server.telecom_paid_peer && routeType === '163') routeType = '163 PP'
           const premium = premiumRoutes.has(routeType.replace(/[^A-Z0-9]/g, ''))
+          // 这台有 IPv6 回程时三格等高：同线标「4·6」，不同线加一行「v6 · 线路」
+          const line = routeV6.lines.find((item) => item.carrier === key)
           return (
-            <span className={`emerald-route-badge is-${key}${premium ? ' is-premium' : ''}${route ? '' : ' is-unknown'}`} key={key} title={route?.region ? `${label}回程 · ${route.region} · ${routeType}` : `${label}回程 · ${routeType}`}>
-              <small>{label}</small><strong>{routeType}</strong>
+            <span className={`emerald-route-badge is-${key}${premium ? ' is-premium' : ''}${route ? '' : ' is-unknown'}${routeV6.hasV6 ? ' route-dual' : ''}`} key={key} title={line?.v6 ? `${label}回程 · ${line.title}` : route?.region ? `${label}回程 · ${route.region} · ${routeType}` : `${label}回程 · ${routeType}`}>
+              {routeV6.hasV6
+                ? <><span className="route-main"><small>{label}</small><strong>{routeType}</strong></span>{line && <RouteV6Mark line={line} />}</>
+                : <><small>{label}</small><strong>{routeType}</strong></>}
             </span>
           )
         })}
       </div>
-      {/* IPv6 回程：有结果的服务器在三格下面多一行 */}
-      {routeV6.hasV6 && <ReturnRouteV6Row lines={routeV6.lines} className="emerald-route-v6" />}
     </GlowCard>
     {trafficOpen && <TrafficDialog server={server} close={() => setTrafficOpen(false)} />}
     </>

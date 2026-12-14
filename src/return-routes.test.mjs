@@ -42,3 +42,15 @@ test('有 IPv6 回程：按运营商并到同一行，缺的那家留空，Unkno
   assert.equal(returnRouteLines({ return_routes_v6: [route('mobile', 'CMI', '广东')] }).lines[2].title, '广东 · IPv4 Unknown · IPv6 CMI')
   assert.equal(returnRouteTitle(undefined, '163'), '163')
 })
+
+test('IPv4、IPv6 同一条线路时标 same（写法不同也算），不同或缺一边时不标', () => {
+  const { lines } = returnRouteLines({
+    return_routes: [route('telecom', 'CN2 GIA'), route('unicom', '9929'), route('mobile', 'CMIN2')],
+    return_routes_v6: [route('telecom', '163'), route('unicom', '9929'), route('mobile', 'cmin2')],
+  })
+  assert.deepEqual(lines.map(line => line.same), [false, true, true])
+  const partial = returnRouteLines({ return_routes: [route('telecom', '163')], return_routes_v6: [route('unicom', '4837')] }).lines
+  assert.deepEqual(partial.map(line => line.same), [false, false, false])
+  // CMIN 与 CMI 是同一个显示名，算同线
+  assert.equal(returnRouteLines({ return_routes: [route('mobile', 'CMI')], return_routes_v6: [route('mobile', 'CMIN')] }).lines[2].same, true)
+})

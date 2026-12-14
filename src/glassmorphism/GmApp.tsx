@@ -171,7 +171,8 @@ function GmNodeCard({ server, index }: { server: EnrichedServer; index: number }
     .map((route) => {
       // IPv6 回程接在同一家的标签后面
       const v6 = routesV6.get(route.carrier)
-      return { carrier: carrierLabels[route.carrier] || route.carrier, type: displayRoute(route.type), v6: v6 && displayRoute(v6) }
+      const type = displayRoute(route.type)
+      return { carrier: carrierLabels[route.carrier] || route.carrier, type, v6: v6 && displayRoute(v6), same: !!v6 && displayRoute(v6) === type }
     })
 
   return (
@@ -300,7 +301,9 @@ function GmNodeCard({ server, index }: { server: EnrichedServer; index: number }
             <div className="gm-tags">
               {routeLines.map((line) => (
                 <span key={line.carrier} className="gm-tag" title={`${line.carrier}回程: ${line.v6 ? `IPv4 ${line.type} · IPv6 ${line.v6}` : line.type}`}>
-                  {line.carrier} {line.type}{line.v6 && <em className="route-v6-inline">v6 {line.v6}</em>}
+                  {line.carrier} {line.type}
+                  {/* IPv6 回程：同线接「4·6」小标，不同线接「v6 线路」 */}
+                  {line.v6 && (line.same ? <i className="route-both-inline">4·6</i> : <em className="route-v6-inline">v6 {line.v6}</em>)}
                 </span>
               ))}
             </div>

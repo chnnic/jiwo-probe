@@ -723,8 +723,10 @@ function MiniReturnRoutes({ server }: { server: ProbeServer }) {
         <span key={line.carrier} className={line.premium ? 'mini-route gold' : 'mini-route'} title={line.title}>
           <small>{line.label}</small>
           <strong>{line.routeType}</strong>
-          {/* IPv6 回程接在 IPv4 后面 */}
-          {line.v6 && <em className={`route-v6-inline${line.v6.premium ? ' gold' : ''}`}>v6 {line.v6.routeType}</em>}
+          {/* IPv6 回程：同线接一个「4·6」小标，不同线接「v6 线路」 */}
+          {line.v6 && (line.same
+            ? <i className="route-both-inline" title="IPv4、IPv6 同一线路">4·6</i>
+            : <em className={`route-v6-inline${line.v6.premium ? ' gold' : ''}`}>v6 {line.v6.routeType}</em>)}
         </span>
       ))}
     </span>

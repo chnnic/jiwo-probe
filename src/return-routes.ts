@@ -16,8 +16,10 @@ export function displayReturnRoute(route: string): string {
   return route.toUpperCase().replace(/[^A-Z0-9]/g, '') === 'CMIN' ? 'CMI' : route
 }
 
+const routeKey = (label: string) => label.toUpperCase().replace(/[^A-Z0-9]/g, '')
+
 export function isGoldRoute(label: string): boolean {
-  return goldRoutes.has(label.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+  return goldRoutes.has(routeKey(label))
 }
 
 /** 一家运营商的线路名：CMIN 显示 CMI，电信付费对等的 163 显示 163 PP（IPv4、IPv6 同一口径） */
@@ -46,6 +48,8 @@ export interface ReturnRouteLine {
   known: boolean
   /** IPv6 结果；没有或是 Unknown 时为空 */
   v6?: ReturnRouteV6
+  /** IPv4、IPv6 是同一条线路：只写一遍、标「4·6」；不同才另写 IPv6 */
+  same: boolean
   /** 悬停提示：「浙江 · CN2 GIA」，有 IPv6 时「浙江 · IPv4 CN2 GIA · IPv6 163」 */
   title: string
 }
@@ -73,6 +77,7 @@ export function returnRouteLines(source: ReturnRouteSource): { lines: ReturnRout
     const type6 = route6 ? routeTypeLabel(route6, carrier, source.telecom_paid_peer) : undefined
     return {
       carrier, label: routeCarrierLabels[carrier], route, routeType, premium: isGoldRoute(routeType), known: known(route),
+      same: !!type6 && known(route) && routeKey(type6) === routeKey(routeType),
       v6: route6 && type6 ? { routeType: type6, premium: isGoldRoute(type6), region: route6.region, tested_at: route6.tested_at } : undefined,
       title: returnRouteTitle(route?.region || route6?.region, routeType, type6),
     }

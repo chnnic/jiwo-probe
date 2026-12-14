@@ -334,12 +334,12 @@ const PaneCard = memo(function PaneCard({ server, index }: { server: ProbeServer
       <CardPing server={server} index={index} />
       {(server.provider_name || routes.length > 0 || expiry) && <footer className="pn-tags">
         {server.provider_name && <span className="pn-tag"><ProviderLogo path={server.provider_logo} size={12} />{server.provider_name}</span>}
-        {/* 每家一个标签。这台有 IPv6 回程时两种都标出来：「v4 线路 | v6 线路」，各按自己是不是精品线路上色；没有 IPv6 的服务器只写线路名 */}
+        {/* 每家一个标签。这台有 IPv6 回程时：同线写「4·6 线路」，不同线写「v4 线路 | v6 线路」，只有一种就只标那一种；各按自己是不是精品线路上色。没有 IPv6 的服务器只写线路名 */}
         {routes.map((line) => <span key={line.carrier} className="pn-tag" data-premium={(!hasV6 && line.premium) || undefined} title={`${line.label}回程${line.v6 ? ` · IPv4 ${line.routeType} · IPv6 ${line.v6.routeType}` : ''}`}>
           {hasV6
             ? <>
-                {line.known && <i data-premium={line.premium || undefined}><small>v4</small>{line.routeType}</i>}
-                {line.v6 && <i data-premium={line.v6.premium || undefined}><small>v6</small>{line.v6.routeType}</i>}
+                {line.known && <i data-premium={line.premium || undefined}><small>{line.same ? '4·6' : 'v4'}</small>{line.routeType}</i>}
+                {line.v6 && !line.same && <i data-premium={line.v6.premium || undefined}><small>v6</small>{line.v6.routeType}</i>}
               </>
             : line.routeType}
         </span>)}

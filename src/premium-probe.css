@@ -3095,55 +3095,54 @@
   color: #d3ccbc;
 }
 
-/* IPv6 回程：每家格子下面一行「v6 + 线路名」，只有这台有 IPv6 结果才出现 */
-.premium-probe-card-routes > em {
-  display: flex;
-  min-width: 0;
-  min-height: 0.9rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0.3rem;
-  margin-top: -0.15rem;
-  font-style: normal;
-  white-space: nowrap;
+/* IPv6 回程（.route-dual，见 return-routes.css）：同线右上角标「4·6」，不同线加一行「v6 · 线路」 */
+.premium-probe-card-routes > span.route-dual {
+  padding-block: 0.3rem;
 }
 
-.premium-probe-card-routes > em i {
-  flex: none;
-  padding: 0 0.2rem;
-  border: 1px solid rgba(216, 180, 106, 0.3);
-  border-radius: 0.2rem;
+.premium-probe-card-routes > span .route-main {
+  gap: 0.4rem;
+}
+
+.premium-probe-card-routes > span .route-sub {
   color: #9f9786;
-  font-size: 0.56rem;
-  font-style: normal;
-  font-weight: 600;
-  line-height: 0.75rem;
 }
 
-.premium-probe-card-routes > em b {
+.premium-probe-card-routes > span .route-sub b {
   color: #bdb5a4;
-  font-size: 0.64rem;
+  font-size: 0.62rem;
+  opacity: 1;
 }
 
-.premium-probe-card-routes > em[data-premium] b {
+.premium-probe-card-routes > span .route-sub.gold b {
   color: #e2cc98;
+}
+
+.premium-probe-card-routes > span .route-both {
+  color: #c9b98f;
+  background: rgba(216, 180, 106, 0.16);
+  opacity: 1;
 }
 
 :root.theme-premium.platinum .premium-probe-card-routes > span[data-premium] b {
   color: #8f5f0f;
 }
 
-:root.theme-premium.platinum .premium-probe-card-routes > em b {
+:root.theme-premium.platinum .premium-probe-card-routes > span .route-sub {
+  color: #75674e;
+}
+
+:root.theme-premium.platinum .premium-probe-card-routes > span .route-sub b {
   color: #5b5140;
 }
 
-:root.theme-premium.platinum .premium-probe-card-routes > em[data-premium] b {
+:root.theme-premium.platinum .premium-probe-card-routes > span .route-sub.gold b {
   color: #8f5f0f;
 }
 
-:root.theme-premium.platinum .premium-probe-card-routes > em i {
-  border-color: rgba(168, 124, 34, 0.36);
+:root.theme-premium.platinum .premium-probe-card-routes > span .route-both {
   color: #75674e;
+  background: rgba(168, 124, 34, 0.14);
 }
 
 :root.theme-premium.platinum .premium-probe-card-tags > span,

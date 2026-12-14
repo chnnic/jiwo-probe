@@ -101,48 +101,46 @@ function ReturnRouteIcon({ premium }: { premium: boolean }) {
 }
 
 
-/** IPv6 回程一行：三格对着上面三家的格子，每格「v6 + 线路名」，精品线路金色；这一家没有 IPv6 结果时留空位 */
-export function ReturnRouteV6Row({ lines, className }: { lines: ReturnRouteLine[]; className?: string }) {
-  return (
-    <div className={`route-v6-row${className ? ` ${className}` : ''}`} aria-label="IPv6 回程">
-      {lines.map(line => (
-        <span key={line.carrier} title={line.title}>
-          {line.v6 && <><i>v6</i><b className={line.v6.premium ? 'gold' : undefined}>{line.v6.routeType}</b></>}
-        </span>
-      ))}
-    </div>
-  )
+/**
+ * 有 IPv6 回程的服务器，每家格子里 IPv6 的写法：和 IPv4 同线只在角上标「4·6」；
+ * 不同线在下面加一行「v6 · 线路」（精品线路金色）。这一家没有 IPv6 结果时什么都不加。
+ */
+export function RouteV6Mark({ line }: { line: ReturnRouteLine }) {
+  if (!line.v6) return null
+  return line.same
+    ? <i className="route-both" title="IPv4、IPv6 同一线路">4·6</i>
+    : <em className={`route-sub${line.v6.premium ? ' gold' : ''}`}><i>v6</i><b>{line.v6.routeType}</b></em>
 }
 
 export function ReturnRouteBadges({ routes, routesV6, telecomPaidPeer, variant }: { routes: ProbeReturnRoute[]; routesV6?: ProbeReturnRoute[]; telecomPaidPeer?: boolean; variant?: 'lumina' | 'anime' | 'glass' | 'emerald' }) {
   const { lines, hasV6 } = returnRouteLines({ return_routes: routes, return_routes_v6: routesV6, telecom_paid_peer: telecomPaidPeer })
-  // 有 IPv6 结果才多包一层、下面加一行；没有的服务器结构和高度都不变
-  const withV6 = (badges: ReactNode) => hasV6 ? <div className="route-stack">{badges}<ReturnRouteV6Row lines={lines} /></div> : badges
+  // 有 IPv6 结果的服务器三格都加 route-dual（等高、可放角标和副标）；没有的服务器结构和高度都不变
+  const body = (line: ReturnRouteLine) => hasV6
+    ? <><span className="route-main"><small>{line.label}</small><strong>{line.routeType}</strong></span><RouteV6Mark line={line} /></>
+    : <><small>{line.label}</small><strong>{line.routeType}</strong></>
   if (variant === 'lumina' || variant === 'anime' || variant === 'glass' || variant === 'emerald') {
     // 主题化勋章：用主题原生 chip 代替通用 Lottie 动画，避免详情页与卡片视觉割裂。
     const flat = variant === 'lumina' ? 'lumina-route' : variant === 'anime' ? 'anime-route' : variant === 'glass' ? 'glass-route' : 'emerald-detail-route'
-    return withV6(
+    return (
       <div className={`${flat}-badges`}>
-        {lines.map(({ carrier, label, routeType, premium, title }) => (
-          <span className={`${flat}-chip${premium ? ' gold' : ''}`} key={carrier} title={title}>
-            <small>{label}</small>
-            <strong>{routeType}</strong>
+        {lines.map(line => (
+          <span className={`${flat}-chip${line.premium ? ' gold' : ''}${hasV6 ? ' route-dual' : ''}`} key={line.carrier} title={line.title}>
+            {body(line)}
           </span>
         ))}
-      </div>,
+      </div>
     )
   }
-  return withV6(
+  return (
     <div className="return-route-badges">
-      {lines.map(({ carrier, label, routeType, premium, title }) => (
-        <div className="route-badge" key={carrier} title={title}>
-          <div className={premium ? 'route-badge-animation gold' : 'route-badge-animation silver'}><ReturnRouteIcon premium={premium} /></div>
-          <div className={premium ? 'route-badge-text gold' : 'route-badge-text silver'}>
-            <small>{label}</small>
-            <strong>{routeType}</strong>
+      {lines.map(line => (
+        <div className="route-badge" key={line.carrier} title={line.title}>
+          <div className={line.premium ? 'route-badge-animation gold' : 'route-badge-animation silver'}><ReturnRouteIcon premium={line.premium} /></div>
+          <div className={`route-badge-text ${line.premium ? 'gold' : 'silver'}${hasV6 ? ' route-dual' : ''}`}>
+            {body(line)}
           </div>
         </div>
       ))}
-    </div>,
+    </div>
   )
 }

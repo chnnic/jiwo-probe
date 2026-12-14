@@ -22,6 +22,7 @@ import { useProbeRange } from './use-probe-range'
 import { probeBucketLabel } from './probe-ranges'
 import { CYCLE_LABELS, CYCLE_MONTHS, expiryTimestamp, isPermanent } from './renewal'
 import { returnRouteLines } from './return-routes'
+import { RouteV6Mark } from './components/ServerVisuals'
 import './return-routes.css'
 import './premium-probe.css'
 import { historyPingSeries, isIpv6Ping, primaryPing } from './ping-groups'
@@ -2450,7 +2451,7 @@ function PremiumServerCard({
       ? `${server.cpu_cores} 核 ${server.cpu_threads} 线程`
       : `${server.cpu_cores} 核`
     : undefined
-  // 三家各一格（固定顺序）；有 IPv6 回程的服务器下面多一行
+  // 三家各一格（固定顺序）；有 IPv6 回程的服务器同线标「4·6」、不同线加一行副标
   const routes = returnRouteLines(server)
   const hasRoutes = routes.hasV6 || !!server.return_routes?.length
 
@@ -2587,22 +2588,28 @@ function PremiumServerCard({
       {hasRoutes && (
         <div className='premium-probe-card-routes' aria-label='三网回程'>
           {routes.lines.map((line) => (
-            <span key={line.carrier} title={line.title} data-premium={line.premium || undefined}>
-              <small>{line.label}</small>
-              <b>{line.routeType}</b>
+            <span
+              key={line.carrier}
+              title={line.title}
+              data-premium={line.premium || undefined}
+              className={routes.hasV6 ? 'route-dual' : undefined}
+            >
+              {routes.hasV6 ? (
+                <>
+                  <span className='route-main'>
+                    <small>{line.label}</small>
+                    <b>{line.routeType}</b>
+                  </span>
+                  <RouteV6Mark line={line} />
+                </>
+              ) : (
+                <>
+                  <small>{line.label}</small>
+                  <b>{line.routeType}</b>
+                </>
+              )}
             </span>
           ))}
-          {routes.hasV6 &&
-            routes.lines.map((line) => (
-              <em key={line.carrier} title={line.title} data-premium={line.v6?.premium || undefined}>
-                {line.v6 && (
-                  <>
-                    <i>v6</i>
-                    <b>{line.v6.routeType}</b>
-                  </>
-                )}
-              </em>
-            ))}
         </div>
       )}
     </article>

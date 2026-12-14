@@ -203,13 +203,15 @@ function Billing({ server }: { server: ProbeServer }) {
 function Plan({ server }: { server: ProbeServer }) {
   const { lines } = returnRouteLines(server)
   const carriers = lines.filter((line) => line.known).map((line) => `${line.label} ${line.routeType}`)
-  // IPv6 回程单独一个标签，没有 IPv6 结果的服务器不出现
-  const carriersV6 = lines.flatMap((line) => line.v6 ? [`${line.label} ${line.v6.routeType}`] : [])
+  // IPv6 回程：三家都和 IPv4 同线时不另列，在回程标签前标「4·6」；否则单独一个 v6 标签。没有 IPv6 结果的服务器不出现
+  const withV6 = lines.filter((line) => line.v6)
+  const allSame = withV6.length > 0 && withV6.length === lines.filter((line) => line.known).length && withV6.every((line) => line.same)
+  const carriersV6 = allSame ? [] : withV6.map((line) => `${line.label} ${line.v6!.routeType}`)
   if (!server.traffic_limit && !carriers.length && !carriersV6.length) return null
   return (
     <section className="nz-plan">
       {!!server.traffic_limit && <span className="green">{bytes(server.traffic_limit, false, server.traffic_unit)}</span>}
-      {!!carriers.length && <span className="blue">{carriers.join('｜')}</span>}
+      {!!carriers.length && <span className="blue" title={allSame ? 'IPv4、IPv6 同一线路' : undefined}>{allSame && '4·6 '}{carriers.join('｜')}</span>}
       {!!carriersV6.length && <span className="blue" title="IPv6 回程">v6 {carriersV6.join('｜')}</span>}
     </section>
   )
