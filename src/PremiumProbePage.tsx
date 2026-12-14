@@ -2371,27 +2371,28 @@ function PremiumDrawerRoutes({ server }: { server: ProbeServer }) {
       </div>
     )
   }
-  const row = (family: 'v4' | 'v6') => (
-    <div className='premium-probe-drawer-routes' key={family}>
-      {hasV6 && v4.length > 0 && <em>{family === 'v4' ? 'IPv4' : 'IPv6'}</em>}
-      {lines.flatMap((line) => {
-        const type = family === 'v4' ? (line.route ? line.routeType : undefined) : line.v6?.routeType
-        const premium = family === 'v4' ? line.premium : line.v6?.premium
-        return type
+  // 每家一个标签：IPv4、IPv6 同线只写一遍、标「4·6」；不同线在后面接「v6 线路」；只有 IPv6 结果的只写「v6 线路」
+  return (
+    <div className='premium-probe-drawer-routes'>
+      {lines.flatMap((line) =>
+        line.route || line.v6
           ? [
-              <span key={line.carrier} title={line.title} data-premium={premium || undefined}>
-                <b>{type}</b>
+              <span key={line.carrier} title={line.title} data-premium={(line.route && line.premium) || undefined}>
+                {line.route && <b>{line.routeType}</b>}
+                {line.v6 &&
+                  (line.same ? (
+                    <i title='IPv4、IPv6 同一线路'>4·6</i>
+                  ) : (
+                    <em data-premium={line.v6.premium || undefined}>
+                      <i>v6</i>
+                      {line.v6.routeType}
+                    </em>
+                  ))}
                 <small>{line.label}</small>
               </span>,
             ]
-          : []
-      })}
-    </div>
-  )
-  return (
-    <div className='premium-probe-drawer-route-rows'>
-      {v4.length > 0 && row('v4')}
-      {hasV6 && row('v6')}
+          : [],
+      )}
     </div>
   )
 }

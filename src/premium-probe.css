@@ -3580,21 +3580,39 @@
 .premium-probe-drawer-routes > span[data-premium] b {
   color: #e2cc98;
 }
-.premium-probe-drawer-route-rows {
-  display: grid;
-  gap: 0.4rem;
-}
-/* 行名（IPv4 / IPv6）：两行都有才出现 */
-.premium-probe-drawer-routes > em {
-  align-self: center;
-  min-width: 2rem;
-  color: #957f50;
+/* IPv6 回程：同线标「4·6」，不同线在 IPv4 线路后接「v6 线路」（精品线路金色） */
+.premium-probe-drawer-routes > span > i,
+.premium-probe-drawer-routes > span > em {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.45rem;
+  border-left: 1px solid rgba(216, 180, 106, 0.2);
+  color: #bdb5a4;
   font-size: 0.6rem;
   font-style: normal;
+  font-weight: 600;
 }
-:root.theme-premium.platinum .premium-probe-drawer-routes > em {
+.premium-probe-drawer-routes > span > :is(i, em):first-child {
+  border-left: 0;
+}
+.premium-probe-drawer-routes > span > i,
+.premium-probe-drawer-routes > span > em > i {
+  color: #957f50;
+  font-size: 0.54rem;
+  font-style: normal;
+}
+.premium-probe-drawer-routes > span > em[data-premium] {
+  color: #e2cc98;
+}
+:root.theme-premium.platinum .premium-probe-drawer-routes > span > em {
+  color: #5b5140;
+}
+:root.theme-premium.platinum .premium-probe-drawer-routes > span > i,
+:root.theme-premium.platinum .premium-probe-drawer-routes > span > em > i {
   color: #75674e;
 }
+:root.theme-premium.platinum .premium-probe-drawer-routes > span > em[data-premium],
 :root.theme-premium.platinum .premium-probe-drawer-routes > span[data-premium] b {
   color: #8f5f0f;
 }

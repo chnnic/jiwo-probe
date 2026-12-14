@@ -257,7 +257,8 @@ export default function PaneDetail({ server, index, onClose, showHealthScore = f
           <div className="pn-panel-head"><h3><Route size={15} />三网回程</h3></div>
           <Rows rows={routes.map((line) => [
             `中国${CARRIERS[line.carrier]}`,
-            <>{line.route?.route_type ? line.routeType : '—'}{line.v6 && <small>IPv6 {line.v6.routeType}</small>}{(line.route?.region || line.v6?.region) && <small>{line.route?.region || line.v6?.region}</small>}</>,
+            // IPv6 回程：和 IPv4 同线只标「4·6」，不同线接「v6 线路」
+            <>{line.route?.route_type ? line.routeType : '—'}{line.v6 && (line.same ? <i className="pn-route-both" title="IPv4、IPv6 同一线路">4·6</i> : <small>v6 {line.v6.routeType}</small>)}{(line.route?.region || line.v6?.region) && <small>{line.route?.region || line.v6?.region}</small>}</>,
           ])} />
         </section>}
         {unlocks.length > 0 && <section className="pn-card pn-detail-block">

@@ -371,6 +371,8 @@
 .pn-well-list dt { flex: none; color: var(--pn-muted); }
 .pn-well-list dd { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 5px; min-width: 0; font-weight: 550; text-align: right; overflow-wrap: anywhere; }
 .pn-well-list dd small { color: var(--pn-faint); font-size: 11px; font-weight: 500; }
+/* 回程：IPv4、IPv6 同线的「4·6」小标 */
+.pn-route-both { padding: 0 5px; border: 1px solid var(--pn-border); border-radius: 5px; color: var(--pn-muted); font-size: 10px; font-style: normal; font-weight: 600; line-height: 15px; }
 .pn-traffic-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); align-items: start; gap: 12px 20px; margin-top: 12px; }
 .pn-traffic-roles h4 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 5px; border-bottom: 1px solid var(--pn-border); font-size: 12px; font-weight: 650; }
 .pn-traffic-roles h4 span { color: var(--pn-muted); }

@@ -243,12 +243,15 @@
 .mini-trend-card .mini-trend-up { color: var(--mini-green); }
 .mini-detail-description { color: var(--mini-muted); font-size: 12px; margin: 0 0 16px; }
 .mini-detail-routes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.mini-detail-routes section { display: flex; min-width: 0; flex-direction: column; gap: 10px; border: 1px solid var(--mini-border); border-radius: 14px; padding: 20px 16px; }
+.mini-detail-routes section { position: relative; display: flex; min-width: 0; flex-direction: column; gap: 10px; border: 1px solid var(--mini-border); border-radius: 14px; padding: 20px 16px; }
 .mini-detail-routes span, .mini-detail-routes small { font-size: 12px; color: var(--mini-muted); overflow-wrap: anywhere; }
 .mini-detail-routes strong { font-size: 20px; color: var(--mini-accent); overflow-wrap: anywhere; }
 .mini-detail-routes em { display: flex; align-items: center; gap: 6px; margin-top: -4px; color: var(--mini-text); font-size: 13px; font-style: normal; font-weight: 600; overflow-wrap: anywhere; }
 .mini-detail-routes em i { flex: none; padding: 1px 5px; border: 1px solid var(--mini-border); border-radius: 5px; color: var(--mini-muted); font-size: 10px; font-style: normal; font-weight: 600; }
 .mini-detail-routes em.gold { color: #ba8b23; }
+/* 同线角标；地区、时间两行贴底，三格里有没有「v6 线路」那一行都对齐 */
+.mini-detail-route-both { position: absolute; top: 14px; right: 14px; padding: 1px 6px; border: 1px solid var(--mini-border); border-radius: 6px; color: var(--mini-muted); font-size: 10px; font-weight: 600; line-height: 16px; }
+.mini-detail-routes section > small:first-of-type { margin-top: auto; }
 .mini-detail-empty { color: var(--mini-muted); padding: 60px 12px; text-align: center; font-size: 13px; }
 :root.theme-lite.probe-custom-background .mini-app {
   background-image: linear-gradient(rgb(245 247 251 / var(--probe-background-overlay, .32)), rgb(245 247 251 / var(--probe-background-overlay, .32))), var(--probe-background-image);

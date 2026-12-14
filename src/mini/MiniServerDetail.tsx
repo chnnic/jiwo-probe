@@ -127,8 +127,10 @@ export default function MiniServerDetail({ server, index, onClose, showHealthSco
             return <section key={line.carrier} title={line.title}>
               <span>{({ telecom: '中国电信', unicom: '中国联通', mobile: '中国移动' })[line.carrier]}</span>
               <strong>{line.route ? line.routeType : '未检测'}</strong>
-              {/* IPv6 回程：这台有 IPv6 结果才有这一行 */}
-              {line.v6 && <em className={line.v6.premium ? 'gold' : undefined}><i>IPv6</i>{line.v6.routeType}</em>}
+              {/* IPv6 回程：和 IPv4 同线只在右上角标「4·6」，不同线才多一行「v6 线路」 */}
+              {line.v6 && (line.same
+                ? <b className="mini-detail-route-both" title="IPv4、IPv6 同一线路">4·6</b>
+                : <em className={line.v6.premium ? 'gold' : undefined}><i>v6</i>{line.v6.routeType}</em>)}
               <small>{line.route?.region || line.v6?.region || '地区未上报'}</small>
               <small>{Number.isFinite(time) ? new Date(time).toLocaleString('zh-CN', { hour12: false }) : '检测时间未上报'}</small>
             </section>
