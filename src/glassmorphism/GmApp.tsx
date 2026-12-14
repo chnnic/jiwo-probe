@@ -40,6 +40,7 @@ import { ConnectionHistory } from '../ConnectionHistory'
 import './gm.css'
 import { useVisitorInfo } from '../ran/hooks/useVisitorInfo'
 import { ReturnRouteBadges, SystemIcon } from '../components/ServerVisuals'
+import { returnRouteLines } from '../return-routes'
 import { ForwardOverview, ServerDetail, TrafficDialog } from '../deferred'
 import { bytes, expiring, expired, hasLeadingFlag, pct, regionFlag } from '../server-format'
 import { sharedTrafficUnit } from '../traffic-display'
@@ -163,10 +164,15 @@ function GmNodeCard({ server, index }: { server: EnrichedServer; index: number }
     const normalized = route.toUpperCase().replace(/[^A-Z0-9]/g, '')
     return normalized === 'CMIN' ? 'CMI' : normalized
   }
+  const routesV6 = new Map(returnRouteLines(server).lines.flatMap((line) => line.v6 ? [[line.carrier as string, line.v6.routeType] as const] : []))
   const routeLines = (server.return_routes || [])
     .map((route) => ({ carrier: route.carrier, type: (route.route_type || '').trim() }))
     .filter((route) => route.type && route.type.toLowerCase() !== 'unknown')
-    .map((route) => ({ carrier: carrierLabels[route.carrier] || route.carrier, type: displayRoute(route.type) }))
+    .map((route) => {
+      // IPv6 回程接在同一家的标签后面
+      const v6 = routesV6.get(route.carrier)
+      return { carrier: carrierLabels[route.carrier] || route.carrier, type: displayRoute(route.type), v6: v6 && displayRoute(v6) }
+    })
 
   return (
     <>
@@ -277,11 +283,11 @@ function GmNodeCard({ server, index }: { server: EnrichedServer; index: number }
               </div>
             </div>
             <div className="gm-quick-cell gm-connection-cell" aria-label="整机连接数">
-              <div className="gm-quick-line gm-q-connection" title={`TCP ${tcpCount}：整机已建立连接数，非代理用户数；未上报显示 —。`}>
+              <div className="gm-quick-line gm-q-connection" title={`TCP ${tcpCount}：整机已建立连接数；未上报显示 —。`}>
                 <ConnectionLabel protocol="TCP" size={11} />
                 <strong>{tcpCount}</strong>
               </div>
-              <div className="gm-quick-line gm-q-connection" title={`UDP ${udpCount}：整机 socket 数，非代理用户数；未上报显示 —。`}>
+              <div className="gm-quick-line gm-q-connection" title={`UDP ${udpCount}：整机 socket 数；未上报显示 —。`}>
                 <ConnectionLabel protocol="UDP" size={11} />
                 <strong>{udpCount}</strong>
               </div>
@@ -293,8 +299,8 @@ function GmNodeCard({ server, index }: { server: EnrichedServer; index: number }
           {routeLines.length > 0 ? (
             <div className="gm-tags">
               {routeLines.map((line) => (
-                <span key={line.carrier} className="gm-tag" title={`${line.carrier}回程: ${line.type}`}>
-                  {line.carrier} {line.type}
+                <span key={line.carrier} className="gm-tag" title={`${line.carrier}回程: ${line.v6 ? `IPv4 ${line.type} · IPv6 ${line.v6}` : line.type}`}>
+                  {line.carrier} {line.type}{line.v6 && <em className="route-v6-inline">v6 {line.v6}</em>}
                 </span>
               ))}
             </div>

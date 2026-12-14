@@ -3044,6 +3044,62 @@
   white-space: nowrap;
 }
 
+/* 普通线路素色，精品线路（CN2 GIA、9929、CMIN2、163 PP）金色 */
+.premium-probe-card-routes > span:not([data-premium]) b {
+  color: #d3ccbc;
+}
+
+/* IPv6 回程：每家格子下面一行「v6 + 线路名」，只有这台有 IPv6 结果才出现 */
+.premium-probe-card-routes > em {
+  display: flex;
+  min-width: 0;
+  min-height: 0.9rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  margin-top: -0.15rem;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.premium-probe-card-routes > em i {
+  flex: none;
+  padding: 0 0.2rem;
+  border: 1px solid rgba(216, 180, 106, 0.3);
+  border-radius: 0.2rem;
+  color: #9f9786;
+  font-size: 0.56rem;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 0.75rem;
+}
+
+.premium-probe-card-routes > em b {
+  color: #bdb5a4;
+  font-size: 0.64rem;
+}
+
+.premium-probe-card-routes > em[data-premium] b {
+  color: #e2cc98;
+}
+
+:root.theme-premium.platinum .premium-probe-card-routes > span[data-premium] b {
+  color: #8f5f0f;
+}
+
+:root.theme-premium.platinum .premium-probe-card-routes > em b {
+  color: #5b5140;
+}
+
+:root.theme-premium.platinum .premium-probe-card-routes > em[data-premium] b {
+  color: #8f5f0f;
+}
+
+:root.theme-premium.platinum .premium-probe-card-routes > em i {
+  border-color: rgba(168, 124, 34, 0.36);
+  color: #75674e;
+}
+
 :root.theme-premium.platinum .premium-probe-card-tags > span,
 :root.theme-premium.platinum .premium-probe-card-speeds > div,
 :root.theme-premium.platinum .premium-probe-card-routes > span {
@@ -3474,7 +3530,28 @@
 }
 
 .premium-probe-drawer-routes b {
+  color: #d3ccbc;
+}
+.premium-probe-drawer-routes > span[data-premium] b {
   color: #e2cc98;
+}
+.premium-probe-drawer-route-rows {
+  display: grid;
+  gap: 0.4rem;
+}
+/* 行名（IPv4 / IPv6）：两行都有才出现 */
+.premium-probe-drawer-routes > em {
+  align-self: center;
+  min-width: 2rem;
+  color: #957f50;
+  font-size: 0.6rem;
+  font-style: normal;
+}
+:root.theme-premium.platinum .premium-probe-drawer-routes > em {
+  color: #75674e;
+}
+:root.theme-premium.platinum .premium-probe-drawer-routes > span[data-premium] b {
+  color: #8f5f0f;
 }
 .premium-probe-drawer-routes small {
   color: #957f50;

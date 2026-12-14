@@ -76,6 +76,8 @@ export interface KomariNode {
   provider_url?: string
   telecom_paid_peer?: boolean
   return_routes?: NodeReturnRoute[]
+  /** IPv6 return routes — only present when the controller tests IPv6 and this node has results */
+  return_routes_v6?: NodeReturnRoute[]
   daily_traffic?: Array<{
     date: string
     uplink: number

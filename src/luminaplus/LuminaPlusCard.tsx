@@ -27,7 +27,7 @@ export const size = (value?: number, unit?: string) => validNumber(value) === un
 const percent = (value?: number) => validNumber(value) === undefined ? '—' : `${value!.toFixed(1)}%`
 
 function LuminaPlusConnections({ server }: { server: ProbeServer }) {
-  return <div className="probe-connections probe-connections--card lp-connections" aria-label="整机连接数" title="TCP：整机已建立连接；UDP：整机 socket。非代理用户数；未上报显示 —。">
+  return <div className="probe-connections probe-connections--card lp-connections" aria-label="整机连接数" title="TCP：整机已建立连接；UDP：整机 socket。未上报显示 —。">
     <span title={`整机 TCP ESTABLISHED 连接数：${connectionCount(server.tcp_connections)}`}><ConnectionLabel protocol="TCP" /><strong>{connectionCount(server.tcp_connections)}</strong></span>
     <span title={`整机 UDP socket 数：${connectionCount(server.udp_connections)}`}><ConnectionLabel protocol="UDP" /><strong>{connectionCount(server.udp_connections)}</strong></span>
   </div>
@@ -99,7 +99,7 @@ function LuminaPlusCardBody({ server, index, view, trail }: LuminaPlusCardProps)
     const today = trafficWeek(server).today
     const latency = averageLatency(server)
     return <article className={`lp-list-row${server.online ? '' : ' is-offline'}`} aria-label={name}>
-      <div className="lp-list-identity"><a href={`#/server/${index}`} className="lp-name" title={`${name} · 查看详情`}><i className="lp-status" aria-label={server.online ? '在线' : '离线'} />{flag && <Twemoji>{flag}</Twemoji>}<h2>{name}</h2></a><small>{country || '地区未知'} · <ProviderLogo path={server.provider_logo} size={14} style={{ marginRight: 4, verticalAlign: '-2px' }} />{server.provider_name || '服务商未上报'}</small><div className="lp-routes" role="group" aria-label="电信、联通、移动回程"><ReturnRouteBadges routes={server.return_routes || []} telecomPaidPeer={server.telecom_paid_peer} variant="lumina" /></div></div>
+      <div className="lp-list-identity"><a href={`#/server/${index}`} className="lp-name" title={`${name} · 查看详情`}><i className="lp-status" aria-label={server.online ? '在线' : '离线'} />{flag && <Twemoji>{flag}</Twemoji>}<h2>{name}</h2></a><small>{country || '地区未知'} · <ProviderLogo path={server.provider_logo} size={14} style={{ marginRight: 4, verticalAlign: '-2px' }} />{server.provider_name || '服务商未上报'}</small><div className="lp-routes" role="group" aria-label="电信、联通、移动回程"><ReturnRouteBadges routes={server.return_routes || []} routesV6={server.return_routes_v6} telecomPaidPeer={server.telecom_paid_peer} variant="lumina" /></div></div>
       <div className="lp-list-resources">{resources.slice(0, 3).map(item => <span key={item.label} className="lp-trend-trigger" {...trendTrigger(RESOURCE_TREND[item.label], item.label)}><span>{item.label}</span><strong>{item.value}</strong></span>)}</div>
       <div className="lp-list-network"><span className="lp-blue"><ArrowUp size={13} /><span className="lp-speed-tone" data-tone={speedTone(server.upload_speed)}>{validNumber(server.upload_speed) === undefined ? '—' : formatSpeed(server.upload_speed!)}</span></span><span className="lp-green"><ArrowDown size={13} /><span className="lp-speed-tone" data-tone={speedTone(server.download_speed)}>{validNumber(server.download_speed) === undefined ? '—' : formatSpeed(server.download_speed!)}</span></span><small className="lp-list-today lp-trend-trigger" {...trendTrigger('traffic', '日流量')} title={`今日上下行合计 ${size(today.total, server.traffic_unit)}（上行 ${size(today.upload, server.traffic_unit)} · 下行 ${size(today.download, server.traffic_unit)}）· 点击查看日流量趋势`} aria-label={`今日上下行合计 ${size(today.total, server.traffic_unit)}，查看日流量趋势`}><span aria-hidden="true"><ArrowUp size={12} /><ArrowDown size={12} /></span>{size(today.total, server.traffic_unit)}</small></div>
       <div className="lp-list-connections"><LuminaPlusConnections server={server} /><small>平均延迟 <strong>{latency === undefined ? '—' : `${latency.toFixed(0)} ms`}</strong></small></div>
@@ -149,7 +149,7 @@ function LuminaPlusCardBody({ server, index, view, trail }: LuminaPlusCardProps)
     </div>}
     <ConnectionHistory server={server} serverIndex={index} />
     <CardPingGroups ping={server.ping} serverIndex={index} serverName={server.name} variant="classic" averageOnly={view === 'mini'} />
-    <div className="lp-routes" role="group" aria-label="电信、联通、移动回程"><ReturnRouteBadges routes={server.return_routes || []} telecomPaidPeer={server.telecom_paid_peer} variant="lumina" /></div>
+    <div className="lp-routes" role="group" aria-label="电信、联通、移动回程"><ReturnRouteBadges routes={server.return_routes || []} routesV6={server.return_routes_v6} telecomPaidPeer={server.telecom_paid_peer} variant="lumina" /></div>
     {view === 'mini' ? <footer className="lp-mini-footer"><span title="到期日期"><CalendarDays size={12} /><time dateTime={expiryDate}>{permanent ? '永久' : expiryDate || '未设置到期'}</time></span><strong title={`剩余天数 · 已运行 ${age}`} className={days !== undefined && days <= 30 ? 'is-warm' : ''}>{remainingDays}</strong></footer> : view === 'large' && <div className="lp-lifetime" role="group" aria-label="运行时间与到期信息">
       <div><span><RefreshCw size={15} />运行时间</span><strong className="lp-age">{age}</strong></div>
       <div><span><CalendarDays size={15} />到期日期</span><time dateTime={expiryDate}>{permanent ? '永久' : expiryDate || '未设置'}</time></div>

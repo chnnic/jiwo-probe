@@ -814,6 +814,7 @@
 .emerald-ping-bars i.is-bad { background: #f43f5e; }
 
 .emerald-route-badges { margin-top: 7px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.emerald-route-v6 { margin-top: 4px; color: var(--em-text-2); }
 .emerald-route-badge {
   --route-accent: #10b981;
   isolation: isolate;

@@ -25,7 +25,7 @@ export function ConnectionHistory({ server, serverIndex, variant }: {
   const [hover, setHover] = useState<number | null>(null)
   const history = connectionChartEnabled === true ? normalizeConnHistory(server.conn_history) : null
   const heading = (range: string) => variant === 'premium'
-    ? <span className="probe-conn-heading" title="TCP：整机已建立连接；UDP：整机 socket。不是代理用户数；未上报显示 —。">
+    ? <span className="probe-conn-heading" title="TCP：整机已建立连接；UDP：整机 socket。未上报显示 —。">
       <span><b>系统连接数</b><i className="probe-conn-tcp-dot" />TCP {connectionCount(server.tcp_connections)} <i className="probe-conn-udp-dot" />UDP {connectionCount(server.udp_connections)}</span>
       <span>{range}</span>
     </span>
@@ -79,7 +79,7 @@ export function ConnectionBox({ server, serverIndex }: { server: ProbeServer; se
   const { connectionChartEnabled } = useProbe()
   const [open, setOpen] = useState(false)
   const name = server.name || `服务器 ${serverIndex + 1}`
-  const help = 'TCP：整机已建立连接；UDP：整机 socket。不是代理用户数；未上报显示 —。'
+  const help = 'TCP：整机已建立连接；UDP：整机 socket。未上报显示 —。'
   const body = <>
     <span className="net-box-label" title={help}>系统连接数</span>
     <span>TCP <b>{connectionCount(server.tcp_connections)}</b></span>

@@ -185,7 +185,7 @@ export function Leaderboard({ servers, open, onToggle, initialTab = LEADERBOARD_
             ))}
           </div>
           {unlockTab && <p className="lb-note">按已解锁项数排名，同数量时比解锁率；与主控解锁徽标同一口径：仅自制剧算解锁，检测失败不计入。无检测数据的节点不参与排名，展开可看各分类。</p>}
-          {connectionTab && <p className="lb-note">{tab === 'tcp' ? '整机已建立 TCP 连接数' : '整机 UDP socket 数'}，非代理用户数；未上报不参与排名，离线节点显示最近上报值。</p>}
+          {connectionTab && <p className="lb-note">{tab === 'tcp' ? '整机已建立 TCP 连接数' : '整机 UDP socket 数'}；未上报不参与排名，离线节点显示最近上报值。</p>}
           <ol
             className="leaderboard-list"
             onClick={(event) => {

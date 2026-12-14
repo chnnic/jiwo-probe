@@ -49,6 +49,8 @@ import { CardPingGroups } from '../CardPingGroups'
 import { LazyCard } from '../LazyCard'
 import { primaryPing } from '../ping-groups'
 import { ConnectionHistory } from '../ConnectionHistory'
+import { ReturnRouteV6Row } from '../components/ServerVisuals'
+import { returnRouteLines } from '../return-routes'
 import { ForwardOverview, ServerDetail, TrafficDialog } from '../deferred'
 import { Twemoji } from '../Twemoji'
 import { PasskeyLogin } from '../PasskeyLogin'
@@ -340,7 +342,7 @@ function RankingPanel({ servers, type, openServer }: { servers: EnrichedServer[]
         <h2>{meta.title}</h2>
         <span className="emerald-panel-chip">{meta.chip}</span>
       </header>
-      {(type === 'tcp' || type === 'udp') && <p className="emerald-rank-note">非代理用户数；未上报不参与排名</p>}
+      {(type === 'tcp' || type === 'udp') && <p className="emerald-rank-note">整机连接数；未上报不参与排名</p>}
       {type === 'unlock' && <p className="emerald-rank-note">仅自制剧算解锁，检测失败不计入；无检测数据不参与排名</p>}
       <ol>
         {visibleRows.map((row, index) => {
@@ -419,6 +421,7 @@ function NodeCard({ server, index, open }: { server: EnrichedServer; index: numb
   const disk = percentage(server.disk_used, server.disk_total)
   const traffic = percentage(server.traffic_used, server.traffic_limit)
   const routes = new Map((server.return_routes || []).map((route) => [route.carrier, route]))
+  const routeV6 = returnRouteLines(server)
   const tcpCount = connectionCount(server.tcp_connections)
   const udpCount = connectionCount(server.udp_connections)
 
@@ -473,8 +476,8 @@ function NodeCard({ server, index, open }: { server: EnrichedServer; index: numb
           <span title="当前周期上行流量"><ArrowUp size={11} />上行 <b>{bytes(server.traffic_used_up, true, server.traffic_unit)}</b></span>
         </div>
         <div className="emerald-connection-cell" aria-label="整机连接数">
-          <span title={`TCP ${tcpCount}：整机已建立连接数，非代理用户数；未上报显示 —。`}><ConnectionLabel protocol="TCP" size={11} /><b>{tcpCount}</b></span>
-          <span title={`UDP ${udpCount}：整机 socket 数，非代理用户数；未上报显示 —。`}><ConnectionLabel protocol="UDP" size={11} /><b>{udpCount}</b></span>
+          <span title={`TCP ${tcpCount}：整机已建立连接数；未上报显示 —。`}><ConnectionLabel protocol="TCP" size={11} /><b>{tcpCount}</b></span>
+          <span title={`UDP ${udpCount}：整机 socket 数；未上报显示 —。`}><ConnectionLabel protocol="UDP" size={11} /><b>{udpCount}</b></span>
         </div>
       </div>
       <ConnectionHistory server={server} serverIndex={index} />
@@ -492,6 +495,8 @@ function NodeCard({ server, index, open }: { server: EnrichedServer; index: numb
           )
         })}
       </div>
+      {/* IPv6 回程：有结果的服务器在三格下面多一行 */}
+      {routeV6.hasV6 && <ReturnRouteV6Row lines={routeV6.lines} className="emerald-route-v6" />}
     </GlowCard>
     {trafficOpen && <TrafficDialog server={server} close={() => setTrafficOpen(false)} />}
     </>

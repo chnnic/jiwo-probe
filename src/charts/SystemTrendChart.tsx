@@ -150,7 +150,7 @@ export function SystemTrendChart({ serverIndex, metric, containerClass = 'detail
           {line.label}
         </button>)}
       </div>
-      {isConnections && !loading && !error && <p className="detail-connections-note">主控历史 · 每 {probeBucketLabel(bucketSec)}平均值 · 最多 {historyDays > 1 ? `${historyDays} 天` : '24 小时'}。缺失数据不补零；整机连接数，非代理用户数。</p>}
+      {isConnections && !loading && !error && <p className="detail-connections-note">主控历史 · 每 {probeBucketLabel(bucketSec)}平均值 · 最多 {historyDays > 1 ? `${historyDays} 天` : '24 小时'}。缺失数据不补零；统计的是整机连接数。</p>}
     </>
   )
 }

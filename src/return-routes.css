@@ -1,0 +1,25 @@
+/* IPv6 回程：三家各一格，对着上面的 IPv4 格子。颜色跟随所在卡片的文字色，精品线路金色。
+   只有这台服务器有 IPv6 结果才出现（.route-stack 包住 IPv4 那一排和这一行）。 */
+.route-stack { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.route-v6-row { --route-v6-gold: #946a0c; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; font-size: 10px; line-height: 14px; }
+.route-v6-row > span { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 14px; white-space: nowrap; }
+.route-v6-row i { flex: none; padding: 0 3px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 3px; font-size: 9px; font-style: normal; font-weight: 600; line-height: 11px; opacity: .7; }
+.route-v6-row b { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; opacity: .85; }
+.route-v6-row b.gold { color: var(--route-v6-gold); opacity: 1; }
+:root:is(.dark, .gold) .route-v6-row,
+:root.theme-emerald .route-v6-row,
+:root.theme-premium:not(.platinum) .route-v6-row,
+:root.theme-pane.dark .route-v6-row,
+body.gm-body:not(.gm-light-body) .route-v6-row { --route-v6-gold: #e5b94e; }
+/* 行内写法（列表、标签）：接在 IPv4 线路名后面 */
+.route-v6-inline { margin-left: 4px; font-size: .9em; font-style: normal; font-weight: 500; opacity: .75; }
+.route-v6-inline.gold { color: var(--route-v6-gold, #946a0c); opacity: 1; }
+/* 经典勋章那一排自带左右外边距和上下内边距：IPv6 行跟着同样缩进，贴近勋章、把底部留白挪到这一行下面 */
+.route-stack > .return-route-badges.return-route-badges { padding-bottom: 0; }
+.route-stack > .return-route-badges + .route-v6-row { margin: 0 17px; padding-bottom: 10px; }
+.probe-card .route-stack > .return-route-badges + .route-v6-row { margin: 0 16px; padding-bottom: 8px; }
+.theme-anime .route-stack > .return-route-badges + .route-v6-row { margin-inline: 0; }
+/* 紧凑列表里精品线路整格是金色，接在后面的 IPv6 线路按自己是不是精品线路上色 */
+.mini-route .route-v6-inline { color: var(--muted); }
+.mini-route .route-v6-inline.gold { color: var(--route-v6-gold, #946a0c); }
+:root:is(.dark, .gold) .mini-route .route-v6-inline.gold { color: #e5b94e; }

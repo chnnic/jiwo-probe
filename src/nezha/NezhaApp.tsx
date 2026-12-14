@@ -10,7 +10,8 @@ import { applyAppearance, getNezhaMode, getThemeOverride, setNezhaMode } from '.
 import { useNetworkSpeed } from '../use-network-speed'
 import { bytes, hasLeadingFlag, probeRegion, regionFlag } from '../server-format'
 import { sharedTrafficUnit } from '../traffic-display'
-import { SystemIcon, displayReturnRoute, routeCarrierLabels } from '../components/ServerVisuals'
+import { SystemIcon } from '../components/ServerVisuals'
+import { returnRouteLines } from '../return-routes'
 import { ProbeLicenseBar } from '../components/ProbeLicenseBar'
 import { ForwardOverview } from '../deferred'
 import { billingInfo, cpuPct, osShortName, diskPct, memPct, nezhaOverview, NEZHA_SORT_LABELS, NEZHA_SORT_TYPES, regionTabs, selectNezhaServers, totalDown, totalUp, uptimeLabel, usageTone, type NezhaSortOrder, type NezhaSortType, type NezhaStatus } from './nezha-model'
@@ -200,13 +201,16 @@ function Billing({ server }: { server: ProbeServer }) {
 
 // 哪吒前台的 PlanInfo：流量额度（绿）与三网回程（蓝）两种标签
 function Plan({ server }: { server: ProbeServer }) {
-  const routes = (server.return_routes || []).filter((route) => route.route_type && !/unknown/i.test(route.route_type))
-  const carriers = routes.map((route) => `${routeCarrierLabels[route.carrier as keyof typeof routeCarrierLabels] || route.carrier} ${displayReturnRoute(route.route_type || '')}`)
-  if (!server.traffic_limit && !carriers.length) return null
+  const { lines } = returnRouteLines(server)
+  const carriers = lines.filter((line) => line.known).map((line) => `${line.label} ${line.routeType}`)
+  // IPv6 回程单独一个标签，没有 IPv6 结果的服务器不出现
+  const carriersV6 = lines.flatMap((line) => line.v6 ? [`${line.label} ${line.v6.routeType}`] : [])
+  if (!server.traffic_limit && !carriers.length && !carriersV6.length) return null
   return (
     <section className="nz-plan">
       {!!server.traffic_limit && <span className="green">{bytes(server.traffic_limit, false, server.traffic_unit)}</span>}
       {!!carriers.length && <span className="blue">{carriers.join('｜')}</span>}
+      {!!carriersV6.length && <span className="blue" title="IPv6 回程">v6 {carriersV6.join('｜')}</span>}
     </section>
   )
 }

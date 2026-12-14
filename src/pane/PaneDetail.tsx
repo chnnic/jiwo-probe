@@ -14,7 +14,7 @@ import { CYCLE_LABELS, isPermanent } from '../renewal'
 import { computeMonthlyTrafficCost, computeRemainingValue, formatMoney } from '../value'
 import { isOneTimeTraffic, trafficBase, trafficPeriodText, trafficRuleLabel } from '../traffic-display'
 import { connectionCount, normalizeUnlocks, unlockCategories, unlockService, unlockStatus } from '../unlocks'
-import { displayReturnRoute } from '../components/ServerVisuals'
+import { returnRouteLines } from '../return-routes'
 import { ProviderLogo } from '../ProviderLogo'
 import { serverHealth } from '../server-health'
 import {
@@ -118,10 +118,8 @@ export default function PaneDetail({ server, index, onClose, showHealthScore = f
   }, [dailyTotals, server.traffic_unit])
   const dailyTimes = useMemo(() => daily.map((row) => Math.round(Date.parse(`${row.date}T12:00:00`) / 1000)), [daily])
   const unlocks = useMemo(() => normalizeUnlocks(server.unlocks), [server.unlocks])
-  const routes = (['telecom', 'unicom', 'mobile'] as const).flatMap((carrier) => {
-    const route = server.return_routes?.find((item) => item.carrier === carrier)
-    return route?.route_type ? [{ carrier, route }] : []
-  })
+  // 有 IPv4 或 IPv6 结果的运营商才列出来
+  const routes = returnRouteLines(server).lines.filter((line) => line.route?.route_type || line.v6)
   const health = showHealthScore ? serverHealth(server) : undefined
   const place = [regionLabel(server) || server.region_country, [server.os, server.arch && `(${server.arch})`].filter(Boolean).join(' ')].filter(Boolean).join(' · ')
 
@@ -257,9 +255,9 @@ export default function PaneDetail({ server, index, onClose, showHealthScore = f
         </section>
         {routes.length > 0 && <section className="pn-card pn-detail-block">
           <div className="pn-panel-head"><h3><Route size={15} />三网回程</h3></div>
-          <Rows rows={routes.map(({ carrier, route }) => [
-            `中国${CARRIERS[carrier]}`,
-            <>{carrier === 'telecom' && server.telecom_paid_peer && route.route_type === '163' ? '163 PP' : displayReturnRoute(route.route_type)}{route.region && <small>{route.region}</small>}</>,
+          <Rows rows={routes.map((line) => [
+            `中国${CARRIERS[line.carrier]}`,
+            <>{line.route?.route_type ? line.routeType : '—'}{line.v6 && <small>IPv6 {line.v6.routeType}</small>}{(line.route?.region || line.v6?.region) && <small>{line.route?.region || line.v6?.region}</small>}</>,
           ])} />
         </section>}
         {unlocks.length > 0 && <section className="pn-card pn-detail-block">

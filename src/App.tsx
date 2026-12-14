@@ -23,6 +23,7 @@ import { bytes, expiring, expired, remainingDays, regionFlag, hasLeadingFlag, pc
 import { StaleDataBanner } from './StaleDataBanner'
 import { ForwardOverview, prefetchDeferred, ServerDetail, SystemTrendChart, TrafficDialog, TrendDialog } from './deferred'
 import { Meter, systemTitle, SystemIcon, routeCarrierLabels, goldRoutes, displayReturnRoute, ReturnRouteBadges } from './components/ServerVisuals'
+import { returnRouteLines } from './return-routes'
 import { LUMINA_QUOTA_SEGMENTS } from './components/LuminaHealthBars'
 import { ProbeLicenseBar } from './components/ProbeLicenseBar'
 import { ProbeHeaderLicense } from './components/ProbeHeaderLicense'
@@ -518,7 +519,7 @@ function ServerCardLumina({ server, index }: { server: EnrichedServer; index: nu
         <CardPingGroups variant="lumina" ping={server.ping} serverIndex={index} serverName={server.name} />
 
         {!!server.return_routes?.length && (
-          <ReturnRouteBadges routes={server.return_routes} telecomPaidPeer={server.telecom_paid_peer} variant="lumina" />
+          <ReturnRouteBadges routes={server.return_routes} routesV6={server.return_routes_v6} telecomPaidPeer={server.telecom_paid_peer} variant="lumina" />
         )}
 
         <footer className="lumina-card-footer">
@@ -705,7 +706,7 @@ function ServerCard({ server, index, dense = false }: { server: ProbeServer; ind
         </div>
       </div>
       {!dense && <CardPingGroups variant="probe" ping={server.ping} serverIndex={index} serverName={server.name} />}
-      {!dense && !!server.return_routes?.length && <ReturnRouteBadges routes={server.return_routes} telecomPaidPeer={server.telecom_paid_peer} variant={document.documentElement.classList.contains('theme-anime') ? 'anime' : undefined} />}
+      {!dense && !!server.return_routes?.length && <ReturnRouteBadges routes={server.return_routes} routesV6={server.return_routes_v6} telecomPaidPeer={server.telecom_paid_peer} variant={document.documentElement.classList.contains('theme-anime') ? 'anime' : undefined} />}
       {meta}
     </article>
     {trafficOpen && <TrafficDialog server={server} close={() => setTrafficOpen(false)} />}
@@ -714,26 +715,18 @@ function ServerCard({ server, index, dense = false }: { server: ProbeServer; ind
 }
 
 function MiniReturnRoutes({ server }: { server: ProbeServer }) {
-  const byCarrier = new Map((server.return_routes || []).map((route) => [route.carrier, route]))
-  const carriers = (['telecom', 'unicom', 'mobile'] as const).filter((carrier) => {
-    const route = byCarrier.get(carrier)
-    return !!route?.route_type && route.route_type.toLowerCase() !== 'unknown'
-  })
-  if (!carriers.length) return null
+  const lines = returnRouteLines(server).lines.filter(line => line.known || line.v6)
+  if (!lines.length) return null
   return (
     <span className="mini-routes">
-      {carriers.map((carrier) => {
-        const route = byCarrier.get(carrier)!
-        const detectedRouteType = displayReturnRoute(route.route_type || 'Unknown')
-        const routeType = carrier === 'telecom' && server.telecom_paid_peer && detectedRouteType === '163' ? '163 PP' : detectedRouteType
-        const premium = goldRoutes.has(routeType.toUpperCase().replace(/[^A-Z0-9]/g, ''))
-        return (
-          <span key={carrier} className={premium ? 'mini-route gold' : 'mini-route'} title={route.region ? `${route.region} · ${routeType}` : routeType}>
-            <small>{routeCarrierLabels[carrier]}</small>
-            <strong>{routeType}</strong>
-          </span>
-        )
-      })}
+      {lines.map(line => (
+        <span key={line.carrier} className={line.premium ? 'mini-route gold' : 'mini-route'} title={line.title}>
+          <small>{line.label}</small>
+          <strong>{line.routeType}</strong>
+          {/* IPv6 回程接在 IPv4 后面 */}
+          {line.v6 && <em className={`route-v6-inline${line.v6.premium ? ' gold' : ''}`}>v6 {line.v6.routeType}</em>}
+        </span>
+      ))}
     </span>
   )
 }

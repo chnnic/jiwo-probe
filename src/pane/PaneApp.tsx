@@ -9,7 +9,7 @@ import { Twemoji } from '../Twemoji'
 import { ProviderLogo } from '../ProviderLogo'
 import { LazyCard } from '../LazyCard'
 import { ProbeLicenseBar } from '../components/ProbeLicenseBar'
-import { displayReturnRoute, goldRoutes } from '../components/ServerVisuals'
+import { returnRouteLines } from '../return-routes'
 import { applyAppearance, getPaneMode, getThemeOverride, setPaneMode, useProbe } from '../use-probe'
 import { useNetworkSpeed } from '../use-network-speed'
 import { bytes, hasLeadingFlag, regionFlag, regionLabel } from '../server-format'
@@ -313,7 +313,7 @@ const PaneCard = memo(function PaneCard({ server, index }: { server: ProbeServer
   const quota = server.traffic_limit ? quotaPct(server) : undefined
   const used = server.traffic_used ?? server.traffic_used_total
   const expiry = expiryText(server)
-  const routes = (server.return_routes || []).filter((route) => route.route_type && !/unknown/i.test(route.route_type))
+  const routes = returnRouteLines(server).lines.filter((line) => line.known)
   return (
     <article className="pn-card pn-node" data-status={paneStatus(server)} {...link} aria-label={`${name}${server.online ? '' : '（离线）'}，查看详情`}>
       <header><NodeName server={server} index={index} /><StatusBadge server={server} /></header>
@@ -333,10 +333,8 @@ const PaneCard = memo(function PaneCard({ server, index }: { server: ProbeServer
       <CardPing server={server} index={index} />
       {(server.provider_name || routes.length > 0 || expiry) && <footer className="pn-tags">
         {server.provider_name && <span className="pn-tag"><ProviderLogo path={server.provider_logo} size={12} />{server.provider_name}</span>}
-        {routes.map((route) => {
-          const label = route.carrier === 'telecom' && server.telecom_paid_peer && route.route_type === '163' ? '163 PP' : displayReturnRoute(route.route_type)
-          return <span key={route.carrier} className="pn-tag" data-premium={goldRoutes.has(label.replace(/\s/g, '').toUpperCase()) || undefined} title={`${({ telecom: '电信', unicom: '联通', mobile: '移动' })[route.carrier]}回程`}>{label}</span>
-        })}
+        {/* 标签只写 IPv4 线路；有 IPv6 回程时写在悬停提示里，详情页单列 */}
+        {routes.map((line) => <span key={line.carrier} className="pn-tag" data-premium={line.premium || undefined} title={`${line.label}回程${line.v6 ? ` · IPv4 ${line.routeType} · IPv6 ${line.v6.routeType}` : ''}`}>{line.routeType}</span>)}
         {expiry && <span className="pn-tag" data-tone={expiry.tone} title="到期时间">{expiry.text}</span>}
       </footer>}
     </article>

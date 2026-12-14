@@ -21,6 +21,8 @@ import { BlackGoldGlobe, type PremiumProbeRegion } from './BlackGoldGlobe'
 import { useProbeRange } from './use-probe-range'
 import { probeBucketLabel } from './probe-ranges'
 import { CYCLE_LABELS, CYCLE_MONTHS, expiryTimestamp, isPermanent } from './renewal'
+import { returnRouteLines } from './return-routes'
+import './return-routes.css'
 import './premium-probe.css'
 import { historyPingSeries, isIpv6Ping, primaryPing } from './ping-groups'
 import { serverHealth, averageLatency, percentage, resourcePercentage } from './server-health'
@@ -229,11 +231,6 @@ function buildRegions(servers: ProbeServer[]): PremiumProbeRegion[] {
   })
 }
 
-function displayReturnRoute(route: string): string {
-  return route.toUpperCase().replace(/[^A-Z0-9]/g, '') === 'CMIN'
-    ? 'CMI'
-    : route
-}
 
 function summarizeSevenDayTraffic(servers: ProbeServer[]) {
   const trafficDates = servers
@@ -2362,6 +2359,42 @@ function PremiumNetworkView({
   )
 }
 
+/** 详情抽屉的三网回程：IPv4 一行；有 IPv6 结果时再加一行，两行都有才标行名。精品线路金色。 */
+function PremiumDrawerRoutes({ server }: { server: ProbeServer }) {
+  const { lines, hasV6 } = returnRouteLines(server)
+  const v4 = lines.filter((line) => line.route)
+  if (!v4.length && !hasV6) {
+    return (
+      <div className='premium-probe-drawer-routes'>
+        <p>暂无回程数据</p>
+      </div>
+    )
+  }
+  const row = (family: 'v4' | 'v6') => (
+    <div className='premium-probe-drawer-routes' key={family}>
+      {hasV6 && v4.length > 0 && <em>{family === 'v4' ? 'IPv4' : 'IPv6'}</em>}
+      {lines.flatMap((line) => {
+        const type = family === 'v4' ? (line.route ? line.routeType : undefined) : line.v6?.routeType
+        const premium = family === 'v4' ? line.premium : line.v6?.premium
+        return type
+          ? [
+              <span key={line.carrier} title={line.title} data-premium={premium || undefined}>
+                <b>{type}</b>
+                <small>{line.label}</small>
+              </span>,
+            ]
+          : []
+      })}
+    </div>
+  )
+  return (
+    <div className='premium-probe-drawer-route-rows'>
+      {v4.length > 0 && row('v4')}
+      {hasV6 && row('v6')}
+    </div>
+  )
+}
+
 function PremiumServerCard({
   server,
   index,
@@ -2417,7 +2450,9 @@ function PremiumServerCard({
       ? `${server.cpu_cores} 核 ${server.cpu_threads} 线程`
       : `${server.cpu_cores} 核`
     : undefined
-  const routes = server.return_routes || []
+  // 三家各一格（固定顺序）；有 IPv6 回程的服务器下面多一行
+  const routes = returnRouteLines(server)
+  const hasRoutes = routes.hasV6 || !!server.return_routes?.length
 
   return (
     <article
@@ -2549,19 +2584,25 @@ function PremiumServerCard({
         serverIndex={index}
         serverName={server.name}
       />
-      {routes.length > 0 && (
+      {hasRoutes && (
         <div className='premium-probe-card-routes' aria-label='三网回程'>
-          {routes.map((item, routeIndex) => (
-            <span
-              key={`${item.carrier}-${routeIndex}`}
-              title={item.region ? `${item.region} 回程` : undefined}
-            >
-              <small>
-                {{ telecom: '电信', unicom: '联通', mobile: '移动' }[item.carrier] ?? item.carrier}
-              </small>
-              <b>{displayReturnRoute(item.route_type)}</b>
+          {routes.lines.map((line) => (
+            <span key={line.carrier} title={line.title} data-premium={line.premium || undefined}>
+              <small>{line.label}</small>
+              <b>{line.routeType}</b>
             </span>
           ))}
+          {routes.hasV6 &&
+            routes.lines.map((line) => (
+              <em key={line.carrier} title={line.title} data-premium={line.v6?.premium || undefined}>
+                {line.v6 && (
+                  <>
+                    <i>v6</i>
+                    <b>{line.v6.routeType}</b>
+                  </>
+                )}
+              </em>
+            ))}
         </div>
       )}
     </article>
@@ -2829,24 +2870,7 @@ function ServerDetailDrawer({
         </section>
         <section className='premium-probe-drawer-section'>
           <h3>三网回程</h3>
-          <div className='premium-probe-drawer-routes'>
-            {(server.return_routes || []).length === 0 ? (
-              <p>暂无回程数据</p>
-            ) : (
-              (server.return_routes || []).map((item, routeIndex) => (
-                <span key={`${item.carrier}-${routeIndex}`}>
-                  <b>{displayReturnRoute(item.route_type)}</b>
-                  <small>
-                    {
-                      { telecom: '电信', unicom: '联通', mobile: '移动' }[
-                        item.carrier
-                      ]
-                    }
-                  </small>
-                </span>
-              ))
-            )}
-          </div>
+          <PremiumDrawerRoutes server={server} />
         </section>
         <section className='premium-probe-drawer-section'>
           <UnlockDetails key={index} unlocks={server.unlocks} />

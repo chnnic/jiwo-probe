@@ -84,6 +84,7 @@ export function toMmwxNode(server: ProbeServer, index: number): KomariNode {
     provider_url: server.provider_url,
     telecom_paid_peer: server.telecom_paid_peer,
     return_routes: server.return_routes,
+    return_routes_v6: server.return_routes_v6,
     weight: index,
     hidden: false,
     flag: countryCode(server),
