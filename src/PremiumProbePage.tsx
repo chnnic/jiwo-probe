@@ -5,10 +5,10 @@ import { ConnectionCounts, UnlockButton, UnlockDetails } from './ServerCapabilit
 import { ConnectionHistory } from './ConnectionHistory'
 import { CardPingGroups } from './CardPingGroups'
 import { computeRemainingValue, formatMoney } from './value'
-import { expired, expiring, remainingDays, usagePair } from './server-format'
+import { expired, expiring, matchesServerSearch, remainingDays, usagePair } from './server-format'
 import { SystemTrendChart } from './deferred'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, ArrowDown, ArrowUp, ArrowUpDown, CalendarClock, CheckCircle2, ChevronRight, Clock, Coins, CreditCard, Crown, Globe2, Gauge, Layers, Moon, Radio, Server, ShieldCheck, Sparkles, SunMoon, Tag, Target, X, XCircle } from 'lucide-react'
+import { Activity, ArrowDown, ArrowUp, ArrowUpDown, CalendarClock, CheckCircle2, ChevronRight, Clock, Coins, CreditCard, Crown, Globe2, Gauge, Layers, Moon, Radio, Search, Server, ShieldCheck, Sparkles, SunMoon, Tag, Target, X, XCircle } from 'lucide-react'
 import type { ForwardChainData, ForwardChainTraffic, ForwardTrafficServer, ForwardChainBucket, ProbePingSeries, ProbeServer, ProbePayload } from './types'
 import { Twemoji } from './Twemoji'
 import { PasskeyLogin } from './PasskeyLogin'
@@ -2950,6 +2950,7 @@ export function PremiumProbePage({
   )
   const [status, setStatus] = useState<StatusFilter>('all')
   const [region, setRegion] = useState('all')
+  const [search, setSearch] = useState('')
   const [selectedServer, setSelectedServer] = useState<number>()
   const [view, setView] = useState<PremiumProbeView>(() => {
     if (typeof window === 'undefined') return 'card'
@@ -3101,15 +3102,20 @@ export function PremiumProbePage({
     trafficQuota: data?.show_traffic_quota !== false,
     renewalTimeline: data?.show_renewal_timeline !== false,
   }
-  const visibleServers = servers.filter((server) => {
-    const statusMatches =
-      status === 'all' ||
-      (status === 'online' && server.online) ||
-      (status === 'offline' && !server.online)
-    return (
-      statusMatches && (region === 'all' || serverRegionKey(server) === region)
-    )
-  })
+  // 带上在完整列表里的序号：详情抽屉、延迟组的记忆和趋势都按它找服务器，筛选后不能用筛选结果里的位置
+  const visibleServers = servers
+    .map((server, index) => ({ server, index }))
+    .filter(({ server }) => {
+      const statusMatches =
+        status === 'all' ||
+        (status === 'online' && server.online) ||
+        (status === 'offline' && !server.online)
+      return (
+        statusMatches &&
+        (region === 'all' || serverRegionKey(server) === region) &&
+        matchesServerSearch(server, search)
+      )
+    })
 
   const changeView = (next: PremiumProbeView) => {
     setView(next)
@@ -3369,6 +3375,16 @@ export function PremiumProbePage({
                 <span>实时资源与网络状态</span>
               </div>
               <div className='premium-probe-filters'>
+                <label className='premium-probe-search'>
+                  <Search />
+                  <input
+                    type='search'
+                    aria-label='搜索服务器'
+                    placeholder='搜索名称、地区、服务商…'
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                  />
+                </label>
                 {[
                   ['all', `全部 ${servers.length}`],
                   ['online', `在线 ${online}`],
@@ -3405,7 +3421,7 @@ export function PremiumProbePage({
                 </div>
               ) : (
                 <div className='premium-probe-card-grid'>
-                  {visibleServers.map((server, index) => (
+                  {visibleServers.map(({ server, index }) => (
                     <LazyCard
                       key={`${server.name || 'server'}-${index}`}
                       className='premium-probe-server-card'

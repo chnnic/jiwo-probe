@@ -2581,6 +2581,52 @@
   background: transparent;
 }
 
+/* 搜索框：排在筛选按钮前面，不跟地区下拉一起靠右 */
+.premium-probe-filters label.premium-probe-search {
+  flex: 1 1 11rem;
+  min-width: 9rem;
+  max-width: 17rem;
+  margin-left: 0;
+  cursor: text;
+}
+
+.premium-probe-search svg {
+  flex: none;
+}
+
+.premium-probe-search input {
+  width: 100%;
+  min-width: 0;
+  color: #eee6d2;
+  font: inherit;
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+
+.premium-probe-search input::placeholder {
+  color: #8d8573;
+}
+
+.premium-probe-search:focus-within {
+  border-color: var(--pp-gold);
+}
+
+:root.theme-premium.platinum .premium-probe-search input {
+  color: #241e14;
+}
+
+:root.theme-premium.platinum .premium-probe-search input::placeholder {
+  color: #8a7c62;
+}
+
+@media (max-width: 640px) {
+  .premium-probe-filters label.premium-probe-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+
 .premium-probe-card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));

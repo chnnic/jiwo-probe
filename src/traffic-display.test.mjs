@@ -113,3 +113,15 @@ test('已用 / 总量共用总量的单位', () => {
   assert.equal(usagePair(1, 0), undefined)
   assert.equal(usagePair(undefined, 1024), undefined)
 })
+
+test('服务器搜索：名称、地区、服务商里找，不分大小写，多个词要全部命中', async () => {
+  const { matchesServerSearch } = await import('./server-format.ts')
+  const server = { name: 'HKG-Edge-01', region: 'HK', region_name: '香港', region_city: 'Hong Kong', provider_name: 'Example Cloud' }
+  assert.equal(matchesServerSearch(server, ''), true)
+  assert.equal(matchesServerSearch(server, '   '), true)
+  assert.equal(matchesServerSearch(server, 'edge'), true)
+  assert.equal(matchesServerSearch(server, '香港'), true)
+  assert.equal(matchesServerSearch(server, 'example hk'), true)
+  assert.equal(matchesServerSearch(server, 'example tokyo'), false)
+  assert.equal(matchesServerSearch({ name: undefined }, 'x'), false)
+})

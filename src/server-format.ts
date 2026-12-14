@@ -185,3 +185,14 @@ export function formatLossTick(value: number): string {
   const text = value.toFixed(digits)
   return `${text.includes('.') ? text.replace(/\.?0+$/, '') : text}%`
 }
+
+/**
+ * 服务器搜索：在名称、地区（代码、名称、城市、国家）、服务商里找，不分大小写；
+ * 空格隔开的多个词要全部命中（「hk 电信」）。空查询算命中。
+ */
+export function matchesServerSearch(server: Pick<ProbeServer, 'name' | 'region' | 'region_name' | 'region_city' | 'region_country' | 'provider_name'>, query: string): boolean {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return true
+  const haystack = [server.name, server.region, server.region_name, server.region_city, server.region_country, server.provider_name].filter(Boolean).join(' ').toLowerCase()
+  return words.every(word => haystack.includes(word))
+}
