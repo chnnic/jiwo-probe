@@ -27,6 +27,7 @@ const GLOBAL_THEMES = [
   { value: 'lite', label: 'Lite' },
   { value: 'nezha', label: '哪吒' },
   { value: 'pane', label: 'Pane' },
+  { value: 'pixel-room', label: '喵星工坊' },
 ] as const
 
 function activeBase(): string {

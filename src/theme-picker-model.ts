@@ -18,6 +18,7 @@ export const THEME_OPTIONS: { value: ThemeName | null; label: string; color: str
   { value: 'lite', label: 'Lite', color: '#9489cc' },
   { value: 'nezha', label: '哪吒', color: '#3b82f6' },
   { value: 'pane', label: 'Pane', color: '#71717a' },
+  { value: 'pixel-room', label: '喵星工坊', color: '#f08c3a' },
 ]
 
 export function pickerPosition(rect: { top: number; bottom: number; right: number }, viewport: { width: number; height: number }, height = 328) {

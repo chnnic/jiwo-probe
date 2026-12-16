@@ -1,9 +1,11 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react-swc'
+import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
 
 export default defineConfig({
-  plugins: [react()],
+  // Tailwind 只给喵星工坊主题用（src/pixel/pixel-room.css 里限定了扫描范围），其他主题的样式不经过它
+  plugins: [react(), tailwindcss()],
   build: {
     rollupOptions: {
       input: {

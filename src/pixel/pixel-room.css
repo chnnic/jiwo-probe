@@ -1,0 +1,126 @@
+@import 'tailwindcss/theme.css' layer(theme);
+@source './*.tsx';
+
+@theme inline {
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+}
+
+@font-face {
+  font-family: 'OPlusSans3';
+  src: url('/fonts/OPlusSans3-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
+/* 与内置探针共用字体和控件基线。异步加载后切换其他主题时不覆盖它们的样式。 */
+:root.theme-pixel-room {
+  font-family:
+    "Twemoji Country Flags", 'Inter', 'OPlusSans3', -apple-system,
+    BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  background: #0c111e;
+}
+
+/* space-y 和 divide-x 在 :where() 内生成，重置样式的优先级也要为零。 */
+:where(.theme-pixel-room *) {
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+}
+
+.theme-pixel-room {
+  :where(button, input, select, option, textarea) {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background: transparent;
+    border-radius: 0;
+  }
+
+  :where(button:not(:disabled), [role='button']:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  :where(img, svg, canvas) {
+    display: block;
+    vertical-align: middle;
+  }
+
+  :where(img) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  :where(h1, h2, h3, h4, h5, h6, small) {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  :where(a) {
+    color: inherit;
+    text-decoration: inherit;
+  }
+
+  :where(ul, ol) {
+    list-style: none;
+  }
+
+  @media (max-width: 767px) {
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  .probe-passkey-login {
+    position: relative;
+    display: flex;
+  }
+
+  .probe-passkey-login button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    position: relative;
+    border-width: 2px;
+    box-shadow: 3px 3px 0 rgb(0 0 0 / 18%);
+    transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease;
+    white-space: nowrap;
+    font-weight: 500;
+  }
+
+  .probe-passkey-login button:hover {
+    transform: translateY(-1px);
+    box-shadow: 4px 4px 0 rgb(0 0 0 / 22%);
+  }
+
+  .probe-passkey-login button:active {
+    transform: translateY(0);
+    box-shadow: 1px 1px 0 rgb(0 0 0 / 16%);
+  }
+
+  .probe-passkey-error {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: max-content;
+    max-width: min(280px, 80vw);
+    padding: 8px;
+    background: #350d1f;
+    color: #fecdd3;
+    font-size: 12px;
+    font-style: normal;
+    z-index: 50;
+  }
+
+  @tailwind utilities source(none);
+}

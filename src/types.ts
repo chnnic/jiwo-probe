@@ -1,4 +1,4 @@
-export type ThemeName = 'pixel' | 'flat' | 'anime' | 'glass' | 'sweet' | 'meow' | 'mono' | 'lumina' | 'premium' | 'ran' | 'glassmorphism' | 'emerald' | 'lite' | 'luminaplus' | 'nezha' | 'pane'
+export type ThemeName = 'pixel' | 'flat' | 'anime' | 'glass' | 'sweet' | 'meow' | 'mono' | 'lumina' | 'premium' | 'ran' | 'glassmorphism' | 'emerald' | 'lite' | 'luminaplus' | 'nezha' | 'pane' | 'pixel-room'
 
 export interface ProbeBackgroundAppearance {
   url: string
@@ -94,6 +94,8 @@ export interface ProbeServer {
   os?: string
   kernel?: string
   arch?: string
+  /** agent 跑在 Docker 容器里（喵星工坊的服务器明细显示「运行环境」） */
+  in_docker?: boolean
   /** 整机 TCP ESTABLISHED 连接数，不等于代理用户数。 */
   tcp_connections?: number
   /** 整机 UDP socket 数。 */
@@ -135,6 +137,8 @@ export interface ProbePayload {
   enabled: boolean
   block_login?: boolean
   show_name?: boolean
+  /** 主控关了价格展示时为 false；价格字段本身也会被省略（v0.6.5 起） */
+  show_price?: boolean
   show_globe?: boolean
   show_forward?: boolean
   show_daily_trend?: boolean

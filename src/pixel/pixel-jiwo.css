@@ -1,0 +1,179 @@
+/* 喵星工坊在本 fork 里多出来的部分：顶栏的主题按钮、回程的 IPv4 / IPv6 标记、解锁图标，
+   以及明细抽屉里两张小折线图的样式（上游放在全站的 styles.css 里，本 fork 没有那一段）。 */
+
+/* ---- 顶栏的主题按钮：与旁边的「节点」「登录」同高同色 ---- */
+:root.theme-pixel-room .probe-theme-picker > .pixel-theme-trigger {
+  width: 40px;
+  min-width: 40px;
+  height: 28px;
+  flex-basis: 40px;
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 5%);
+  color: #e2e8f0;
+  cursor: pointer;
+}
+:root.theme-pixel-room .probe-theme-picker > .pixel-theme-trigger:is(:hover, [aria-expanded='true']) {
+  background: rgb(255 255 255 / 15%);
+}
+:root.theme-pixel-room .pixel-theme-trigger > .probe-theme-palette {
+  left: 7px;
+  top: calc(50% - 7px);
+  width: 14px;
+  height: 14px;
+}
+:root.theme-pixel-room .pixel-theme-trigger > .probe-theme-chevron {
+  right: 5px;
+}
+/* 手机宽度：右上角放不下带文字的按钮（会盖住左边的「转发链」页签），主题和登录都只留图标 */
+@media (max-width: 639px) {
+  :root.theme-pixel-room .probe-theme-picker > .pixel-theme-trigger {
+    width: 28px;
+    min-width: 28px;
+    flex-basis: 28px;
+  }
+  :root.theme-pixel-room .pixel-theme-trigger > .probe-theme-palette {
+    left: calc(50% - 7px);
+  }
+  :root.theme-pixel-room .pixel-theme-trigger > .probe-theme-chevron,
+  :root.theme-pixel-room .probe-passkey-label {
+    display: none;
+  }
+  :root.theme-pixel-room .probe-passkey-login > button {
+    padding-inline: 6px;
+  }
+}
+/* 主题面板挂在 body 上，配色跟机房的深蓝走 */
+:root.theme-pixel-room .probe-theme-panel {
+  --picker-bg: #101b2e;
+  --picker-fg: #eef6ff;
+  --picker-muted: #9db1cb;
+  --picker-border: #2b3d57;
+  --picker-accent: #58e1ac;
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 rgb(0 0 0 / 30%);
+}
+:root.theme-pixel-room .probe-theme-panel .probe-theme-grid > button {
+  border-radius: 4px;
+}
+
+dialog.pixel-detail {
+  /* ---- 三网回程：同线只写一遍、接「4·6」；IPv6 走另一条线时另起一行、前面标「v6」 ---- */
+  .pd-route-both,
+  .pd-route-v6 {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 4px;
+    border: 1px solid var(--pd-edge);
+    border-radius: 3px;
+    color: var(--pd-muted);
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 600;
+    line-height: 15px;
+    vertical-align: 1px;
+  }
+  .pd-route-v6 {
+    margin: 0 6px 0 0;
+  }
+
+  /* ---- 解锁：本站自带的位图图标 ---- */
+  .pd-unlocks > div > span > img {
+    width: 15px;
+    height: 15px;
+    object-fit: contain;
+  }
+
+  /* ---- 小折线图（连接数 TCP / UDP，资源 CPU / 内存 / 硬盘） ---- */
+  .conn-sparkline {
+    position: relative;
+    display: block;
+    width: 100%;
+    overflow: visible;
+    color: var(--pd-muted);
+  }
+  .conn-sparkline svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .conn-sparkline-base {
+    stroke: currentColor;
+    stroke-opacity: 0.15;
+  }
+  .conn-sparkline-guide {
+    stroke: currentColor;
+    stroke-opacity: 0.4;
+  }
+  .conn-sparkline-tcp,
+  .conn-sparkline-udp,
+  .res-sparkline-line {
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .conn-sparkline-tcp {
+    stroke: var(--conn-tcp);
+  }
+  .conn-sparkline-udp {
+    stroke: var(--conn-udp);
+  }
+  .res-sparkline-line.cpu {
+    stroke: var(--res-cpu);
+  }
+  .res-sparkline-line.mem {
+    stroke: var(--res-mem);
+  }
+  .res-sparkline-line.disk {
+    stroke: var(--res-disk);
+  }
+  /* 悬停读数：竖线、各条线上的圆点、时间与数值 */
+  .conn-sparkline-dot {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border: 1.5px solid #101b2e;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .conn-sparkline-dot.tcp {
+    background: var(--conn-tcp);
+  }
+  .conn-sparkline-dot.udp {
+    background: var(--conn-udp);
+  }
+  .conn-sparkline-dot.cpu {
+    background: var(--res-cpu);
+  }
+  .conn-sparkline-dot.mem {
+    background: var(--res-mem);
+  }
+  .conn-sparkline-dot.disk {
+    background: var(--res-disk);
+  }
+  .conn-sparkline-tip {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    z-index: 5;
+    padding: 3px 8px;
+    transform: translateX(-50%);
+    border: 1px solid var(--pd-edge);
+    border-radius: 3px;
+    background: #101b2e;
+    box-shadow: 3px 3px 0 rgb(0 0 0 / 30%);
+    color: #eef6ff;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .conn-sparkline-tip small {
+    display: block;
+    color: var(--pd-muted);
+    font-size: 10px;
+  }
+}

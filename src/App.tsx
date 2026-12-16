@@ -39,6 +39,7 @@ const loadLite = () => import('./mini/MiniApp')
 const loadLuminaPlus = () => import('./luminaplus/LuminaPlusApp')
 const loadNezha = () => import('./nezha/NezhaApp')
 const loadPane = () => import('./pane/PaneApp')
+const loadPixelRoom = () => import('./pixel/pixel-probe-page')
 const PremiumProbePage = lazy(() => loadPremium().then((module) => ({ default: module.PremiumProbePage })))
 const GmApp = lazy(() => loadGlassmorphism().then((module) => ({ default: module.default })))
 const EmeraldApp = lazy(() => loadEmerald().then((module) => ({ default: module.default })))
@@ -47,6 +48,12 @@ const LuminaPlusApp = lazy(loadLuminaPlus)
 const NezhaApp = lazy(loadNezha)
 const PaneApp = lazy(loadPane)
 const PaneDetail = lazy(() => import('./pane/PaneDetail'))
+const PixelRoomPage = lazy(() => loadPixelRoom().then((module) => ({ default: module.PixelProbePage })))
+/** 喵星工坊自带中英文：浏览器语言是中文就用中文，其余用英文（与主控内置探针同一规则，外置探针读不到主控的语言 cookie） */
+let pixelRoomLanguage: boolean | undefined
+function pixelRoomZh(): boolean {
+  return pixelRoomLanguage ??= (navigator.language || 'zh').toLowerCase().startsWith('zh')
+}
 const THEME_CHUNKS: Record<string, () => Promise<unknown>> = {
   premium: loadPremium,
   glassmorphism: loadGlassmorphism,
@@ -59,7 +66,9 @@ const THEME_CHUNKS: Record<string, () => Promise<unknown>> = {
 
 /** 回访时主题已知，不必等首帧数据到了才开始下载主题包。 */
 export function preloadActiveThemeChunk(): void {
-  THEME_CHUNKS[getActiveTheme()]?.().catch(() => { /* 真正渲染时会再加载一次 */ })
+  // 喵星工坊的包比其他主题大得多，只在它生效时预载，不放进 THEME_CHUNKS（否则访客一开主题面板就全部预取）
+  const theme = getActiveTheme()
+  ;(theme === 'pixel-room' ? loadPixelRoom : THEME_CHUNKS[theme])?.().catch(() => { /* 真正渲染时会再加载一次 */ })
 }
 
 let themeChunksPrefetched = false
@@ -1353,6 +1362,14 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
       <Suspense fallback={<main className="center">正在加载 Pane 主题…</main>}>
         <PaneApp data={data} error={error} onThemeChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
         {detailIndex !== null && servers[detailIndex] && <Suspense fallback={null}><PaneDetail key={detailIndex} server={servers[detailIndex]} index={detailIndex} onClose={closeDetail} showHealthScore={data.show_health_score === true} /></Suspense>}
+      </Suspense>
+    )
+  }
+  // 喵星工坊（主控 v0.6.6 的 pixel-room）：整页像素机房，自带转发链视图和服务器明细
+  if (activeTheme === 'pixel-room') {
+    return (
+      <Suspense fallback={<main className="center">正在进入喵星工坊…</main>}>
+        <PixelRoomPage data={data} isLoading={false} isError={false} zh={pixelRoomZh()} onThemeChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
       </Suspense>
     )
   }

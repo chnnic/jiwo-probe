@@ -44,7 +44,8 @@ function applyCustomBackground(appearance: ProbeAppearance, theme: string): void
   const url = background?.url ? safeBackgroundUrl(background.url) : null
   const family = /^ran(-|$)/i.test(theme) ? 'ran' : theme.toLowerCase()
   const allowedThemes = background?.themes?.map((item) => canonicalThemeOverride(item.toLowerCase())) || []
-  const applies = !!url && (
+  // 喵星工坊整页是画布，不套自定义背景
+  const applies = !!url && theme !== 'pixel-room' && (
     !allowedThemes.length ||
     allowedThemes.includes('all') ||
     allowedThemes.includes(theme.toLowerCase()) ||
@@ -244,6 +245,9 @@ export function applyAppearance(input?: ProbeAppearance) {
     if (saved === 'light' || saved === 'dark') dark = saved === 'dark'
     else if (parsed.light !== undefined) dark = !parsed.light
     else dark = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches
+  } else if (theme === 'pixel-room') {
+    // 喵星工坊只有一套深色的像素机房，不看访客和主控的明暗设置；挂 dark 让公共弹层（主题面板等）也用深色
+    dark = true
   } else if (theme === 'pane') {
     // Pane 主题：访客手动选的明暗（jiwo-pane-mode）优先；主控写 pane-light / pane-dark 固定明暗；都没有时跟随系统
     const saved = (() => { try { return localStorage.getItem(PANE_MODE_KEY) } catch { return null } })()

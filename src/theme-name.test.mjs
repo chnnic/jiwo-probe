@@ -4,7 +4,7 @@ import { canonicalThemeOverride, isBuiltinTheme, parseThemeName } from './theme-
 
 const themeNames = [
   'pixel', 'flat', 'anime', 'glass', 'sweet', 'meow', 'mono', 'lumina', 'luminaplus', 'premium',
-  'ran', 'glassmorphism', 'emerald', 'lite', 'nezha', 'pane',
+  'ran', 'glassmorphism', 'emerald', 'lite', 'nezha', 'pane', 'pixel-room',
   'ran-night', 'ran-mist', 'ran-ember', 'ran-sakura', 'ran-lavender',
   'ran-tomcat', 'ran-teal', 'ran-midnight', 'ran-mint', 'ran-butter', 'ran-ji',
 ]
@@ -131,4 +131,14 @@ test('glass 及 -light / -dark：液态玻璃不带后缀按时间自动明暗�
   assert.deepEqual(parseThemeName('glass'), { theme: 'glass', gold: false, platinum: false })
   assert.deepEqual(parseThemeName('Glass-Light'), { theme: 'glass', gold: false, platinum: false, light: true })
   assert.deepEqual(parseThemeName('GLASS_DARK'), { theme: 'glass', gold: false, platinum: false, light: false })
+})
+
+test('pixel-room：喵星工坊只有一套深色配色，连字符、下划线、连写都认', () => {
+  for (const input of ['pixel-room', 'Pixel_Room', 'PIXELROOM', ' pixel room ']) {
+    assert.deepEqual(parseThemeName(input), { theme: 'pixel-room', gold: false, platinum: false }, input)
+    assert.equal(isBuiltinTheme(input), true, input)
+    assert.equal(canonicalThemeOverride(input), 'pixel-room', input)
+  }
+  // 旧的像素风主题不受影响
+  assert.equal(parseThemeName('pixel').theme, 'pixel')
 })

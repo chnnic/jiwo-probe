@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { startAuthentication } from '@simplewebauthn/browser'
-import { KeyRound } from 'lucide-react'
+import { KeyRound, LogIn } from 'lucide-react'
 import './PasskeyLogin.css'
 
 function isSecure(): boolean {
@@ -29,8 +29,11 @@ interface FinishPayload {
   master_origin?: string
 }
 
-/** 使用已在主控注册的 Passkey 登录，并把成功登录态安全地带回主控。 */
-export function PasskeyLogin({ buttonClassName, iconSize = 18 }: { buttonClassName?: string; iconSize?: number } = {}) {
+/**
+ * 使用已在主控注册的 Passkey 登录，并把成功登录态安全地带回主控。
+ * label 给了就显示成带文字的登录按钮（喵星工坊顶栏用），不给是只有钥匙图标的按钮。
+ */
+export function PasskeyLogin({ buttonClassName, iconSize = 18, label }: { buttonClassName?: string; iconSize?: number; label?: string } = {}) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -83,13 +86,13 @@ export function PasskeyLogin({ buttonClassName, iconSize = 18 }: { buttonClassNa
       <button
         type="button"
         className={buttonClassName}
-        aria-label="使用 Passkey 登录"
+        aria-label={label ?? '使用 Passkey 登录'}
         aria-busy={busy}
-        title="使用 Passkey 登录"
+        title={label ?? '使用 Passkey 登录'}
         onClick={login}
         disabled={busy}
       >
-        <KeyRound size={iconSize} />
+        {label ? <><LogIn size={16} /><span className="probe-passkey-label">{label}</span></> : <KeyRound size={iconSize} />}
       </button>
       {error && <em className="probe-passkey-error" role="status">{error}</em>}
     </span>
