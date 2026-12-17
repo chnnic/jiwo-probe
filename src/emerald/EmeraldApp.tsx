@@ -50,7 +50,7 @@ import { LazyCard } from '../LazyCard'
 import { primaryPing } from '../ping-groups'
 import { ConnectionHistory } from '../ConnectionHistory'
 import { RouteV6Mark } from '../components/ServerVisuals'
-import { returnRouteLines } from '../return-routes'
+import { returnRouteLines, returnRoutesHidden } from '../return-routes'
 import { ForwardOverview, ServerDetail, TrafficDialog } from '../deferred'
 import { Twemoji } from '../Twemoji'
 import { PasskeyLogin } from '../PasskeyLogin'
@@ -482,7 +482,8 @@ function NodeCard({ server, index, open }: { server: EnrichedServer; index: numb
       </div>
       <ConnectionHistory server={server} serverIndex={index} />
       <CardPingGroups variant="emerald" ping={server.ping} serverIndex={index} serverName={server.name} />
-      <div className="emerald-route-badges" aria-label={`${name} 三网回程`}>
+      {/* 主控设了这台不显示回程：整行不画，不留三格「未知」 */}
+      {!returnRoutesHidden(server) && <div className="emerald-route-badges" aria-label={`${name} 三网回程`}>
         {routeCarriers.map(({ key, label }) => {
           const route = routes.get(key)
           let routeType = displayRoute(route?.route_type)
@@ -498,7 +499,7 @@ function NodeCard({ server, index, open }: { server: EnrichedServer; index: numb
             </span>
           )
         })}
-      </div>
+      </div>}
     </GlowCard>
     {trafficOpen && <TrafficDialog server={server} close={() => setTrafficOpen(false)} />}
     </>

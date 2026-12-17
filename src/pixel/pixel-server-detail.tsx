@@ -17,6 +17,7 @@ import {
 import { createPortal } from 'react-dom'
 import { serverHealth } from './pixel-overview'
 import { displayServerName } from '../server-name'
+import { returnRoutesHidden } from '../return-routes'
 import type { ProbeServer } from '../types'
 import {
   groupUnlocks,
@@ -319,58 +320,61 @@ function NetworkPanel({ server, zh }: ServerProps) {
           </table>
         )}
       </section>
-      <section>
-        <h3>
-          <Network />
-          {zh ? '三网回程' : 'Return routes'}
-        </h3>
-        {routes.length === 0 ? (
-          <p>{zh ? '暂无回程数据' : 'No return route data'}</p>
-        ) : (
-          <table className='pd-routes'>
-            <thead>
-              <tr>
-                <th>{zh ? '运营商' : 'Carrier'}</th>
-                <th>{zh ? '线路' : 'Route'}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {routes.map((line) => {
-                // 同线只写一遍、标「4·6」；IPv6 走另一条线时另写一行「v6 线路」（与其他主题同一写法）
-                const meta = (region?: string, testedAt?: string) =>
-                  [region, checkedTime(testedAt)].filter(Boolean).join(' · ')
-                return (
-                  <tr key={line.carrier}>
-                    <td>{carriers[line.carrier]}</td>
-                    <td title={line.title}>
-                      {!line.v6Only && (
-                        <div>
-                          <b data-tone={line.gold ? 'gold' : undefined}>
-                            {line.routeType}
-                          </b>
-                          {line.same && <i className='pd-route-both'>4·6</i>}
-                          <small>
-                            {meta(line.route?.region, line.route?.tested_at)}
-                          </small>
-                        </div>
-                      )}
-                      {line.v6 && !line.same && (
-                        <div>
-                          <i className='pd-route-v6'>v6</i>
-                          <b data-tone={line.v6.premium ? 'gold' : undefined}>
-                            {line.v6.routeType}
-                          </b>
-                          <small>{meta(line.v6.region, line.v6.tested_at)}</small>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        )}
-      </section>
+      {/* 主控设了这台不在探针上显示回程：整节不画，而不是「暂无回程数据」 */}
+      {!returnRoutesHidden(server) && (
+        <section>
+          <h3>
+            <Network />
+            {zh ? '三网回程' : 'Return routes'}
+          </h3>
+          {routes.length === 0 ? (
+            <p>{zh ? '暂无回程数据' : 'No return route data'}</p>
+          ) : (
+            <table className='pd-routes'>
+              <thead>
+                <tr>
+                  <th>{zh ? '运营商' : 'Carrier'}</th>
+                  <th>{zh ? '线路' : 'Route'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {routes.map((line) => {
+                  // 同线只写一遍、标「4·6」；IPv6 走另一条线时另写一行「v6 线路」（与其他主题同一写法）
+                  const meta = (region?: string, testedAt?: string) =>
+                    [region, checkedTime(testedAt)].filter(Boolean).join(' · ')
+                  return (
+                    <tr key={line.carrier}>
+                      <td>{carriers[line.carrier]}</td>
+                      <td title={line.title}>
+                        {!line.v6Only && (
+                          <div>
+                            <b data-tone={line.gold ? 'gold' : undefined}>
+                              {line.routeType}
+                            </b>
+                            {line.same && <i className='pd-route-both'>4·6</i>}
+                            <small>
+                              {meta(line.route?.region, line.route?.tested_at)}
+                            </small>
+                          </div>
+                        )}
+                        {line.v6 && !line.same && (
+                          <div>
+                            <i className='pd-route-v6'>v6</i>
+                            <b data-tone={line.v6.premium ? 'gold' : undefined}>
+                              {line.v6.routeType}
+                            </b>
+                            <small>{meta(line.v6.region, line.v6.tested_at)}</small>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
       <section>
         <h3>
           <ListChecks />

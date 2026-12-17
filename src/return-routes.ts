@@ -61,6 +61,12 @@ export interface ReturnRouteSource {
   telecom_paid_peer?: boolean
 }
 
+/**
+ * 主控（v0.6.6-beta.14 起）设了这台不在探针上显示回程：回程数据不下发，另带 return_route_hidden。
+ * 各主题对这种服务器连「未知」「暂无回程数据」之类的占位也不画；没测过回程的服务器不带这个标记，照旧。
+ */
+export const returnRoutesHidden = (server: { return_route_hidden?: boolean } | null | undefined): boolean => server?.return_route_hidden === true
+
 export function returnRouteTitle(region: string | undefined, routeType: string, routeTypeV6?: string): string {
   const body = routeTypeV6 ? `IPv4 ${routeType} · IPv6 ${routeTypeV6}` : routeType
   return region ? `${region} · ${body}` : body

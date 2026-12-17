@@ -21,7 +21,7 @@ import { BlackGoldGlobe, type PremiumProbeRegion } from './BlackGoldGlobe'
 import { useProbeRange } from './use-probe-range'
 import { probeBucketLabel } from './probe-ranges'
 import { CYCLE_LABELS, CYCLE_MONTHS, expiryTimestamp, isPermanent } from './renewal'
-import { returnRouteLines } from './return-routes'
+import { returnRouteLines, returnRoutesHidden } from './return-routes'
 import { RouteV6Mark } from './components/ServerVisuals'
 import './return-routes.css'
 import './premium-probe.css'
@@ -2876,10 +2876,13 @@ function ServerDetailDrawer({
             )}
           </div>
         </section>
-        <section className='premium-probe-drawer-section'>
-          <h3>三网回程</h3>
-          <PremiumDrawerRoutes server={server} />
-        </section>
+        {/* 主控设了这台不在探针上显示回程：整节不画，而不是「暂无回程数据」 */}
+        {!returnRoutesHidden(server) && (
+          <section className='premium-probe-drawer-section'>
+            <h3>三网回程</h3>
+            <PremiumDrawerRoutes server={server} />
+          </section>
+        )}
         <section className='premium-probe-drawer-section'>
           <UnlockDetails key={index} unlocks={server.unlocks} />
         </section>

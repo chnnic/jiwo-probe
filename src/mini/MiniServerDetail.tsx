@@ -1,5 +1,5 @@
 import { ProviderLogo } from '../ProviderLogo'
-import { returnRouteLines } from '../return-routes'
+import { returnRouteLines, returnRoutesHidden } from '../return-routes'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
@@ -36,7 +36,10 @@ function InfoRows({ rows }: { rows: [string, ReactNode][] }) {
 }
 
 export default function MiniServerDetail({ server, index, onClose, showHealthScore = false }: { server: ProbeServer; index: number; onClose: () => void; showHealthScore?: boolean }) {
-  const [tab, setTab] = useState<DetailTab>('overview')
+  const [chosenTab, setTab] = useState<DetailTab>('overview')
+  // 主控设了这台不显示回程：不出「回程」这一页；正开着这一页时数据变了就回到概览
+  const shownTabs = returnRoutesHidden(server) ? tabs.filter((item) => item.key !== 'routes') : tabs
+  const tab: DetailTab = shownTabs.some((item) => item.key === chosenTab) ? chosenTab : 'overview'
   const dialog = useRef<HTMLElement>(null)
   const id = useId()
   const formatSpeed = useNetworkSpeed()
@@ -91,16 +94,16 @@ export default function MiniServerDetail({ server, index, onClose, showHealthSco
         <div className="mini-detail-subtitle"><span><ProviderLogo path={server.provider_logo} size={14} style={{ marginRight: 5, verticalAlign: '-2px' }} />{server.provider_name || '未标注服务商'}</span>{regionLabel(server) && <span>{regionLabel(server)}</span>}<span>{server.online ? '在线' : '离线'} · {duration(server.uptime)}</span></div>
       </header>
       <div className="mini-detail-tablist" role="tablist" aria-label="服务器详情项目">
-        {tabs.map((item, slot) => <button type="button" key={item.key} role="tab" id={`${id}-tab-${item.key}`} aria-controls={`${id}-panel-${item.key}`} aria-selected={tab === item.key} tabIndex={tab === item.key ? 0 : -1} onClick={() => setTab(item.key)} onKeyDown={event => {
-          const next = event.key === 'ArrowRight' ? (slot + 1) % tabs.length : event.key === 'ArrowLeft' ? (slot + tabs.length - 1) % tabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : null
+        {shownTabs.map((item, slot) => <button type="button" key={item.key} role="tab" id={`${id}-tab-${item.key}`} aria-controls={`${id}-panel-${item.key}`} aria-selected={tab === item.key} tabIndex={tab === item.key ? 0 : -1} onClick={() => setTab(item.key)} onKeyDown={event => {
+          const next = event.key === 'ArrowRight' ? (slot + 1) % shownTabs.length : event.key === 'ArrowLeft' ? (slot + shownTabs.length - 1) % shownTabs.length : event.key === 'Home' ? 0 : event.key === 'End' ? shownTabs.length - 1 : null
           if (next === null) return
-          event.preventDefault(); setTab(tabs[next].key)
+          event.preventDefault(); setTab(shownTabs[next].key)
           event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()
         }}>{item.label}</button>)}
       </div>
       <div className="mini-detail-content">
-        {/* 同一网格叠放六页，保留自然高度，由内容最多的页决定公共高度。 */}
-        {tabs.map(item => <div key={item.key} className="mini-detail-panel" role="tabpanel" id={`${id}-panel-${item.key}`} aria-labelledby={`${id}-tab-${item.key}`} aria-hidden={tab !== item.key} inert={tab !== item.key} tabIndex={tab === item.key ? 0 : -1}>
+        {/* 同一网格叠放各页，保留自然高度，由内容最多的页决定公共高度。 */}
+        {shownTabs.map(item => <div key={item.key} className="mini-detail-panel" role="tabpanel" id={`${id}-panel-${item.key}`} aria-labelledby={`${id}-tab-${item.key}`} aria-hidden={tab !== item.key} inert={tab !== item.key} tabIndex={tab === item.key ? 0 : -1}>
         {item.key === 'overview' && <>
           <div className="mini-detail-stats">{[
             ['CPU', percent(validNumber(server.cpu_pct))], ['内存', percent(ratio(server.mem_used, server.mem_total))],

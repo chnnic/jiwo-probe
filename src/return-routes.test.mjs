@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { isGoldRoute, returnRouteLines, returnRouteTitle, routeTypeLabel } from './return-routes.ts'
+import { isGoldRoute, returnRouteLines, returnRoutesHidden, returnRouteTitle, routeTypeLabel } from './return-routes.ts'
 
 const route = (carrier, route_type, region = '浙江') => ({ carrier, route_type, region, tested_at: '2026-12-13T20:20:32Z' })
 
@@ -53,4 +53,14 @@ test('IPv4、IPv6 同一条线路时标 same（写法不同也算），不同或
   assert.deepEqual(partial.map(line => line.same), [false, false, false])
   // CMIN 与 CMI 是同一个显示名，算同线
   assert.equal(returnRouteLines({ return_routes: [route('mobile', 'CMI')], return_routes_v6: [route('mobile', 'CMIN')] }).lines[2].same, true)
+})
+
+test('主控设了不显示回程的服务器才算隐藏：没测过回程、没带标记的不算', () => {
+  assert.equal(returnRoutesHidden({ return_route_hidden: true }), true)
+  assert.equal(returnRoutesHidden({ return_route_hidden: false }), false)
+  assert.equal(returnRoutesHidden({}), false)
+  assert.equal(returnRoutesHidden({ return_routes: [] }), false)
+  assert.equal(returnRoutesHidden(undefined), false)
+  // 只认布尔 true：别的写法不当成隐藏，免得误把回程藏掉
+  assert.equal(returnRoutesHidden({ return_route_hidden: 'true' }), false)
 })

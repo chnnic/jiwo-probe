@@ -9,6 +9,7 @@ import { ConnectionHistory } from '../ConnectionHistory'
 import { UnlockButton } from '../ServerCapabilities'
 import { ConnectionLabel } from '../ConnectionLabel'
 import { connectionCount } from '../unlocks'
+import { returnRoutesHidden } from '../return-routes'
 import { Twemoji } from '../Twemoji'
 import { useNetworkSpeed } from '../use-network-speed'
 import { averageLatency, expiryTime, ratio, validNumber } from '../mini/mini-model'
@@ -149,7 +150,8 @@ function LuminaPlusCardBody({ server, index, view, trail }: LuminaPlusCardProps)
     </div>}
     <ConnectionHistory server={server} serverIndex={index} />
     <CardPingGroups ping={server.ping} serverIndex={index} serverName={server.name} variant="classic" averageOnly={view === 'mini'} />
-    <div className="lp-routes" role="group" aria-label="电信、联通、移动回程"><ReturnRouteBadges routes={server.return_routes || []} routesV6={server.return_routes_v6} telecomPaidPeer={server.telecom_paid_peer} variant="lumina" /></div>
+    {/* 主控设了这台不显示回程：整行不画，不留三格「未知」 */}
+    {!returnRoutesHidden(server) && <div className="lp-routes" role="group" aria-label="电信、联通、移动回程"><ReturnRouteBadges routes={server.return_routes || []} routesV6={server.return_routes_v6} telecomPaidPeer={server.telecom_paid_peer} variant="lumina" /></div>}
     {view === 'mini' ? <footer className="lp-mini-footer"><span title="到期日期"><CalendarDays size={12} /><time dateTime={expiryDate}>{permanent ? '永久' : expiryDate || '未设置到期'}</time></span><strong title={`剩余天数 · 已运行 ${age}`} className={days !== undefined && days <= 30 ? 'is-warm' : ''}>{remainingDays}</strong></footer> : view === 'large' && <div className="lp-lifetime" role="group" aria-label="运行时间与到期信息">
       <div><span><RefreshCw size={15} />运行时间</span><strong className="lp-age">{age}</strong></div>
       <div><span><CalendarDays size={15} />到期日期</span><time dateTime={expiryDate}>{permanent ? '永久' : expiryDate || '未设置'}</time></div>
