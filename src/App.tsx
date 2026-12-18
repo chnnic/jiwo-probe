@@ -40,6 +40,7 @@ const loadLuminaPlus = () => import('./luminaplus/LuminaPlusApp')
 const loadNezha = () => import('./nezha/NezhaApp')
 const loadPane = () => import('./pane/PaneApp')
 const loadPixelRoom = () => import('./pixel/pixel-probe-page')
+const loadCosmos = () => import('./cosmos/CosmosApp')
 const PremiumProbePage = lazy(() => loadPremium().then((module) => ({ default: module.PremiumProbePage })))
 const GmApp = lazy(() => loadGlassmorphism().then((module) => ({ default: module.default })))
 const EmeraldApp = lazy(() => loadEmerald().then((module) => ({ default: module.default })))
@@ -48,6 +49,7 @@ const LuminaPlusApp = lazy(loadLuminaPlus)
 const NezhaApp = lazy(loadNezha)
 const PaneApp = lazy(loadPane)
 const PaneDetail = lazy(() => import('./pane/PaneDetail'))
+const CosmosApp = lazy(loadCosmos)
 const PixelRoomPage = lazy(() => loadPixelRoom().then((module) => ({ default: module.PixelProbePage })))
 /** 喵星工坊自带中英文：浏览器语言是中文就用中文，其余用英文（与主控内置探针同一规则，外置探针读不到主控的语言 cookie） */
 let pixelRoomLanguage: boolean | undefined
@@ -62,6 +64,7 @@ const THEME_CHUNKS: Record<string, () => Promise<unknown>> = {
   luminaplus: loadLuminaPlus,
   nezha: loadNezha,
   pane: loadPane,
+  cosmos: loadCosmos,
 }
 
 /** 回访时主题已知，不必等首帧数据到了才开始下载主题包。 */
@@ -1362,6 +1365,14 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
       <Suspense fallback={<main className="center">正在加载 Pane 主题…</main>}>
         <PaneApp data={data} error={error} onThemeChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
         {detailIndex !== null && servers[detailIndex] && <Suspense fallback={null}><PaneDetail key={detailIndex} server={servers[detailIndex]} index={detailIndex} onClose={closeDetail} showHealthScore={data.show_health_score === true} /></Suspense>}
+      </Suspense>
+    )
+  }
+  // 深空星海：首页、节点详情、转发链都在主题自己的外壳里按地址切换，这里不另挂详情层
+  if (activeTheme === 'cosmos') {
+    return (
+      <Suspense fallback={<main className="center">正在加载深空星海主题…</main>}>
+        <CosmosApp data={data} error={error} onThemeChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
       </Suspense>
     )
   }

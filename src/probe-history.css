@@ -13,6 +13,7 @@
 body.gm-body .probe-forward { --ph-accent: #2fd4a1; }
 body.gm-light-body .probe-forward { --ph-accent: #0d946e; }
 :root.theme-premium .probe-forward { --ph-accent: #d8b46a; }
+:root.theme-cosmos :is(.probe-conn-history, .probe-history-dialog, .probe-forward) { --ph-bg: rgb(var(--panel-rgb)); --ph-text: var(--text); --ph-muted: var(--text-secondary); --ph-line: var(--hair); --ph-accent: var(--gold); --ph-tcp: var(--good); --ph-udp: var(--ice); }
 :root.theme-premium.platinum .probe-forward { --ph-accent: #a87c22; }
 :root:is(.dark, .gold) :is(.probe-conn-history, .probe-history-dialog, .probe-forward) { --ph-tcp: #63cdb1; --ph-udp: #82b3f1; }
 :root.theme-luminaplus :is(.probe-conn-history, .probe-history-dialog, .probe-forward) { --ph-bg: var(--lp-surface); --ph-text: var(--lp-text); --ph-muted: var(--lp-muted); --ph-line: var(--lp-border); --ph-tcp: var(--lp-green); --ph-udp: var(--lp-blue); }
@@ -71,6 +72,8 @@ dialog.probe-history-dialog { width: min(860px, calc(100vw - 24px)); max-height:
 :root.theme-luminaplus .probe-forward { --fw-ok: var(--lp-green); --fw-warn: var(--lp-warn); --fw-down: var(--lp-red); }
 :root.theme-lite .probe-forward { --fw-ok: var(--mini-meter-good); --fw-warn: var(--mini-meter-warm); --fw-down: var(--mini-meter-high); }
 :root.theme-emerald .probe-forward { --fw-ok: var(--em-accent); }
+/* 深空星海：正常用主题的青绿，偏慢橙、异常红（主色星金留给强调，不当状态色） */
+:root.theme-cosmos .probe-forward { --fw-ok: var(--good); --fw-warn: var(--ember); --fw-down: var(--signal); }
 body.gm-body .probe-forward { --fw-ok: #2fd4a1; }
 body.gm-light-body .probe-forward { --fw-ok: #0d946e; }
 :root.theme-lumina.gold .probe-forward { --fw-ok: #dfb65a; --fw-warn: #e0883a; --fw-down: #e5645a; }

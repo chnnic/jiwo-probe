@@ -1,0 +1,370 @@
+/* ==========================================================================
+   Obsidian Cosmos Card Network Footer (Scheme C: Optical Waveform + ISP Ribbon)
+   - Unified JetBrains Mono & Obsidian Cosmos semantic palette
+   - Locked 40px footer height across Aggregate & 3-ISP modes (zero row/toggle jump)
+   ========================================================================== */
+
+.aura-grid[data-network="true"] {
+  align-items: stretch;
+}
+
+.aura-grid[data-network="true"] > .aura-card {
+  padding-bottom: 12px;
+}
+
+.cw-card-network {
+  min-height: 40px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  contain: layout style;
+}
+
+/* Shared Typography & Semantic Tones */
+
+.cw-cn-label {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  line-height: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.cw-cn-loss {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.cw-cn-loss[data-tone="mild"] {
+  color: rgba(255, 165, 92, 0.88);
+}
+
+.cw-cn-loss[data-tone="warn"] {
+  color: var(--gold);
+}
+
+.cw-cn-loss[data-tone="bad"] {
+  color: var(--signal);
+  font-weight: 600;
+}
+
+.cw-cn-val {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2.5px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.cw-cn-num {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.cw-cn-unit {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.cw-cn-val[data-tone="warn"] .cw-cn-num {
+  color: var(--gold);
+}
+
+.cw-cn-val[data-tone="mild"] .cw-cn-num {
+  color: var(--ember);
+}
+
+.cw-cn-val[data-tone="bad"] .cw-cn-num {
+  color: var(--signal);
+}
+
+.cw-cn-val[data-tone="zero"] .cw-cn-num {
+  color: rgba(var(--ink-rgb), 0.56);
+  font-weight: 500;
+}
+
+.cw-cn-val[data-tone="muted"] .cw-cn-num {
+  color: var(--text-muted);
+}
+
+.cw-cn-unset {
+  font-size: 12.5px;
+  line-height: 16px;
+  color: var(--text-muted);
+}
+
+/* Aggregate Layout: 3-column top-aligned rhythm (Latency | Loss | 24h Trend, exact 40px) */
+
+.cw-card-network-aggregate {
+  display: grid;
+  grid-template-columns: minmax(64px, auto) minmax(112px, 1fr);
+  column-gap: 14px;
+  align-items: stretch;
+  height: 40px;
+}
+
+.cw-card-network-aggregate[data-dual="true"] {
+  grid-template-columns: minmax(60px, auto) minmax(42px, auto) minmax(104px, 1fr);
+}
+
+.cw-cn-agg-col {
+  display: grid;
+  grid-template-rows: 13px 1fr;
+  row-gap: 4px;
+  min-width: 0;
+  align-items: end;
+}
+
+.cw-cn-agg-col .cw-cn-num {
+  font-size: 14px;
+}
+
+.cw-cn-agg-wave {
+  display: grid;
+  grid-template-rows: 13px 1fr;
+  row-gap: 4px;
+  min-width: 0;
+  align-items: end;
+}
+
+.cw-cn-wave-lbl {
+  justify-self: end;
+  color: rgba(115, 110, 101, 0.88);
+  letter-spacing: 0.02em;
+}
+
+.cw-cn-wave-slot {
+  width: 100%;
+  padding-right: 2px;
+  min-width: 0;
+}
+
+.cw-cn-wave {
+  width: 100%;
+  height: 22px;
+  display: block;
+  overflow: visible;
+  color: rgba(126, 201, 169, 0.78);
+  transition: color 0.24s ease;
+}
+
+.cw-cn-wave[data-tone="warn"] {
+  color: rgba(var(--accent-rgb), 0.9);
+}
+
+.cw-cn-wave[data-tone="bad"] {
+  color: rgba(255, 77, 18, 0.92);
+}
+
+.cw-cn-wave[data-tone="muted"] {
+  color: rgba(var(--ink-rgb), 0.36);
+}
+
+.aura-card:hover .cw-cn-wave[data-tone="good"] {
+  color: rgba(126, 201, 169, 0.96);
+}
+
+.cw-cn-loss-dot.is-mild {
+  fill: var(--ember);
+  opacity: 0.85;
+}
+
+.cw-cn-loss-dot.is-warn {
+  fill: var(--gold);
+  filter: drop-shadow(0 0 3px rgba(var(--accent-rgb), 0.7));
+}
+
+.cw-cn-loss-dot.is-bad {
+  fill: var(--signal);
+  filter: drop-shadow(0 0 4px rgba(255, 77, 18, 0.85));
+}
+
+/* 3-ISP Layout: 3 balanced channels with top loss, dedicated latency line, 3px optical ribbon (exact 40px) */
+
+.cw-card-network-isps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 14px;
+  height: 40px;
+}
+
+.cw-cn-isp {
+  position: relative;
+  display: grid;
+  grid-template-rows: 13px 16px 3px;
+  row-gap: 4px;
+  min-width: 0;
+  align-items: center;
+}
+
+.cw-cn-isp + .cw-cn-isp::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 2px;
+  bottom: 2px;
+  width: 1px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(var(--ink-rgb), 0.1) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.cw-cn-isp[data-configured="true"] .cw-cn-label {
+  color: var(--text-secondary);
+}
+
+.cw-cn-isp-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cw-cn-isp-mid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cw-cn-route {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 2px 4px;
+  border-radius: 3px;
+  border: 1px solid var(--hair);
+  color: var(--text-secondary);
+  background: rgba(var(--ink-rgb), 0.04);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 58%;
+  flex-shrink: 1;
+}
+
+.cw-cn-route[data-tier="premium"] {
+  color: var(--gold);
+  border-color: rgba(var(--accent-rgb), 0.36);
+  background: rgba(var(--accent-rgb), 0.09);
+}
+
+.cw-cn-route[data-tier="optimized"] {
+  color: var(--ice);
+  border-color: rgba(125, 174, 242, 0.32);
+  background: rgba(125, 174, 242, 0.08);
+}
+
+.cw-cn-route[data-tier="weak"] {
+  color: rgba(255, 138, 61, 0.85);
+  border-color: rgba(255, 138, 61, 0.25);
+  background: rgba(255, 138, 61, 0.06);
+}
+
+/* 3px 24-Segment Optical Status Ribbon */
+
+.cw-cn-ribbon {
+  display: grid;
+  grid-template-columns: repeat(var(--cn-hours, 24), minmax(0, 1fr));
+  column-gap: 1px;
+  width: 100%;
+  height: 3px;
+  align-items: stretch;
+}
+
+.cw-cn-seg {
+  border-radius: 1px;
+  background: rgba(var(--ink-rgb), 0.08);
+}
+
+.cw-cn-seg[data-grade="good"] {
+  background: rgba(126, 201, 169, 0.56);
+}
+
+.cw-cn-seg[data-grade="mild"] {
+  background: rgba(255, 138, 61, 0.72);
+}
+
+.cw-cn-seg[data-grade="warn"] {
+  background: rgba(var(--accent-rgb), 0.9);
+  box-shadow: 0 0 4px rgba(var(--accent-rgb), 0.32);
+}
+
+.cw-cn-seg[data-grade="bad"] {
+  background: rgba(255, 77, 18, 0.94);
+  box-shadow: 0 0 5px rgba(255, 77, 18, 0.45);
+}
+
+.aura-card:hover .cw-cn-seg[data-grade="good"] {
+  background: rgba(126, 201, 169, 0.76);
+}
+
+/* Narrow mobile tuning (keep route badges legible down to 320px without ellipsis) */
+
+@media (max-width: 420px) {
+  .cw-card-network-aggregate {
+    column-gap: 12px;
+  }
+
+  .cw-card-network-aggregate[data-dual="true"] {
+    grid-template-columns: minmax(56px, auto) minmax(38px, auto) minmax(84px, 1fr);
+  }
+
+  .cw-card-network-isps {
+    column-gap: 10px;
+    height: auto;
+    min-height: 40px;
+  }
+
+  .cw-cn-isp {
+    grid-template-rows: 13px auto 3px;
+  }
+
+  .cw-cn-isp-mid {
+    flex-wrap: wrap;
+    row-gap: 3px;
+  }
+
+  .cw-cn-isp + .cw-cn-isp::before {
+    left: -5px;
+  }
+
+  .cw-cn-num {
+    font-size: 12.5px;
+  }
+
+  .cw-cn-unit {
+    font-size: 9.5px;
+  }
+
+  .cw-cn-loss {
+    font-size: 9.5px;
+  }
+
+  .cw-cn-route {
+    font-size: 8.5px;
+    padding: 1.5px 4px;
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cw-card-network {
+    animation: none;
+  }
+}

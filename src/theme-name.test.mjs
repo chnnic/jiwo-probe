@@ -4,7 +4,7 @@ import { canonicalThemeOverride, isBuiltinTheme, parseThemeName } from './theme-
 
 const themeNames = [
   'pixel', 'flat', 'anime', 'glass', 'sweet', 'meow', 'mono', 'lumina', 'luminaplus', 'premium',
-  'ran', 'glassmorphism', 'emerald', 'lite', 'nezha', 'pane', 'pixel-room',
+  'ran', 'glassmorphism', 'emerald', 'lite', 'nezha', 'pane', 'pixel-room', 'cosmos',
   'ran-night', 'ran-mist', 'ran-ember', 'ran-sakura', 'ran-lavender',
   'ran-tomcat', 'ran-teal', 'ran-midnight', 'ran-mint', 'ran-butter', 'ran-ji',
 ]
@@ -141,4 +141,12 @@ test('pixel-room：喵星工坊只有一套深色配色，连字符、下划线�
   }
   // 旧的像素风主题不受影响
   assert.equal(parseThemeName('pixel').theme, 'pixel')
+})
+
+test('cosmos：深空星海只有一套深色配色，原主题全名 obsidian-cosmos 也认', () => {
+  for (const input of ['cosmos', 'Cosmos', 'obsidian-cosmos', 'Obsidian_Cosmos', 'OBSIDIANCOSMOS']) {
+    assert.deepEqual(parseThemeName(input), { theme: 'cosmos', gold: false, platinum: false }, input)
+    assert.equal(isBuiltinTheme(input), true, input)
+    assert.equal(canonicalThemeOverride(input), 'cosmos', input)
+  }
 })

@@ -61,8 +61,8 @@
 | [<img src="docs/screenshots/mono-light.png" alt="素墨浅色" width="100%">](docs/screenshots/mono-light.png) | [<img src="docs/screenshots/mono-dark.png" alt="素墨深色" width="100%">](docs/screenshots/mono-dark.png) |
 | **喵星工坊** | **经典 · 扁平（浅色）** |
 | [<img src="docs/screenshots/pixel-room.png" alt="喵星工坊" width="100%">](docs/screenshots/pixel-room.png) | [<img src="docs/screenshots/flat.png" alt="经典扁平主题" width="100%">](docs/screenshots/flat.png) |
-| **手机端 · LuminaPlus Paper** | |
-| <p align="center"><a href="docs/screenshots/mobile-luminaplus.png"><img src="docs/screenshots/mobile-luminaplus.png" alt="手机端 LuminaPlus Paper" width="220"></a></p> | |
+| **深空星海** | **手机端 · LuminaPlus Paper** |
+| [<img src="docs/screenshots/cosmos.png" alt="深空星海" width="100%">](docs/screenshots/cosmos.png) | <p align="center"><a href="docs/screenshots/mobile-luminaplus.png"><img src="docs/screenshots/mobile-luminaplus.png" alt="手机端 LuminaPlus Paper" width="220"></a></p> |
 
 与原版的差异（定制增强）：
 
@@ -218,6 +218,21 @@ Lumina 的普通浅色／暗色使用 Claude Paper 纸面布局与莫兰迪配�
 - 首版没有做的：逐对延迟矩阵和按天的流量明细（其他主题的转发链视图里有）、卡片上改选延迟目标的下拉框（在其他主题里选过的目标在这里同样生效）、自定义背景图、多语言、手机底部导航栏。
 - 图表读数：点阵图和转发链状态条，鼠标悬停显示所在那一列的时间和数值；触屏上点一下或按住横向滑动同样显示（竖向滑动照常滚动页面），触屏上读数气泡抬到手指上方约 44px、用一条细线连回所在的那一格，不会被手指挡住；手指离开后读数留 3 秒，状态条的可触摸范围上下各扩 12px。手机上概览是横向翻页，那里的图表点一下看数值，横滑仍是翻页。
 
+### 深空星海（独立主题）
+
+黑曜石底色、WebGL 星空和星图地球的整页主题（2026-12-18），移植自 DStatus 的主题 [Obsidian Cosmos](https://github.com/CarterLeo652/dstatus-theme-obsidian-cosmos)（MIT，Copyright (c) 2026 Colex，移植版本 `724f4eb`）。星空、地球、图表、下拉框等组件和样式表取自原主题；原主题建在 DStatus 的主题 SDK 上，页面部分照 Jiwo 的数据重新写。来源说明和许可证全文见 [`src/cosmos/NOTICE.md`](src/cosmos/NOTICE.md)。首页、服务器详情、转发链三页和所有弹层（遥测、外观、主题菜单、下拉框、登录提示）都是这套主题自己的样子，不套用其他主题的页面。
+
+- 从右上角主题菜单选择 **深空星海**；主控主题名填 `cosmos`（原主题全名 `obsidian-cosmos` 也认）。只有一套深色配色，没有明暗后缀，不使用自定义背景图。
+- 顶栏：站点名、首页 / 转发链导航（主控公开了转发链才有）、集群遥测（在线台数，点开看 CPU / 内存 / 延迟均值、离线和需关注的节点；剩余价值与近期到期，金额可隐藏）、外观、主题菜单、Passkey 登录。
+- 外观（访客自己的选择，记在本浏览器）：主色 星金 / 冰蓝 / 星紫；动效 完整 / 精简（背景和地球不再自己动）/ 静止（再关掉切页和过渡）。系统开了「减少动态效果」时按静止处理。原主题这些由站长在 DStatus 后台设置，本站没有主题后台。
+- 首页：在线台数大字、需关注的节点（离线、资源 80% 起、周期流量将用尽、丢包与延迟偏高、3 天内到期）、地区标签和星图地球（点地区筛选；主控关了地区分布 `show_globe` 时不显示），CPU / 内存均值、今日流量、全站实时吞吐；工具栏有大洲分组、搜索（按 `/` 聚焦）、状态筛选、十种排序、延迟「分线 / 综合」、v4 / v6、卡片 / 列表切换。
+- 服务器卡片：CPU / 内存 / 硬盘三条占用条、上下行网速、在线时长与到期、周期流量、三网回程勋章（走 `returnRouteLines`，同线合并标「4·6」）、延迟组（目标与其他主题一致：主控探测点或 `PROBE_PING_*`，每个目标带近 1 小时状态带；综合模式是一条延迟曲线）。
+- 详情页（地址 `#/server/<序号>`，可复制链接，顶上可切换上一台 / 下一台）：「概况」四张读数卡、CPU / 内存 / 网速趋势（时间范围跟随 `history_days`）、周期流量与每日流量、系统信息、续费与账单；「节点网络」延迟 / 丢包曲线（最多 6 条线对比）、P95 和各监控目标；「回程与解锁」三网回程与解锁检测。
+- 转发链页：公共的转发链视图换成这套主题的面板，上面多一行链数、正常、异常的汇总。
+- 没有移植的：原主题的服务状态页、网络质量矩阵页、IP 信息页签、节点置顶、紧凑卡片，以及依赖 DStatus 数据的其他功能。
+- 动画开销（2026-12-18 实测，12 台服务器）：星空固定用原主题的省电档（星数减半、1 倍像素比），星空和地球对齐同一个 50ms 节拍重画，页面每秒 20 个主线程帧（原写法每个刷新周期都要一帧再丢掉，是 60 个），画布脚本每帧约 0.2ms，5 秒内没有长帧；地球滚出屏幕就停，页面不在前台全部停。顶栏不做毛玻璃（它盖在星空上，每帧都要重算模糊），资源条只动 `transform`，没有常驻的 CSS 无限动画；「静止」档下一帧都不出。GPU 侧的能耗没有量。
+- 代码在 `src/cosmos/`，单独分包，只有用到这套主题才下载。`aura.css` 由 `scripts/cosmos/build-aura-css.mjs` 从原主题样式表生成（选择器全部限定在这套主题之下、去掉没用到的页面），不要手改；本站加的样式在 `cosmos-jiwo.css`。
+
 ### 喵星工坊（独立主题）
 
 像素机房整页主题（2026-12-16 自上游 `6b3b464`～`7454b27` 移植，对应主控 v0.6.6-beta.10 起的「喵星工坊」）。整页是一张等距像素画布：每个地区一间机房，服务器是靠墙的机柜，橘猫沿连廊巡检、去出问题的机房修机器；另有一页转发链视图，入口、中转、出口各是一间车间。
@@ -276,6 +291,7 @@ Lumina 的普通浅色／暗色使用 Claude Paper 纸面布局与莫兰迪配�
 | `meow` / `meow-light` / `meow-dark` | Meow（奶油底玫红强调）自动明暗 / 固定浅色 / 固定深色 |
 | `mono` / `mono-light` / `mono-dark` | 素墨（黑白灰阶细线）自动明暗 / 固定浅色 / 固定深色 |
 | `pixel-room` | 喵星工坊（像素机房、橘猫巡检、转发链车间），只有深色一套 |
+| `cosmos`（或 `obsidian-cosmos`） | 深空星海（WebGL 星空、星图地球），只有深色一套 |
 | `lumina-gold` | Lumina 黑金配色（默认黑金，访客手动切换仍优先） |
 | `lumina-platinum` | Lumina 白金配色（米白底暗金，license premium light 移植） |
 | `premium-platinum` / `premium-light` | Premium 整页主题 · 白金配色（米白底暗金） |
@@ -543,7 +559,7 @@ ProbeHub 连接或快照异常时会自动回退到原来的主控直连，不�
 - Node.js 22 或更高版本、npm 10 或更高版本
 - 主控具有可由 Cloudflare 访问的 HTTPS 地址
 
-十二套主题的页首均提供 Passkey 登录入口，按钮、键盘焦点和错误提示随当前主题配色；Glassmorphism、Emerald 和 Ran（含各配色变体）使用各自的原生按钮样式。如需从外置探针使用 Passkey 登录，先在主控注册 Passkey，并在主控的 `MMWX_WEBAUTHN_RELATED_ORIGINS` 中加入探针完整来源（例如 `https://tz.example.com`）。探针只提供登录入口，不提供 Passkey 注册。
+十三套主题的页首均提供 Passkey 登录入口，按钮、键盘焦点和错误提示随当前主题配色；Glassmorphism、Emerald 和 Ran（含各配色变体）使用各自的原生按钮样式。如需从外置探针使用 Passkey 登录，先在主控注册 Passkey，并在主控的 `MMWX_WEBAUTHN_RELATED_ORIGINS` 中加入探针完整来源（例如 `https://tz.example.com`）。探针只提供登录入口，不提供 Passkey 注册。
 
 先进入主控的"系统设置 → 探针"，启用探针、选择展示服务器和指标，然后生成"独立探针访问密钥"。密钥明文只显示一次，请立即保存，切勿提交到 Git。
 

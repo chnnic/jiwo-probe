@@ -1,0 +1,126 @@
+/* 深空星海主题里本站自己加的样式（上游没有的部件，以及公共组件在这套主题下的样子）。上游样式在 aura.css。 */
+
+/* 上游的页面背景、文字色只写在 html / body 上；经典主题的全局样式也给 body、#root 设了底色，这里盖回去 */
+:root.theme-cosmos body, :root.theme-cosmos #root { background: var(--bg); color: var(--text); }
+:root.theme-cosmos #root { min-height: 100vh; }
+
+/* ---- 动画开销 ----
+   顶栏不做毛玻璃：它盖在星空画布上，画布每重画一帧，这一条模糊都要重算一遍。
+   状态圆点的环绕光点只在悬停时挂动画：暂停着挂在每张卡片上也各占一个合成层。
+   折线末端光晕不做无限呼吸：SVG 里的元素动透明度要整张图逐帧重绘。 */
+.aura-header { background: rgba(var(--base-rgb), 0.94); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.cw-signal-orb::after { animation: none; }
+.aura-card:hover .cw-signal-orb::after, .cw-signal-row:hover .cw-signal-orb::after { animation: cw-orbit 2.4s linear infinite; }
+:where(:root.theme-cosmos) .chart-point-glow.is-live { animation: none; }
+:root.theme-cosmos[data-static-motion] .cw-signal-orb::after { animation: none; }
+
+/* ---- 小部件 ---- */
+.cz-flag { display: inline-flex; flex: none; align-items: center; line-height: 1; }
+.cz-flag img { width: 1em; height: 1em; display: block; }
+.aura-app img.emoji { width: 1em; height: 1em; vertical-align: -0.125em; }
+.aura-card.lazy-card-pending { justify-content: flex-start; color: var(--text-muted); }
+.aura-nav-thumb { transition: transform 0.32s cubic-bezier(0.22, 1.12, 0.36, 1), width 0.32s cubic-bezier(0.22, 1.12, 0.36, 1); }
+:root.theme-cosmos[data-static-motion] .aura-nav-thumb { transition: none; }
+/* 资源条：数值变了滑过去（只动 transform） */
+.aura-fluid-fill, .aura-fluid-tip-rail { transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), background 0.35s ease, box-shadow 0.35s ease, color 0.35s ease; }
+.cz-notfound { align-items: center; padding: 40px; text-align: center; }
+.cz-footer-site { font-weight: 600; color: var(--text); }
+.aura-card-group { display: inline-flex; align-items: center; gap: 4px; }
+.aura-card-group img { border-radius: 2px; }
+
+/* ---- 回程勋章 ---- */
+.cw-cn-route .cz-route-carrier { margin-right: 4px; font-style: normal; font-weight: 500; opacity: 0.62; }
+.cw-cn-route .cz-route-fam { margin: 0 3px; font-size: 0.86em; font-weight: 500; opacity: 0.66; }
+.cw-cn-route .cz-route-fam:last-child { margin-right: 0; }
+.aura-card-tags .cw-cn-route { max-width: 100%; padding: 3px 6px; font-size: 10px; }
+
+/* ---- 顶栏 ---- */
+.aura-header-right .probe-theme-picker, .aura-header-right .probe-passkey-login { position: relative; display: inline-flex; }
+.aura-hdr-action { cursor: pointer; }
+.aura-hdr-action.cz-hdr-icon { width: 30px; padding: 0; justify-content: center; }
+.aura-hdr-action.cz-hdr-theme { padding: 0 8px; gap: 3px; }
+.aura-hdr-action.cz-hdr-theme .probe-theme-palette { width: 14px; height: 14px; }
+.aura-hdr-action.cz-hdr-theme .probe-theme-chevron { width: 10px; height: 10px; opacity: 0.6; }
+.aura-hdr-action:hover, .aura-hdr-action.is-open, .aura-hdr-action[aria-expanded="true"] { border-color: rgba(var(--accent-rgb), 0.45); color: var(--gold); background: rgba(var(--accent-rgb), 0.07); }
+.aura-hdr-action:focus-visible { outline: 2px solid rgba(var(--accent-rgb), 0.7); outline-offset: 2px; }
+.aura-header-right .probe-passkey-error { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: max-content; max-width: 240px; padding: 7px 10px; border: 1px solid var(--hair-2); border-radius: 8px; background: rgba(var(--panel-rgb), 0.96); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6); color: var(--signal); font-size: 11.5px; font-style: normal; }
+.aura-popover-item.cz-popover-row { cursor: default; }
+.aura-popover-item.cz-popover-row:hover { background: transparent; }
+.aura-popover-head .aura-hdr-eye { cursor: pointer; }
+.aura-popover-metrics.cz-metrics-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cz-settings .aura-popover-sub { margin: 10px 0 6px; }
+.cz-swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cz-swatch { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 8px; border: 1px solid var(--hair); border-radius: 6px; background: rgba(var(--ink-rgb), 0.025); color: var(--text-secondary); font-size: 12px; transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease; }
+.cz-swatch i { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 6px currentColor; }
+.cz-swatch:hover { border-color: var(--hair-2); color: var(--text); }
+.cz-swatch.is-active { border-color: rgba(var(--accent-rgb), 0.55); background: rgba(var(--accent-rgb), 0.1); color: var(--gold); }
+.cz-swatch:focus-visible { outline: 2px solid rgba(var(--accent-rgb), 0.7); outline-offset: 1px; }
+
+/* ---- 工具栏 ---- */
+.aura-seg.cz-family .aura-seg-btn { font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+.aura-seg-btn { cursor: pointer; }
+.aura-empty { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+
+/* ---- 主题面板、许可证栏（公共组件）---- */
+:root.theme-cosmos .probe-theme-panel { --picker-bg: rgb(var(--panel-rgb)); --picker-fg: var(--text); --picker-muted: var(--text-muted); --picker-border: var(--hair-2); --picker-accent: var(--gold); border-radius: 10px; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.62); font-family: var(--font-sans); }
+:root.theme-cosmos .probe-theme-panel .probe-theme-grid > button { border-radius: 6px; border-color: var(--hair); background: rgba(var(--ink-rgb), 0.025); }
+:root.theme-cosmos .probe-theme-panel .probe-theme-grid > button[aria-checked="true"] { border-color: rgba(var(--accent-rgb), 0.55); background: rgba(var(--accent-rgb), 0.1); color: var(--gold); }
+.aura-app .probe-license-bar.cz-license { position: relative; z-index: 2; width: 100%; max-width: 1320px; margin: 0 auto; padding: 14px 28px 22px; color: var(--text-muted); }
+.aura-app .cz-license .probe-license-toggle { border: 1px solid var(--hair); border-radius: 99px; background: transparent; color: var(--text-secondary); }
+
+/* ---- 节点详情 ---- */
+.aura-node-back-btn { text-decoration: none; }
+.aura-node-sw-item { text-decoration: none; }
+.aura-node-os-fallback { display: inline-flex; align-items: center; justify-content: center; color: var(--gold); }
+.aura-proto-pill.cz-reason.tone-warn { border-color: rgba(255, 138, 61, 0.4); color: var(--ember); }
+.aura-proto-pill.cz-reason.tone-bad { border-color: rgba(255, 77, 18, 0.45); color: var(--signal); }
+.cz-hero-meta { display: inline-flex; align-items: center; gap: 8px; }
+.aura-node-merchant { display: inline-flex; align-items: center; gap: 6px; }
+a.aura-node-merchant:hover { color: var(--gold); }
+.aura-node-price-main small { font-size: 0.6em; font-weight: 500; color: var(--text-muted); }
+.cz-chart-grid { gap: 14px; }
+.cz-chart-cell { min-width: 0; }
+.cz-chart-wide { grid-column: 1 / -1; }
+.cz-chart-k { margin-bottom: 6px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; color: var(--text-muted); }
+.cz-kv-note { font-weight: 500; }
+.cz-quota-bar { margin-top: -4px; }
+.cw-thist-col { cursor: default; outline: none; }
+.cw-thist-col:focus-visible { outline: 1px solid rgba(var(--accent-rgb), 0.6); outline-offset: 1px; }
+.cz-target-ms { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.cz-routes { display: grid; gap: 8px; }
+.cz-route-row { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid rgba(var(--ink-rgb), 0.085); border-radius: 7px; background: rgba(var(--panel-rgb), 0.86); }
+.cz-route-name { font-size: 12.5px; color: var(--text-secondary); }
+.cz-route-types { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.cz-route-types .cw-cn-route { max-width: 100%; padding: 4px 7px; font-size: 11px; }
+.cz-route-region { font-size: 11.5px; white-space: nowrap; }
+.cz-unlocks + .cz-unlocks { margin-top: 4px; }
+.cz-unlocks .aura-panel-sub { margin: 0 0 8px; font-size: 11.5px; font-weight: 500; }
+.cz-unlock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
+.cz-unlock { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 8px 11px; border: 1px solid rgba(var(--ink-rgb), 0.085); border-radius: 7px; background: rgba(var(--panel-rgb), 0.86); font-size: 12px; }
+.cz-unlock-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-secondary); }
+.cz-unlock em { flex: none; font-family: var(--font-mono); font-size: 11px; font-style: normal; font-weight: 600; color: var(--text-muted); }
+.cz-unlock[data-tone="ok"] em { color: var(--good); }
+.cz-unlock[data-tone="info"] em { color: var(--ice); }
+.cz-unlock[data-tone="partial"] em { color: var(--ember); }
+.cz-unlock[data-tone="bad"] em { color: var(--signal); }
+.cz-unlock[data-tone="bad"] .cz-unlock-name, .cz-unlock[data-tone="muted"] .cz-unlock-name { color: var(--text-muted); }
+
+/* ---- 转发链页（公共的转发链视图，换成这套主题的面板）---- */
+.cz-forward-hero .cw-hero-inner { gap: 18px; }
+.cz-forward-hero .cw-eyebrow-site { display: inline-flex; align-items: center; gap: 6px; }
+.cz-forward-page .probe-forward { margin: 0; padding: 20px 22px; border-color: rgba(var(--ink-rgb), 0.095); border-radius: 10px; background: var(--surface-panel); box-shadow: inset 0 1px 0 rgba(var(--ink-rgb), 0.075); font-family: var(--font-sans); }
+.cz-forward-page .probe-forward[data-always-open] > summary { cursor: default; }
+.cz-forward-page .probe-forward[data-always-open] > summary > svg:last-child { display: none; }
+.cz-forward-page .probe-forward > summary h2 { font-size: 14px; font-weight: 600; letter-spacing: 0.01em; }
+.cz-forward-page .probe-forward > summary > svg:first-child { color: var(--gold); }
+.cz-forward-page .probe-forward button { font-family: inherit; }
+.cz-forward-page .probe-forward-chains button { border-radius: 8px; background: rgba(var(--panel-rgb), 0.86); }
+.cz-forward-page .probe-forward :is(strong, b, small, code, td, th) { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 780px) {
+  .aura-panel:has(> .cz-chart-grid) { padding: 16px 14px; }
+  .aura-app .probe-license-bar.cz-license { padding: 12px 14px 18px; }
+  .cz-forward-page .probe-forward { padding: 16px 14px; }
+  .cz-route-row { grid-template-columns: 72px minmax(0, 1fr); }
+  .cz-route-region { grid-column: 2; }
+}

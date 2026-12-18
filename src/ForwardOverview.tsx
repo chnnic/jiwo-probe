@@ -33,11 +33,12 @@ function TrafficByRole({ groups }: { groups: TrafficRoleGroup<{ name: string; gr
  * 与主控转发链列表、主控 CSS 同一口径：顶部汇总正常 / 偏慢 / 异常，问题链路置顶并写明原因，
  * 拓扑的组与连线按状态着色，另展示接口已下发的 7 天流量。判断规则见 forward-model.ts。
  */
-export function ForwardOverview({ data }: { data: ProbePayload }) {
+/** alwaysOpen：转发链单独占一页的主题（深空星海）用，始终展开、不记折叠状态 */
+export function ForwardOverview({ data, alwaysOpen = false }: { data: ProbePayload; alwaysOpen?: boolean }) {
   const [selected, setSelected] = useState('')
   // 选中的某一天（按链记录，切换链路时自动回到 7 天汇总）
   const [daySel, setDaySel] = useState<{ chain: string; index: number } | null>(null)
-  const [open, setOpen] = useState(readOpen)
+  const [open, setOpen] = useState(() => alwaysOpen || readOpen())
   const networkSpeed = useNetworkSpeed()
   // 转发链里的服务器按名称对应快照里的实时上下行（byte/s），每 3 秒随快照刷新
   const liveByName = useMemo(() => new Map((data.servers || []).filter((server) => server.name).map((server) => [server.name as string, server])), [data.servers])
@@ -63,7 +64,8 @@ export function ForwardOverview({ data }: { data: ProbePayload }) {
   const peak = traffic ? Math.max(...traffic.daily.map((item) => item.gb), 0) : 0
   const dayIndex = chain && daySel?.chain === chain.name ? daySel.index : null
   const dayDetail = chain && dayIndex !== null ? chainTrafficDay(chain, dayIndex) : null
-  return <details className="probe-forward" open={open} onToggle={(event) => {
+  return <details className="probe-forward" data-always-open={alwaysOpen || undefined} open={open} onToggle={(event) => {
+    if (alwaysOpen) { event.currentTarget.open = true; return }
     const next = event.currentTarget.open
     setOpen(next)
     try { localStorage.setItem(OPEN_KEY, next ? '1' : '0') } catch { /* 隐私模式下不记忆 */ }

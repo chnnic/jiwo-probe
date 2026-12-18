@@ -1,7 +1,7 @@
 /** 内置主题与 Ran 变体统一忽略大小写；未知自定义 CSS 类名保持原样。 */
 const BUILTIN_THEMES = new Set([
   'pixel', 'flat', 'anime', 'glass', 'sweet', 'meow', 'mono', 'lumina', 'luminaplus', 'premium',
-  'ran', 'glassmorphism', 'emerald', 'lite', 'mini', 'nezha', 'pane', 'pixel-room',
+  'ran', 'glassmorphism', 'emerald', 'lite', 'mini', 'nezha', 'pane', 'pixel-room', 'cosmos',
   'luminagold', 'luminaplatinum', 'premiumplatinum', 'premiumlight',
   'ran-night', 'ran-mist', 'ran-ember', 'ran-sakura', 'ran-lavender',
   'ran-tomcat', 'ran-teal', 'ran-midnight', 'ran-mint', 'ran-butter', 'ran-ji',
@@ -47,6 +47,8 @@ export function parseThemeName(raw: string): { theme: string; gold: boolean; pla
   if (lower === 'panedark') return { theme: 'pane', gold: false, platinum: false, light: false }
   // 喵星工坊（主控 v0.6.6 的 pixel-room）：像素机房只有一套深色配色，没有明暗后缀
   if (lower === 'pixelroom') return { theme: 'pixel-room', gold: false, platinum: false }
+  // 深空星海（移植自 DStatus 的 Obsidian Cosmos）：只有一套深色配色；也认原主题的全名 obsidian-cosmos
+  if (lower === 'cosmos' || lower === 'obsidiancosmos') return { theme: 'cosmos', gold: false, platinum: false }
   if (lower === 'lite' || lower === 'mini') return { theme: 'lite', gold: false, platinum: false }
   if (lower === 'litelight' || lower === 'minilight') return { theme: 'lite', gold: false, platinum: false, light: true }
   if (lower === 'litedark' || lower === 'minidark') return { theme: 'lite', gold: false, platinum: false, light: false }
@@ -58,7 +60,7 @@ export function isBuiltinTheme(value?: string): boolean {
   if (typeof value !== 'string') return false
   const compact = value.toLowerCase().replace(/[\s_-]/g, '')
   // pixel-room 是唯一名字里带连字符的内置主题，pixel_room、PixelRoom 也认
-  return compact in LUMINAPLUS_PALETTES || compact === 'pixelroom' || BUILTIN_THEMES.has(value.trim().toLowerCase())
+  return compact in LUMINAPLUS_PALETTES || compact === 'pixelroom' || compact === 'obsidiancosmos' || BUILTIN_THEMES.has(value.trim().toLowerCase())
 }
 
 export function canonicalThemeOverride(value: string | null): string | null {
@@ -67,5 +69,6 @@ export function canonicalThemeOverride(value: string | null): string | null {
   const palette = LUMINAPLUS_PALETTES[name.replace(/[\s_-]/g, '')]
   if (palette) return palette.canonical
   if (name.replace(/[\s_-]/g, '') === 'pixelroom') return 'pixel-room'
+  if (name.replace(/[\s_-]/g, '') === 'obsidiancosmos') return 'cosmos'
   return name === 'mini' ? 'lite' : isBuiltinTheme(name) ? name : value
 }

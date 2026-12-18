@@ -44,8 +44,8 @@ function applyCustomBackground(appearance: ProbeAppearance, theme: string): void
   const url = background?.url ? safeBackgroundUrl(background.url) : null
   const family = /^ran(-|$)/i.test(theme) ? 'ran' : theme.toLowerCase()
   const allowedThemes = background?.themes?.map((item) => canonicalThemeOverride(item.toLowerCase())) || []
-  // 喵星工坊整页是画布，不套自定义背景
-  const applies = !!url && theme !== 'pixel-room' && (
+  // 喵星工坊整页是画布、深空星海整页是星空，不套自定义背景
+  const applies = !!url && theme !== 'pixel-room' && theme !== 'cosmos' && (
     !allowedThemes.length ||
     allowedThemes.includes('all') ||
     allowedThemes.includes(theme.toLowerCase()) ||
@@ -247,6 +247,9 @@ export function applyAppearance(input?: ProbeAppearance) {
     else dark = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches
   } else if (theme === 'pixel-room') {
     // 喵星工坊只有一套深色的像素机房，不看访客和主控的明暗设置；挂 dark 让公共弹层（主题面板等）也用深色
+    dark = true
+  } else if (theme === 'cosmos') {
+    // 深空星海只有一套深色配色（主色由访客在主题里选）；挂 dark 让公共弹层也用深色
     dark = true
   } else if (theme === 'pane') {
     // Pane 主题：访客手动选的明暗（jiwo-pane-mode）优先；主控写 pane-light / pane-dark 固定明暗；都没有时跟随系统
