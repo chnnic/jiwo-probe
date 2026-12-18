@@ -1,5 +1,5 @@
 // Ported from Obsidian Cosmos (MIT, Copyright (c) 2026 Colex; see NOTICE.md). Only the settings import was changed.
-import { paceDelay, useThemeSettings } from "./cosmos-settings";
+import { requestPaced, useThemeSettings } from "./cosmos-settings";
 import { memo, useEffect, useRef } from "react";
 
 export type NavDirection = "init" | "deep" | "back" | "peer";
@@ -748,28 +748,28 @@ export const CosmicWebGL = memo(function CosmicWebGL({ routeKey, navDir, pageTra
     let lastRenderAt = 0;
     let lastHudUpdate = -1;
 
-    // 本站改动：限帧时按 50ms 的整格要下一帧。原写法每个刷新周期都要一帧再丢掉，页面不动也有 60 个主线程帧；
-    // 星空和地球都对齐同一个格子，两边落在同一帧里。不带 paced 的请求（滚动、切页、鼠标移动、窗口变化）
-    // 不等这个格子：正在等的定时器作废，下一帧就画。
-    let waitId = 0;
+    // 本站改动：镜头静止时走 requestPaced（每秒 30 帧，和地球排在同一帧）。原写法每个刷新周期都要一帧再丢掉，
+    // 页面不动也有 60 个主线程帧。不带 paced 的请求（滚动、切页、鼠标移动、窗口变化）不等限速：
+    // 排着的那一帧作废，下一次刷新就画。
+    let cancelPaced: (() => void) | null = null;
     function requestRender(paced = false) {
-      if (!paced && waitId) {
-        window.clearTimeout(waitId);
-        waitId = 0;
+      if (!paced && cancelPaced) {
+        cancelPaced();
+        cancelPaced = null;
       }
-      if (rafId || waitId || document.hidden || contextLost) return;
+      if (rafId || cancelPaced || document.hidden || contextLost) return;
       if (paced) {
-        waitId = window.setTimeout(() => {
-          waitId = 0;
-          requestRender();
-        }, paceDelay());
+        cancelPaced = requestPaced((now) => {
+          cancelPaced = null;
+          render(now);
+        });
       } else rafId = window.requestAnimationFrame(render);
     }
     function cancelRender() {
       window.cancelAnimationFrame(rafId);
-      window.clearTimeout(waitId);
+      cancelPaced?.();
+      cancelPaced = null;
       rafId = 0;
-      waitId = 0;
     }
 
     const render = (now: number) => {
@@ -781,16 +781,15 @@ export const CosmicWebGL = memo(function CosmicWebGL({ routeKey, navDir, pageTra
         Math.abs(state.targetCamZ - state.camZ) > 0.012 ||
         state.warp > 0.006 ||
         state.warpTarget > 0.006;
-      // 本站改动：省电档只在镜头静止时限到每秒 20 帧。镜头跟着滚动、切页或鼠标在动的时候逐帧画，
-      // 否则星星一顿一顿地跳（镜头每帧都在走，画面却 50ms 才更新一次）。
+      // 本站改动：只在镜头静止时限到每秒 30 帧（和原主题默认档一样）。镜头跟着滚动、切页或鼠标在动、
+      // 或者有流星划过的时候逐帧画，否则画面一顿一顿（镜头每帧都在走，画面却隔几帧才更新一次）。
       const cameraMoving =
         isRouteMoving ||
         Math.abs(state.tmx - state.mx) > 0.0025 ||
         Math.abs(state.tmy - state.my) > 0.0025;
-      const paced = eco && !reducedMotion && !cameraMoving;
-      // 节拍本身保证了约 50ms 的间隔；这里只挡事件触发的重复请求。阈值不能贴近 50ms：
-      // 定时器到点后要等下一个刷新周期，两次间隔会在 33～67ms 之间摆动，卡 40ms 会隔三差五漏掉一格。
-      const throttled = paced && lastRenderAt > 0 && now - lastRenderAt < 28;
+      const paced = !reducedMotion && !cameraMoving && !meteor.active;
+      // 限速帧的间隔由 requestPaced 保证；这里只挡事件触发的重复请求（阈值要小于限速间隔，否则会漏帧）
+      const throttled = paced && lastRenderAt > 0 && now - lastRenderAt < 20;
       if (!reducedMotion) requestRender(paced);
       if (throttled) return;
       const chartPaced = hoveringChart && now < chartHoverUntil && !isRouteMoving;
@@ -801,7 +800,7 @@ export const CosmicWebGL = memo(function CosmicWebGL({ routeKey, navDir, pageTra
         Math.abs(state.tmx - state.mx) > 0.0025 ||
         Math.abs(state.tmy - state.my) > 0.0025 ||
         meteor.active;
-      if (!reducedMotion && lastRenderAt && !isInteractive && now - lastRenderAt < 31) return;
+      if (!reducedMotion && lastRenderAt && !isInteractive && now - lastRenderAt < 20) return;
 
       const dt = reducedMotion ? 0 : lastRenderAt ? Math.min(0.06, (now - lastRenderAt) / 1000) : 0.016;
       lastRenderAt = now;

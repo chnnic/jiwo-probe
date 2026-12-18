@@ -4,7 +4,7 @@ import {
   alignSystemSeries, attentionList, barTone, bucketTimes, continentOf, cosmosOverview, cosmosRegions, expiryBrief, groupTabs, latencyStats, latencyTone,
   loadInfo, loadTone, lossTone, quotaPct, reasonText, ribbonGrade, selectServers, serverReasons, uptimeLong, uptimeShort,
 } from './cosmos-model.ts'
-import { paceDelay } from './cosmos-settings.ts'
+import { PACE_MIN_GAP_MS, pacedDue, pacedWait } from './cosmos-settings.ts'
 
 const NOW = Date.parse('2026-12-18T00:00:00Z')
 const servers = [
@@ -128,8 +128,18 @@ test('延迟历史：各格时间对齐到整格，统计只算有效样本', ()
   assert.deepEqual(latencyStats([{ ms: null, loss: 100 }]), { samples: 0, loss: 100 })
 })
 
-test('画布节拍：对齐到 50ms 整格，离整格太近就排到下一格', () => {
-  assert.equal(paceDelay(120), 30)
-  assert.equal(paceDelay(100), 50)
-  assert.equal(paceDelay(145), 55)
+test('画布限速：各种刷新率的屏幕上都落在 33ms 左右的那次刷新，定时器提前醒、到点太早就再等一次刷新', () => {
+  // 每种刷新率下，离上一帧够远的第一次刷新都在 33～35ms（每秒约 30 帧）
+  for (const hz of [60, 90, 120, 144]) {
+    const period = 1000 / hz
+    let at = period
+    while (!pacedDue(0, at + 0.01)) at += period
+    assert.ok(at > 33 && at < 35, `${hz}Hz 落在 ${at.toFixed(1)}ms`)
+  }
+  assert.equal(pacedDue(1000, 1016.7), false)
+  assert.equal(pacedDue(1000, 1033.3), true)
+  // 定时器比最小间隔早醒，留出迟到的余量；过了点就立刻去要
+  assert.equal(pacedWait(1000, 1001), PACE_MIN_GAP_MS - 9 - 1)
+  assert.ok(pacedWait(1000, 1001) > 1000 / 60 - 1, '不早于上一次 60Hz 刷新，否则每次都多出一个空帧')
+  assert.equal(pacedWait(1000, 1400), 0)
 })

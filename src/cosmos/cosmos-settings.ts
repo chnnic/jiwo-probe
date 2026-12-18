@@ -38,9 +38,9 @@ export function saveSetting(key: string, value: string) {
 }
 
 /**
- * 与上游 readSettings 同形。星空固定用上游的「低功耗」档：粒子减半、按设备像素比 1 绘制、每秒约 20 帧；
- * 地球同样每秒约 20 帧，但按屏幕的像素比画（最多 2 倍）
- * （整屏的背景动画每多画一帧，整页就多合成一次，见 AGENTS.md「动画开销」）。
+ * 与上游 readSettings 同形。星空用上游的默认档（不开低功耗）：完整的星数、按 1.5 倍像素比画，
+ * 镜头静止时每秒 30 帧（requestPaced）、镜头在动时逐帧；地球按屏幕的像素比画（最多 2 倍），在屏幕里就逐帧画。
+ * 2026-12-18 之前用的是低功耗档（星数减半、1 倍像素比、两块画布都是每秒 20 帧），用户反馈星空不够流畅清晰、地球自转一跳一跳。
  */
 export function buildSettings(accent: CosmosAccent, motion: CosmosMotion, options: { showRoutes?: boolean; showGlobe?: boolean; light?: boolean } = {}) {
   return {
@@ -54,7 +54,7 @@ export function buildSettings(accent: CosmosAccent, motion: CosmosMotion, option
     sparse: false,
     brightness: 1,
     drift: 1,
-    eco: true,
+    eco: false,
     showGlobe: options.showGlobe !== false,
     rotation: 5.2,
     hoverRegion: true,
@@ -90,10 +90,47 @@ export function reduceMotion(): boolean {
     !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 }
 
-const PACE_MS = 50
+/**
+ * 两个限速帧至少隔这么久：60 / 90 / 120 / 144Hz 的屏幕上都落在 33ms 左右的那次刷新，也就是每秒 30 帧。
+ * 到点的刷新比这早（定时器醒早了，或上一帧出晚了）就再等一次刷新。
+ */
+export const PACE_MIN_GAP_MS = 29
+/** 定时器比最小间隔提前这么多醒：定时器会迟到，贴着最小间隔去等就会隔三差五错过那次刷新、拖到 50ms */
+const PACE_TIMER_LEAD_MS = 9
 
-/** 离下一个 50ms 整格还有多久；太近就排到再下一格。星空和地球共用，两边的重画落在同一帧。 */
-export function paceDelay(now = performance.now()) {
-  const left = PACE_MS - (now % PACE_MS)
-  return left < 8 ? left + PACE_MS : left
+/** 离该去要下一个限速帧还有多久 */
+export const pacedWait = (lastAt: number, now: number) => Math.max(0, lastAt + PACE_MIN_GAP_MS - PACE_TIMER_LEAD_MS - now)
+/** 这次刷新离上一个限速帧够不够远 */
+export const pacedDue = (lastAt: number, now: number) => now - lastAt >= PACE_MIN_GAP_MS
+
+const pacedQueue = new Set<FrameRequestCallback>()
+let pacedTimer = 0
+let pacedFrame = 0
+let lastPacedAt = 0
+
+/**
+ * 镜头静止时星空用的限速帧（每秒 30 帧）。每一帧都对齐屏幕刷新、间隔均匀——按固定毫秒数的定时器去排，
+ * 间隔会在 33～83ms 之间摆动，看着发顿。地球滚出屏幕后，页面每秒只剩这 30 个主线程帧，不是 60 个。
+ * 返回取消函数。
+ */
+export function requestPaced(callback: FrameRequestCallback): () => void {
+  pacedQueue.add(callback)
+  if (!pacedTimer && !pacedFrame) {
+    const frame = (now: number) => {
+      if (!pacedDue(lastPacedAt, now)) {
+        pacedFrame = requestAnimationFrame(frame)
+        return
+      }
+      pacedFrame = 0
+      lastPacedAt = now
+      const run = [...pacedQueue]
+      pacedQueue.clear()
+      for (const item of run) item(now)
+    }
+    pacedTimer = window.setTimeout(() => {
+      pacedTimer = 0
+      pacedFrame = requestAnimationFrame(frame)
+    }, pacedWait(lastPacedAt, performance.now()))
+  }
+  return () => { pacedQueue.delete(callback) }
 }

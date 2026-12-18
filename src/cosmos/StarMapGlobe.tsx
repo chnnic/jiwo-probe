@@ -2,7 +2,7 @@
 // the world outline comes from ./cosmos-map instead of the DStatus SDK, and speeds are formatted by the caller.
 import { memo, useEffect, useRef, useState } from "react";
 import { cosmosMap, type CosmosMapModule, type MapCoordinate, type MapOutline } from "./cosmos-map";
-import { paceDelay, useThemeSettings } from "./cosmos-settings";
+import { useThemeSettings } from "./cosmos-settings";
 
 interface GlobeRegionSummary {
   key: string;
@@ -282,7 +282,7 @@ export const StarMapGlobe = memo(function StarMapGlobe({
   onInteractionStart,
   onSelectRegion,
 }: StarMapGlobeProps) {
-  const { quiet, eco, rotation, light } = useThemeSettings();
+  const { quiet, rotation, light } = useThemeSettings();
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const mapModRef = useRef<CosmosMapModule | null>(cachedMapMod);
@@ -1118,43 +1118,25 @@ export const StarMapGlobe = memo(function StarMapGlobe({
       pinsRef.current = nextPins;
     };
 
-    // 本站改动：限帧时按 50ms 的整格要下一帧（和星空同一个格子），不每个刷新周期都要一帧再丢掉。
-    let waitId = 0;
-    const requestFrame = (paced = false) => {
-      // 不带 paced 的请求（拖动、悬停、选中地区）不等节拍：正在等的定时器作废，下一帧就画
-      if (!paced && waitId) {
-        window.clearTimeout(waitId);
-        waitId = 0;
-      }
-      if (rafId || waitId || !visible || document.hidden) return;
-      if (paced) {
-        waitId = window.setTimeout(() => {
-          waitId = 0;
-          requestFrame();
-        }, paceDelay());
-      } else rafId = requestAnimationFrame(tick);
+    // 地球在屏幕里、又在自转的时候逐帧画（和原主题默认档一样）。2026-12-18 之前限到每秒 20 帧，
+    // 自转每一步不到半个像素，帧间隔又不均匀，看着一跳一跳；滚出屏幕后由下面的 IntersectionObserver 停掉。
+    const requestFrame = () => {
+      if (rafId || !visible || document.hidden) return;
+      rafId = requestAnimationFrame(tick);
     };
     const cancelFrame = () => {
       cancelAnimationFrame(rafId);
-      window.clearTimeout(waitId);
       rafId = 0;
-      waitId = 0;
     };
     const tick = (now: number) => {
       rafId = 0;
       if (document.hidden || !visible) return;
-      // 拖着地球转的时候逐帧画，松手后回到每秒 20 帧
-      const paced = eco && !rotRef.current.dragging;
-      if (paced && !reducedMotion && now - lastNow < 28) {
-        requestFrame(true);
-        return;
-      }
       const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
       lastNow = now;
       if (!reducedMotion) elapsedSec += dt;
       if (is3D) draw3D(dt);
       else draw2D(dt);
-      if (!reducedMotion) requestFrame(paced);
+      if (!reducedMotion) requestFrame();
     };
 
     const syncVisibility = () => {
@@ -1194,7 +1176,7 @@ export const StarMapGlobe = memo(function StarMapGlobe({
       io.disconnect();
       ro.disconnect();
     };
-  }, [is3D, regionMap.arcs, rotation, quiet, eco, light]);
+  }, [is3D, regionMap.arcs, rotation, quiet, light]);
 
   const hitTestPin = (clientX: number, clientY: number): ScreenPin | null => {
     const rect = canvasRef.current?.getBoundingClientRect();

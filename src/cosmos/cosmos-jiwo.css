@@ -4,8 +4,21 @@
 :root.theme-cosmos body, :root.theme-cosmos #root { background: var(--bg); color: var(--text); }
 :root.theme-cosmos #root { min-height: 100vh; }
 
+/* ---- 字体 ----
+   中文、英文正文用仓库里已有的 OPlusSans 3.0 Medium（Premium、喵星工坊用的同一个文件，常用汉字的子集，缺的字回退系统字体）；
+   数字和小标签仍是等宽字体。文件只有 Medium 一个字重：声明成 400～700 都用它，不让浏览器硬加粗（会发虚），
+   所以标题比原来细。字体名单独起，不和另外两套主题的声明混在一起。 */
+@font-face {
+  font-family: "Cosmos OPlusSans";
+  src: url('/fonts/OPlusSans3-Medium.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* ---- 本站加的颜色变量：折线的 12 个序列色（上游原值）、站标 ---- */
 :root.theme-cosmos {
+  --font-sans: "Twemoji Country Flags", "Cosmos OPlusSans", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
   --cz-line-1: #f0b35a; --cz-line-2: #7daef2; --cz-line-3: #a994e8; --cz-line-4: #7ec9a9; --cz-line-5: #ff8a3d; --cz-line-6: #ff4d12;
   --cz-line-7: #5fd4d4; --cz-line-8: #e689b8; --cz-line-9: #c6d96a; --cz-line-10: #6fa0ff; --cz-line-11: #f2c97d; --cz-line-12: #9fe0b0;
   --cz-brand-hi: #ffe7ba; --cz-brand: #f0b35a; --cz-brand-lo: #d98732;
