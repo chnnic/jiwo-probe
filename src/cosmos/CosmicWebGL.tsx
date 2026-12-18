@@ -685,6 +685,7 @@ export const CosmicWebGL = memo(function CosmicWebGL({ routeKey, navDir, pageTra
       // Guard against huge instant browser scroll jumps on route change
       if (Math.abs(delta) > 900 && y === 0) return;
       state.targetCamZ += delta * 0.011;
+      requestRender();
     };
 
     let hoveringChart = false;
@@ -709,6 +710,7 @@ export const CosmicWebGL = memo(function CosmicWebGL({ routeKey, navDir, pageTra
       hoveringChart = false;
       state.tmx = e.clientX / Math.max(1, window.innerWidth);
       state.tmy = e.clientY / Math.max(1, window.innerHeight);
+      requestRender();
     };
 
     const onContextLost = (e: Event) => {
@@ -747,9 +749,14 @@ export const CosmicWebGL = memo(function CosmicWebGL({ routeKey, navDir, pageTra
     let lastHudUpdate = -1;
 
     // 本站改动：限帧时按 50ms 的整格要下一帧。原写法每个刷新周期都要一帧再丢掉，页面不动也有 60 个主线程帧；
-    // 星空和地球都对齐同一个格子，两边落在同一帧里。
+    // 星空和地球都对齐同一个格子，两边落在同一帧里。不带 paced 的请求（滚动、切页、鼠标移动、窗口变化）
+    // 不等这个格子：正在等的定时器作废，下一帧就画。
     let waitId = 0;
     function requestRender(paced = false) {
+      if (!paced && waitId) {
+        window.clearTimeout(waitId);
+        waitId = 0;
+      }
       if (rafId || waitId || document.hidden || contextLost) return;
       if (paced) {
         waitId = window.setTimeout(() => {
@@ -768,16 +775,24 @@ export const CosmicWebGL = memo(function CosmicWebGL({ routeKey, navDir, pageTra
     const render = (now: number) => {
       rafId = 0;
       if (document.hidden || contextLost || !starProg || !nebulaProg || !lineProg) return;
-      const throttled = eco && !reducedMotion && lastRenderAt > 0 && now - lastRenderAt < 40;
-      if (!reducedMotion) requestRender(eco);
-      if (throttled) return;
-
       // Adaptive frame pacing: full 60fps during scroll/warp/mouse-parallax/meteor, 30fps when serene,
       // and gentle ~20fps while actively sweeping charts/bars so tooltip updates keep full frame budget.
       const isRouteMoving =
         Math.abs(state.targetCamZ - state.camZ) > 0.012 ||
         state.warp > 0.006 ||
         state.warpTarget > 0.006;
+      // 本站改动：省电档只在镜头静止时限到每秒 20 帧。镜头跟着滚动、切页或鼠标在动的时候逐帧画，
+      // 否则星星一顿一顿地跳（镜头每帧都在走，画面却 50ms 才更新一次）。
+      const cameraMoving =
+        isRouteMoving ||
+        Math.abs(state.tmx - state.mx) > 0.0025 ||
+        Math.abs(state.tmy - state.my) > 0.0025;
+      const paced = eco && !reducedMotion && !cameraMoving;
+      // 节拍本身保证了约 50ms 的间隔；这里只挡事件触发的重复请求。阈值不能贴近 50ms：
+      // 定时器到点后要等下一个刷新周期，两次间隔会在 33～67ms 之间摆动，卡 40ms 会隔三差五漏掉一格。
+      const throttled = paced && lastRenderAt > 0 && now - lastRenderAt < 28;
+      if (!reducedMotion) requestRender(paced);
+      if (throttled) return;
       const chartPaced = hoveringChart && now < chartHoverUntil && !isRouteMoving;
       if (!reducedMotion && lastRenderAt && chartPaced && now - lastRenderAt < 48) return;
 

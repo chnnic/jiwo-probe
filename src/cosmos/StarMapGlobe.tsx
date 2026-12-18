@@ -1121,6 +1121,11 @@ export const StarMapGlobe = memo(function StarMapGlobe({
     // 本站改动：限帧时按 50ms 的整格要下一帧（和星空同一个格子），不每个刷新周期都要一帧再丢掉。
     let waitId = 0;
     const requestFrame = (paced = false) => {
+      // 不带 paced 的请求（拖动、悬停、选中地区）不等节拍：正在等的定时器作废，下一帧就画
+      if (!paced && waitId) {
+        window.clearTimeout(waitId);
+        waitId = 0;
+      }
       if (rafId || waitId || !visible || document.hidden) return;
       if (paced) {
         waitId = window.setTimeout(() => {
@@ -1138,7 +1143,9 @@ export const StarMapGlobe = memo(function StarMapGlobe({
     const tick = (now: number) => {
       rafId = 0;
       if (document.hidden || !visible) return;
-      if (eco && !reducedMotion && now - lastNow < 40) {
+      // 拖着地球转的时候逐帧画，松手后回到每秒 20 帧
+      const paced = eco && !rotRef.current.dragging;
+      if (paced && !reducedMotion && now - lastNow < 28) {
         requestFrame(true);
         return;
       }
@@ -1147,7 +1154,7 @@ export const StarMapGlobe = memo(function StarMapGlobe({
       if (!reducedMotion) elapsedSec += dt;
       if (is3D) draw3D(dt);
       else draw2D(dt);
-      if (!reducedMotion) requestFrame(eco);
+      if (!reducedMotion) requestFrame(paced);
     };
 
     const syncVisibility = () => {
