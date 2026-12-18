@@ -38,11 +38,14 @@ export function saveSetting(key: string, value: string) {
 }
 
 /**
- * 与上游 readSettings 同形。星空固定用上游的「低功耗」档：粒子减半、按设备像素比 1 绘制、每秒约 20 帧
+ * 与上游 readSettings 同形。星空固定用上游的「低功耗」档：粒子减半、按设备像素比 1 绘制、每秒约 20 帧；
+ * 地球同样每秒约 20 帧，但按屏幕的像素比画（最多 2 倍）
  * （整屏的背景动画每多画一帧，整页就多合成一次，见 AGENTS.md「动画开销」）。
  */
-export function buildSettings(accent: CosmosAccent, motion: CosmosMotion, options: { showRoutes?: boolean; showGlobe?: boolean } = {}) {
+export function buildSettings(accent: CosmosAccent, motion: CosmosMotion, options: { showRoutes?: boolean; showGlobe?: boolean; light?: boolean } = {}) {
   return {
+    /** 浅色模式：星空和地球两块画布按这个换调色板（页面其余部分走 CSS 变量） */
+    light: options.light === true,
     showRoutes: options.showRoutes !== false,
     accent,
     staticMotion: motion === 'static',

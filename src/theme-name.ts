@@ -47,8 +47,10 @@ export function parseThemeName(raw: string): { theme: string; gold: boolean; pla
   if (lower === 'panedark') return { theme: 'pane', gold: false, platinum: false, light: false }
   // 喵星工坊（主控 v0.6.6 的 pixel-room）：像素机房只有一套深色配色，没有明暗后缀
   if (lower === 'pixelroom') return { theme: 'pixel-room', gold: false, platinum: false }
-  // 深空星海（移植自 DStatus 的 Obsidian Cosmos）：只有一套深色配色；也认原主题的全名 obsidian-cosmos
+  // 深空星海（移植自 DStatus 的 Obsidian Cosmos）：不带后缀是原主题的深色，-light / -dark 固定明暗；也认原主题的全名 obsidian-cosmos
   if (lower === 'cosmos' || lower === 'obsidiancosmos') return { theme: 'cosmos', gold: false, platinum: false }
+  if (lower === 'cosmoslight' || lower === 'obsidiancosmoslight') return { theme: 'cosmos', gold: false, platinum: false, light: true }
+  if (lower === 'cosmosdark' || lower === 'obsidiancosmosdark') return { theme: 'cosmos', gold: false, platinum: false, light: false }
   if (lower === 'lite' || lower === 'mini') return { theme: 'lite', gold: false, platinum: false }
   if (lower === 'litelight' || lower === 'minilight') return { theme: 'lite', gold: false, platinum: false, light: true }
   if (lower === 'litedark' || lower === 'minidark') return { theme: 'lite', gold: false, platinum: false, light: false }

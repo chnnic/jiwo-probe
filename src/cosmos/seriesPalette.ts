@@ -1,20 +1,8 @@
 // Ported from Obsidian Cosmos (MIT, Copyright (c) 2026 Colex; see NOTICE.md).
 import { useLayoutEffect, useRef } from "react";
 
-export const LINE_COLORS = [
-  "#f0b35a",
-  "#7daef2",
-  "#a994e8",
-  "#7ec9a9",
-  "#ff8a3d",
-  "#ff4d12",
-  "#5fd4d4",
-  "#e689b8",
-  "#c6d96a",
-  "#6fa0ff",
-  "#f2c97d",
-  "#9fe0b0",
-];
+// 本站改动（浅色模式）：色值改成 CSS 变量（定义在 cosmos-jiwo.css，深色是上游原来的 12 个颜色，浅色各有一个更深的版本）。
+export const LINE_COLORS = Array.from({ length: 12 }, (_, slot) => `var(--cz-line-${slot + 1})`);
 
 /** Keep surviving lines in their colour slots and restore old slots when available. */
 export function useSeriesPalette(scope: string, ids: string[]): Map<string, string> {

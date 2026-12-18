@@ -4,11 +4,98 @@
 :root.theme-cosmos body, :root.theme-cosmos #root { background: var(--bg); color: var(--text); }
 :root.theme-cosmos #root { min-height: 100vh; }
 
+/* ---- 本站加的颜色变量：折线的 12 个序列色（上游原值）、站标 ---- */
+:root.theme-cosmos {
+  --cz-line-1: #f0b35a; --cz-line-2: #7daef2; --cz-line-3: #a994e8; --cz-line-4: #7ec9a9; --cz-line-5: #ff8a3d; --cz-line-6: #ff4d12;
+  --cz-line-7: #5fd4d4; --cz-line-8: #e689b8; --cz-line-9: #c6d96a; --cz-line-10: #6fa0ff; --cz-line-11: #f2c97d; --cz-line-12: #9fe0b0;
+  --cz-brand-hi: #ffe7ba; --cz-brand: #f0b35a; --cz-brand-lo: #d98732;
+  --cz-pop-shadow: 0 18px 44px rgba(0, 0, 0, 0.62);
+}
+
+/* ---- 浅色模式（本站加的；上游只有深色）----
+   暖白纸面、深琥珀主色。页面几乎全靠变量上色，这里换掉变量，再补上游写死深色或浅色的那几处。
+   文字色在纸面上的对比度：正文 15:1，次要 7:1，弱化 4.6:1，主色与状态色 4.5:1 以上。 */
+:root.theme-cosmos:not(.dark) {
+  color-scheme: only light;
+  --base-rgb: 245, 242, 235;
+  --panel-rgb: 253, 251, 246;
+  --ink-rgb: 38, 33, 26;
+  --accent-rgb: 154, 95, 12;
+  --bg: #f5f2eb;
+  --surface: rgba(253, 251, 246, 0.82);
+  --surface-hover: rgba(255, 255, 255, 0.95);
+  --surface-panel: rgba(253, 251, 246, 0.86);
+  --hair: rgba(var(--ink-rgb), 0.13);
+  --hair-soft: rgba(var(--ink-rgb), 0.08);
+  --hair-2: rgba(var(--ink-rgb), 0.26);
+  --text: #1f1b16;
+  --text-secondary: #57514a;
+  --text-muted: #736c61;
+  --ice: #2a63bd;
+  --nebula: #6b52c2;
+  --ember: #b34d09;
+  --signal: #c62f08;
+  --good: #177a54;
+  --warn: #9a5f0c;
+  --bad: #c62f08;
+  --chart-dot-stroke: #fdfbf6;
+  --opaque-panel: #fbf9f4;
+  --cz-line-1: #a8660e; --cz-line-2: #2f6fcb; --cz-line-3: #7257c9; --cz-line-4: #1d8a60; --cz-line-5: #c2590c; --cz-line-6: #cf3208;
+  --cz-line-7: #12868a; --cz-line-8: #c04482; --cz-line-9: #6f8212; --cz-line-10: #3a5fd0; --cz-line-11: #8a6a14; --cz-line-12: #2f9455;
+  --cz-brand-hi: #c98a2a; --cz-brand: #a8660e; --cz-brand-lo: #7a4606;
+  --cz-pop-shadow: 0 14px 36px rgba(72, 54, 24, 0.16), 0 2px 6px rgba(72, 54, 24, 0.08);
+}
+:root.theme-cosmos:not(.dark)[data-accent="ice"] { --accent-rgb: 42, 99, 189; }
+:root.theme-cosmos:not(.dark)[data-accent="violet"] { --accent-rgb: 106, 79, 192; }
+:root.theme-cosmos:not(.dark) ::selection { color: var(--text); }
+/* 上游写死的黑色投影：浅色下换成淡的暖色影子 */
+:root.theme-cosmos:not(.dark) :is(.aura-popover, .ti-select-menu, .chart-tooltip, .cw-globe-tip, .cw-bar-tip, .aura-node-sw-menu) { box-shadow: var(--cz-pop-shadow); }
+:root.theme-cosmos:not(.dark) .aura-hdr-dock { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 4px rgba(72, 54, 24, 0.08); }
+:root.theme-cosmos:not(.dark) .aura-col-sticky { box-shadow: 6px 0 12px -6px rgba(72, 54, 24, 0.22); }
+:root.theme-cosmos:not(.dark) .cw-signal-row:hover .aura-col-sticky { box-shadow: inset 2px 0 0 var(--gold), 6px 0 12px -6px rgba(72, 54, 24, 0.22); }
+:root.theme-cosmos:not(.dark) :is(.aura-card:hover, .aura-card:focus-visible) { box-shadow: 0 10px 28px rgba(72, 54, 24, 0.12), 0 0 0 1px rgba(var(--accent-rgb), 0.18); }
+/* 上游用半透明白提亮的面：浅色下改成淡淡的墨色 */
+:root.theme-cosmos:not(.dark) :is(.aura-proto-pill.is-muted, .aura-nq-proto-tag) { background: rgba(var(--ink-rgb), 0.05); }
+:root.theme-cosmos:not(.dark) :is(.aura-node-offer-bar, .aura-tel-card, .aura-mini-chip, .aura-node-nq-target-card) { background: rgba(255, 255, 255, 0.55); }
+:root.theme-cosmos:not(.dark) .chart-ref-tag { border-color: var(--hair); }
+:root.theme-cosmos:not(.dark) .aura-fluid-track { box-shadow: none; }
+/* 上游写死的浅色文字与状态绿 */
+:root.theme-cosmos:not(.dark) .tone-ice { color: var(--ice); }
+:root.theme-cosmos:not(.dark) :is(.aura-hdr-seg.is-asset.is-open, .aura-hdr-seg.is-asset:hover) { color: var(--gold); }
+:root.theme-cosmos:not(.dark) .chart-y-tick { color: var(--text-muted); }
+:root.theme-cosmos:not(.dark) .cw-cn-loss[data-tone="mild"] { color: var(--ember); }
+:root.theme-cosmos:not(.dark) .cw-cn-wave-lbl { color: var(--text-muted); }
+:root.theme-cosmos:not(.dark) :is(.aura-popover-badge, .aura-badge-live) { border-color: rgba(23, 122, 84, 0.3); background: rgba(23, 122, 84, 0.08); }
+:root.theme-cosmos:not(.dark) :is(.aura-dot.is-pulse, .cw-signal-core) { box-shadow: 0 0 6px rgba(23, 122, 84, 0.35); }
+/* 上游写死的状态色（绿、橙、红、蓝的半透明亮色）：浅色下换成对应的深色 */
+:root.theme-cosmos:not(.dark) .cw-cn-wave { color: rgba(23, 122, 84, 0.85); }
+:root.theme-cosmos:not(.dark) .aura-card:hover .cw-cn-wave[data-tone="good"] { color: var(--good); }
+:root.theme-cosmos:not(.dark) .cw-cn-wave[data-tone="bad"] { color: var(--signal); }
+:root.theme-cosmos:not(.dark) .cw-cn-seg[data-grade="good"] { background: rgba(23, 122, 84, 0.6); }
+:root.theme-cosmos:not(.dark) .aura-card:hover .cw-cn-seg[data-grade="good"] { background: rgba(23, 122, 84, 0.8); }
+:root.theme-cosmos:not(.dark) .cw-cn-seg[data-grade="mild"] { background: rgba(179, 77, 9, 0.6); }
+:root.theme-cosmos:not(.dark) .cw-cn-seg[data-grade="bad"] { background: var(--signal); box-shadow: none; }
+:root.theme-cosmos:not(.dark) .cw-cn-seg[data-grade="warn"] { box-shadow: none; }
+:root.theme-cosmos:not(.dark) .cw-cn-route[data-tier="optimized"] { border-color: rgba(42, 99, 189, 0.3); background: rgba(42, 99, 189, 0.07); }
+:root.theme-cosmos:not(.dark) .cw-cn-route[data-tier="weak"] { color: var(--ember); border-color: rgba(179, 77, 9, 0.28); background: rgba(179, 77, 9, 0.06); }
+:root.theme-cosmos:not(.dark) .cw-thist-out { background: linear-gradient(180deg, rgba(42, 99, 189, 0.78) 0%, rgba(42, 99, 189, 0.42) 100%); }
+:root.theme-cosmos:not(.dark) .aura-proto-pill:not(.is-muted, .cz-reason) { color: var(--ice); background: rgba(42, 99, 189, 0.08); border-color: rgba(42, 99, 189, 0.24); }
+:root.theme-cosmos:not(.dark) .aura-proto-pill.cz-reason { background: rgba(179, 77, 9, 0.06); }
+:root.theme-cosmos:not(.dark) .aura-node-nq-mini24-bar.is-good { background: rgba(23, 122, 84, 0.72); }
+:root.theme-cosmos:not(.dark) .aura-node-nq-mini24-bar.is-bad { background: var(--signal); }
+/* 资源条：亮色渐变在白底上发虚，末端收到各自的本色 */
+:root.theme-cosmos:not(.dark) .aura-fluid-fill.is-gold { background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.45) 0%, rgb(var(--accent-rgb)) 100%); }
+:root.theme-cosmos:not(.dark) .aura-fluid-fill.is-ice { background: linear-gradient(90deg, rgba(42, 99, 189, 0.4) 0%, var(--ice) 100%); }
+:root.theme-cosmos:not(.dark) .aura-fluid-fill.is-nebula { background: linear-gradient(90deg, rgba(107, 82, 194, 0.4) 0%, var(--nebula) 100%); }
+:root.theme-cosmos:not(.dark) .aura-fluid-fill.is-warn { background: linear-gradient(90deg, rgba(179, 77, 9, 0.45) 0%, var(--ember) 100%); }
+:root.theme-cosmos:not(.dark) .aura-fluid-fill.is-bad { background: linear-gradient(90deg, rgba(198, 47, 8, 0.5) 0%, var(--signal) 100%); }
+:root.theme-cosmos:not(.dark) .aura-fluid-tip { background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.85)); }
+
 /* ---- 动画开销 ----
    顶栏不做毛玻璃：它盖在星空画布上，画布每重画一帧，这一条模糊都要重算一遍。
    状态圆点的环绕光点只在悬停时挂动画：暂停着挂在每张卡片上也各占一个合成层。
    折线末端光晕不做无限呼吸：SVG 里的元素动透明度要整张图逐帧重绘。 */
-.aura-header { background: rgba(var(--base-rgb), 0.94); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.aura-header { background: rgba(var(--base-rgb), 0.96); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .cw-signal-orb::after { animation: none; }
 .aura-card:hover .cw-signal-orb::after, .cw-signal-row:hover .cw-signal-orb::after { animation: cw-orbit 2.4s linear infinite; }
 :where(:root.theme-cosmos) .chart-point-glow.is-live { animation: none; }
@@ -43,7 +130,7 @@
 .aura-hdr-action.cz-hdr-theme .probe-theme-chevron { width: 10px; height: 10px; opacity: 0.6; }
 .aura-hdr-action:hover, .aura-hdr-action.is-open, .aura-hdr-action[aria-expanded="true"] { border-color: rgba(var(--accent-rgb), 0.45); color: var(--gold); background: rgba(var(--accent-rgb), 0.07); }
 .aura-hdr-action:focus-visible { outline: 2px solid rgba(var(--accent-rgb), 0.7); outline-offset: 2px; }
-.aura-header-right .probe-passkey-error { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: max-content; max-width: 240px; padding: 7px 10px; border: 1px solid var(--hair-2); border-radius: 8px; background: rgba(var(--panel-rgb), 0.96); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6); color: var(--signal); font-size: 11.5px; font-style: normal; }
+.aura-header-right .probe-passkey-error { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: max-content; max-width: 240px; padding: 7px 10px; border: 1px solid var(--hair-2); border-radius: 8px; background: rgba(var(--panel-rgb), 0.96); box-shadow: var(--cz-pop-shadow); color: var(--signal); font-size: 11.5px; font-style: normal; }
 .aura-popover-item.cz-popover-row { cursor: default; }
 .aura-popover-item.cz-popover-row:hover { background: transparent; }
 .aura-popover-head .aura-hdr-eye { cursor: pointer; }
@@ -62,7 +149,7 @@
 .aura-empty { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 
 /* ---- 主题面板、许可证栏（公共组件）---- */
-:root.theme-cosmos .probe-theme-panel { --picker-bg: rgb(var(--panel-rgb)); --picker-fg: var(--text); --picker-muted: var(--text-muted); --picker-border: var(--hair-2); --picker-accent: var(--gold); border-radius: 10px; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.62); font-family: var(--font-sans); }
+:root.theme-cosmos .probe-theme-panel { --picker-bg: rgb(var(--panel-rgb)); --picker-fg: var(--text); --picker-muted: var(--text-muted); --picker-border: var(--hair-2); --picker-accent: var(--gold); border-radius: 10px; box-shadow: var(--cz-pop-shadow); font-family: var(--font-sans); }
 :root.theme-cosmos .probe-theme-panel .probe-theme-grid > button { border-radius: 6px; border-color: var(--hair); background: rgba(var(--ink-rgb), 0.025); }
 :root.theme-cosmos .probe-theme-panel .probe-theme-grid > button[aria-checked="true"] { border-color: rgba(var(--accent-rgb), 0.55); background: rgba(var(--accent-rgb), 0.1); color: var(--gold); }
 .aura-app .probe-license-bar.cz-license { position: relative; z-index: 2; width: 100%; max-width: 1320px; margin: 0 auto; padding: 14px 28px 22px; color: var(--text-muted); }

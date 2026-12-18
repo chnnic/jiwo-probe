@@ -475,7 +475,7 @@ interface MeteorState {
 }
 
 export const CosmicWebGL = memo(function CosmicWebGL({ routeKey, navDir, pageTransitions }: CosmicWebGLProps) {
-  const { quiet, sparse, eco, drift } = useThemeSettings();
+  const { quiet, sparse, eco, drift, light } = useThemeSettings();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const depthTextRef = useRef<HTMLSpanElement | null>(null);
   const warpCallbackRef = useRef<((dir: NavDirection, animate: boolean) => void) | null>(null);
@@ -543,9 +543,12 @@ export const CosmicWebGL = memo(function CosmicWebGL({ routeKey, navDir, pageTra
     let contextLost = false;
 
     const initResources = (): boolean => {
-      starProg = createProgram(gl, STAR_VERT, STAR_FRAG);
-      nebulaProg = createProgram(gl, NEBULA_VERT, NEBULA_FRAG);
-      lineProg = createProgram(gl, LINE_VERT, LINE_FRAG);
+      // 本站改动（浅色模式）：深色是往黑底上叠加发光；浅色改成从纸色里减掉颜色，星星画成墨点。
+      // 减的是星色的补色（1 - 0.5 × 星色），落在纸上就是同一色相的深色。
+      const ink = (source: string) => light ? source.replace("vec4(v_color *", "vec4((vec3(1.0) - v_color * 0.5) *") : source;
+      starProg = createProgram(gl, STAR_VERT, ink(STAR_FRAG));
+      nebulaProg = createProgram(gl, NEBULA_VERT, ink(NEBULA_FRAG));
+      lineProg = createProgram(gl, LINE_VERT, ink(LINE_FRAG));
       if (!starProg || !nebulaProg || !lineProg) return false;
 
       starVbo = gl.createBuffer();
@@ -595,7 +598,13 @@ export const CosmicWebGL = memo(function CosmicWebGL({ routeKey, navDir, pageTra
 
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-      gl.clearColor(0.039, 0.039, 0.043, 1.0);
+      if (light) {
+        gl.blendEquation(gl.FUNC_REVERSE_SUBTRACT);
+        gl.clearColor(0.961, 0.949, 0.922, 1.0);
+      } else {
+        gl.blendEquation(gl.FUNC_ADD);
+        gl.clearColor(0.039, 0.039, 0.043, 1.0);
+      }
       return true;
     };
 
@@ -969,7 +978,7 @@ export const CosmicWebGL = memo(function CosmicWebGL({ routeKey, navDir, pageTra
       if (nebulaProg) gl.deleteProgram(nebulaProg);
       if (lineProg) gl.deleteProgram(lineProg);
     };
-  }, [quiet, sparse, eco, drift]);
+  }, [quiet, sparse, eco, drift, light]);
 
   return (
     <div className="cw-stage" aria-hidden="true">

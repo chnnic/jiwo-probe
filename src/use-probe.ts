@@ -19,6 +19,8 @@ const THEME_OVERRIDE = 'mmwx-probe-theme-override'
 export const NEZHA_MODE_KEY = 'jiwo-nezha-mode'
 /** Pane 主题访客的明暗选择：light / dark；不存在表示跟随系统 */
 export const PANE_MODE_KEY = 'jiwo-pane-mode'
+/** 深空星海主题访客的明暗选择：light / dark / auto（跟随系统）；不存在表示跟随主控，主控没写后缀时用深色 */
+export const COSMOS_MODE_KEY = 'jiwo-cosmos-mode'
 let runtimeBackground: ProbeBackgroundAppearance | undefined
 let runtimePingGroups = DEFAULT_PING_GROUP_CONFIG
 let runtimeNetworkSpeedUnit = DEFAULT_NETWORK_SPEED_UNIT
@@ -249,8 +251,12 @@ export function applyAppearance(input?: ProbeAppearance) {
     // 喵星工坊只有一套深色的像素机房，不看访客和主控的明暗设置；挂 dark 让公共弹层（主题面板等）也用深色
     dark = true
   } else if (theme === 'cosmos') {
-    // 深空星海只有一套深色配色（主色由访客在主题里选）；挂 dark 让公共弹层也用深色
-    dark = true
+    // 深空星海：访客选的明暗（jiwo-cosmos-mode）优先，auto 跟随系统；主控写 cosmos-light / cosmos-dark 固定明暗；
+    // 都没有时用原主题的深色。dark 类同时决定公共弹层（主题面板等）的明暗
+    const saved = getCosmosMode()
+    if (saved === 'light' || saved === 'dark') dark = saved === 'dark'
+    else if (saved === 'auto') dark = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches
+    else dark = parsed.light !== true
   } else if (theme === 'pane') {
     // Pane 主题：访客手动选的明暗（jiwo-pane-mode）优先；主控写 pane-light / pane-dark 固定明暗；都没有时跟随系统
     const saved = (() => { try { return localStorage.getItem(PANE_MODE_KEY) } catch { return null } })()
@@ -382,6 +388,23 @@ export function getPaneMode(): 'light' | 'dark' | null {
   try {
     const saved = localStorage.getItem(PANE_MODE_KEY)
     return saved === 'light' || saved === 'dark' ? saved : null
+  } catch {
+    return null
+  }
+}
+
+export type CosmosMode = 'light' | 'dark' | 'auto'
+
+/** 深空星海主题：访客选浅色 / 深色 / 跟随系统 */
+export function setCosmosMode(mode: CosmosMode) {
+  try { localStorage.setItem(COSMOS_MODE_KEY, mode) } catch { /* 隐私模式下只在本页生效 */ }
+  applyAppearance()
+}
+
+export function getCosmosMode(): CosmosMode | null {
+  try {
+    const saved = localStorage.getItem(COSMOS_MODE_KEY)
+    return saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : null
   } catch {
     return null
   }

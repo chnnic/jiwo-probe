@@ -67,8 +67,8 @@ function ThroughputWave({ overview }: { overview: CosmosOverview }) {
             <stop offset="0%" stopColor="var(--gold)" stopOpacity="0.28" /><stop offset="65%" stopColor="var(--gold)" stopOpacity="0.06" /><stop offset="100%" stopColor="var(--gold)" stopOpacity="0" />
           </linearGradient>
         </defs>
-        <line x1="0" y1="20" x2="240" y2="20" stroke="rgba(238, 233, 223, 0.06)" strokeWidth="0.75" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />
-        <line x1="0" y1="36.5" x2="240" y2="36.5" stroke="rgba(238, 233, 223, 0.09)" strokeWidth="0.75" vectorEffect="non-scaling-stroke" />
+        <line x1="0" y1="20" x2="240" y2="20" stroke="rgba(var(--ink-rgb), 0.06)" strokeWidth="0.75" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />
+        <line x1="0" y1="36.5" x2="240" y2="36.5" stroke="rgba(var(--ink-rgb), 0.09)" strokeWidth="0.75" vectorEffect="non-scaling-stroke" />
         {inbound.area && <path d={inbound.area} fill={`url(#czWaveArea-${uid})`} />}
         {outbound.line && <path d={outbound.line} fill="none" stroke="var(--ice)" strokeOpacity="0.82" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
         {inbound.line && <path d={inbound.line} fill="none" stroke="var(--gold)" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}

@@ -23,6 +23,11 @@ interface StarMapGlobeProps {
   onSelectRegion: (key: string) => void;
 }
 
+// 本站改动（浅色模式）：画布上的颜色原来是写死的琥珀色加浅色字，这里收成两套调色板，按明暗取用。
+// 各项是 "r, g, b"：base / core 球体底色，accent 主色，glow / hot 高亮（深色下更亮，浅色下更深），ink 经纬线与文字。
+const GLOBE_DARK = { base: "10, 10, 11", core: "24, 21, 18", accent: "240, 179, 90", glow: "255, 230, 180", hot: "255, 246, 224", ink: "238, 233, 223", pin: "#f5c470", pinHot: "#fff4dc" };
+const GLOBE_LIGHT = { base: "250, 247, 240", core: "255, 253, 247", accent: "176, 112, 22", glow: "132, 78, 8", hot: "96, 54, 4", ink: "38, 33, 26", pin: "#b07016", pinHot: "#7a4606" };
+
 const FALLBACK_ANCHORS: Record<string, MapCoordinate> = {
   CN: [104.2, 35.8],
   HK: [114.17, 22.32],
@@ -277,7 +282,7 @@ export const StarMapGlobe = memo(function StarMapGlobe({
   onInteractionStart,
   onSelectRegion,
 }: StarMapGlobeProps) {
-  const { quiet, eco, rotation } = useThemeSettings();
+  const { quiet, eco, rotation, light } = useThemeSettings();
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const mapModRef = useRef<CosmosMapModule | null>(cachedMapMod);
@@ -388,6 +393,7 @@ export const StarMapGlobe = memo(function StarMapGlobe({
 
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let reducedMotion = quiet || motion.matches;
+    const P = light ? GLOBE_LIGHT : GLOBE_DARK;
 
     let visible = true;
 
@@ -450,10 +456,10 @@ export const StarMapGlobe = memo(function StarMapGlobe({
       R = Math.min(w * 0.44, h * 0.45);
 
       const halo = ctx.createRadialGradient(cx, cy, R * 0.52, cx, cy, R * 1.18);
-      halo.addColorStop(0, "rgba(10, 10, 11, 0.36)");
-      halo.addColorStop(0.76, "rgba(240, 179, 90, 0.045)");
-      halo.addColorStop(0.88, "rgba(240, 179, 90, 0.11)");
-      halo.addColorStop(1, "rgba(240, 179, 90, 0)");
+      halo.addColorStop(0, `rgba(${P.base}, 0.36)`);
+      halo.addColorStop(0.76, `rgba(${P.accent}, 0.045)`);
+      halo.addColorStop(0.88, `rgba(${P.accent}, 0.11)`);
+      halo.addColorStop(1, `rgba(${P.accent}, 0)`);
       haloGrad = halo;
 
       const sphereBg = ctx.createRadialGradient(
@@ -464,22 +470,23 @@ export const StarMapGlobe = memo(function StarMapGlobe({
         cy,
         R,
       );
-      sphereBg.addColorStop(0, "rgba(24, 21, 18, 0.32)");
-      sphereBg.addColorStop(0.75, "rgba(10, 10, 11, 0.52)");
-      sphereBg.addColorStop(1, "rgba(240, 179, 90, 0.09)");
+      sphereBg.addColorStop(0, `rgba(${P.core}, 0.32)`);
+      sphereBg.addColorStop(0.75, `rgba(${P.base}, 0.52)`);
+      sphereBg.addColorStop(1, `rgba(${P.accent}, 0.09)`);
       sphereBgGrad = sphereBg;
 
       const rim = ctx.createLinearGradient(cx + R, cy - R, cx - R, cy + R);
-      rim.addColorStop(0, "rgba(255, 232, 186, 0.55)");
-      rim.addColorStop(0.45, "rgba(240, 179, 90, 0.22)");
-      rim.addColorStop(1, "rgba(238, 233, 223, 0.08)");
+      rim.addColorStop(0, `rgba(${P.glow}, 0.55)`);
+      rim.addColorStop(0.45, `rgba(${P.accent}, 0.22)`);
+      rim.addColorStop(1, `rgba(${P.ink}, 0.08)`);
       rimGrad = rim;
     };
 
     const resize = () => {
       const rect = wrapRef.current?.getBoundingClientRect();
       if (!rect || rect.width < 40 || rect.height < 40) return;
-      const nextDpr = Math.min(eco ? 1 : 2, window.devicePixelRatio || 1);
+      // 本站改动：省电档只限帧率，不降像素比（地球只有三四百像素见方，按 1 倍画在高分屏上发糊）
+      const nextDpr = Math.min(2, window.devicePixelRatio || 1);
       if (haloGrad && rect.width === w && rect.height === h && nextDpr === dpr) return;
       w = rect.width;
       h = rect.height;
@@ -558,7 +565,7 @@ export const StarMapGlobe = memo(function StarMapGlobe({
       ctx.translate(cx, cy);
       ctx.rotate(-0.28);
       ctx.scale(1, 0.27);
-      ctx.strokeStyle = "rgba(240, 179, 90, 0.13)";
+      ctx.strokeStyle = `rgba(${P.accent}, 0.13)`;
       ctx.lineWidth = 1;
       ctx.setLineDash([2, 5]);
       ctx.beginPath();
@@ -581,7 +588,7 @@ export const StarMapGlobe = memo(function StarMapGlobe({
 
       // Whisper-thin graticule (precomputed unit vectors, batched into 2 strokes)
       ctx.lineWidth = 0.65;
-      ctx.strokeStyle = "rgba(238, 233, 223, 0.052)";
+      ctx.strokeStyle = `rgba(${P.ink}, 0.052)`;
       ctx.beginPath();
       for (let p = 0; p < GRATICULE_PARALLELS.length; p++) {
         const para = GRATICULE_PARALLELS[p];
@@ -639,7 +646,7 @@ export const StarMapGlobe = memo(function StarMapGlobe({
       const eq = GRATICULE_PARALLELS[2]; // lat === 0
       if (eq) {
         const pts = eq.pts;
-        ctx.strokeStyle = "rgba(240, 179, 90, 0.13)";
+        ctx.strokeStyle = `rgba(${P.accent}, 0.13)`;
         ctx.beginPath();
         let pen = false;
         for (let i = 0; i < pts.length; i += 3) {
@@ -705,8 +712,8 @@ export const StarMapGlobe = memo(function StarMapGlobe({
           }
         }
         if (hasInactive) {
-          ctx.fillStyle = "rgba(238, 233, 223, 0.035)";
-          ctx.strokeStyle = "rgba(238, 233, 223, 0.15)";
+          ctx.fillStyle = `rgba(${P.ink}, 0.035)`;
+          ctx.strokeStyle = `rgba(${P.ink}, 0.15)`;
           ctx.lineWidth = 0.65;
           ctx.fill();
           ctx.stroke();
@@ -747,11 +754,11 @@ export const StarMapGlobe = memo(function StarMapGlobe({
           if (!hasVisible) continue;
           const fillA = 0.16 + fw * 0.15;
           const strokeA = 0.46 + fw * 0.28;
-          ctx.fillStyle = `rgba(240, 179, 90, ${fillA.toFixed(3)})`;
+          ctx.fillStyle = `rgba(${P.accent}, ${fillA.toFixed(3)})`;
           ctx.strokeStyle =
             fw > 0.35
-              ? `rgba(255, 224, 166, ${strokeA.toFixed(3)})`
-              : `rgba(240, 179, 90, ${strokeA.toFixed(3)})`;
+              ? `rgba(${P.glow}, ${strokeA.toFixed(3)})`
+              : `rgba(${P.accent}, ${strokeA.toFixed(3)})`;
           ctx.lineWidth = 0.85 + fw * 0.25;
           ctx.fill();
           ctx.stroke();
@@ -803,7 +810,7 @@ export const StarMapGlobe = memo(function StarMapGlobe({
             }
           }
         }
-        ctx.strokeStyle = "rgba(240, 179, 90, 0.28)";
+        ctx.strokeStyle = `rgba(${P.accent}, 0.28)`;
         ctx.lineWidth = 1;
         ctx.stroke();
 
@@ -826,7 +833,7 @@ export const StarMapGlobe = memo(function StarMapGlobe({
                 const limbFade = Math.max(0, Math.min(1, (pt.z + 0.04) / 0.16));
                 const segAlpha = env * limbFade * frac * frac * 0.85;
                 if (segAlpha > 0.015) {
-                  ctx.strokeStyle = `rgba(255, 228, 170, ${segAlpha.toFixed(3)})`;
+                  ctx.strokeStyle = `rgba(${P.glow}, ${segAlpha.toFixed(3)})`;
                   ctx.lineWidth = 0.65 + frac * 1.45;
                   ctx.beginPath();
                   ctx.moveTo(prevPt.x, prevPt.y);
@@ -851,15 +858,15 @@ export const StarMapGlobe = memo(function StarMapGlobe({
                   prevPt.y,
                   glowR,
                 );
-                cometGlow.addColorStop(0, `rgba(255, 240, 206, ${(0.78 * headAlpha).toFixed(3)})`);
-                cometGlow.addColorStop(0.45, `rgba(240, 179, 90, ${(0.34 * headAlpha).toFixed(3)})`);
-                cometGlow.addColorStop(1, "rgba(240, 179, 90, 0)");
+                cometGlow.addColorStop(0, `rgba(${P.hot}, ${(0.78 * headAlpha).toFixed(3)})`);
+                cometGlow.addColorStop(0.45, `rgba(${P.accent}, ${(0.34 * headAlpha).toFixed(3)})`);
+                cometGlow.addColorStop(1, `rgba(${P.accent}, 0)`);
                 ctx.fillStyle = cometGlow;
                 ctx.beginPath();
                 ctx.arc(prevPt.x, prevPt.y, glowR, 0, Math.PI * 2);
                 ctx.fill();
 
-                ctx.fillStyle = `rgba(255, 248, 232, ${(0.96 * headAlpha).toFixed(3)})`;
+                ctx.fillStyle = `rgba(${P.hot}, ${(0.96 * headAlpha).toFixed(3)})`;
                 ctx.beginPath();
                 ctx.arc(prevPt.x, prevPt.y, 1.7, 0, Math.PI * 2);
                 ctx.fill();
@@ -885,7 +892,7 @@ export const StarMapGlobe = memo(function StarMapGlobe({
 
         if (pt.z < 0) {
           const backAlpha = Math.max(0.05, 0.14 * (1 + pt.z));
-          ctx.fillStyle = `rgba(240, 179, 90, ${backAlpha.toFixed(3)})`;
+          ctx.fillStyle = `rgba(${P.accent}, ${backAlpha.toFixed(3)})`;
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, 1.5, 0, Math.PI * 2);
           ctx.fill();
@@ -897,15 +904,15 @@ export const StarMapGlobe = memo(function StarMapGlobe({
         const glow = ctx.createRadialGradient(pt.x, pt.y, 0.8, pt.x, pt.y, haloR);
         glow.addColorStop(
           0,
-          `rgba(255, 232, 184, ${((0.52 + fw * 0.24) * limbVis).toFixed(3)})`,
+          `rgba(${P.glow}, ${((0.52 + fw * 0.24) * limbVis).toFixed(3)})`,
         );
-        glow.addColorStop(1, "rgba(240, 179, 90, 0)");
+        glow.addColorStop(1, `rgba(${P.accent}, 0)`);
         ctx.fillStyle = glow;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, haloR, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = fw > 0.4 ? "#fff4dc" : "#f5c470";
+        ctx.fillStyle = fw > 0.4 ? P.pinHot : P.pin;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, 2.45 + fw * 0.8, 0, Math.PI * 2);
         ctx.fill();
@@ -915,8 +922,8 @@ export const StarMapGlobe = memo(function StarMapGlobe({
           ctx.font = `500 10px "JetBrains Mono", ui-monospace, monospace`;
           ctx.fillStyle =
             fw > 0.4
-              ? `rgba(255, 240, 210, ${(0.96 * textVis).toFixed(3)})`
-              : `rgba(238, 233, 223, ${((0.46 + pt.z * 0.38) * textVis).toFixed(3)})`;
+              ? `rgba(${P.hot}, ${(0.96 * textVis).toFixed(3)})`
+              : `rgba(${P.ink}, ${((0.46 + pt.z * 0.38) * textVis).toFixed(3)})`;
           ctx.fillText(entry.key, pt.x + 6, pt.y + 3.5);
         }
       }
@@ -946,7 +953,7 @@ export const StarMapGlobe = memo(function StarMapGlobe({
           bctx.clearRect(0, 0, w, h);
 
           // Subtle map reticle lines
-          bctx.strokeStyle = "rgba(238, 233, 223, 0.05)";
+          bctx.strokeStyle = `rgba(${P.ink}, 0.05)`;
           bctx.lineWidth = 0.65;
           bctx.beginPath();
           for (let i = 1; i <= 3; i++) {
@@ -971,8 +978,8 @@ export const StarMapGlobe = memo(function StarMapGlobe({
               }
             }
           }
-          bctx.fillStyle = "rgba(238, 233, 223, 0.03)";
-          bctx.strokeStyle = "rgba(238, 233, 223, 0.13)";
+          bctx.fillStyle = `rgba(${P.ink}, 0.03)`;
+          bctx.strokeStyle = `rgba(${P.ink}, 0.13)`;
           bctx.lineWidth = 0.6;
           bctx.fill();
           bctx.stroke();
@@ -1003,11 +1010,11 @@ export const StarMapGlobe = memo(function StarMapGlobe({
             ctx.closePath();
           }
         }
-        ctx.fillStyle = `rgba(240, 179, 90, ${(0.14 + fw * 0.15).toFixed(3)})`;
+        ctx.fillStyle = `rgba(${P.accent}, ${(0.14 + fw * 0.15).toFixed(3)})`;
         ctx.strokeStyle =
           fw > 0.35
-            ? `rgba(255, 224, 166, ${(0.44 + fw * 0.28).toFixed(3)})`
-            : `rgba(240, 179, 90, ${(0.44 + fw * 0.26).toFixed(3)})`;
+            ? `rgba(${P.glow}, ${(0.44 + fw * 0.28).toFixed(3)})`
+            : `rgba(${P.accent}, ${(0.44 + fw * 0.26).toFixed(3)})`;
         ctx.lineWidth = 0.75 + fw * 0.25;
         ctx.fill();
         ctx.stroke();
@@ -1031,7 +1038,7 @@ export const StarMapGlobe = memo(function StarMapGlobe({
           const mx = (hub.x + peer.x) / 2;
           const my = Math.min(hub.y, peer.y) - Math.min(34, Math.hypot(peer.x - hub.x, peer.y - hub.y) * 0.2);
 
-          ctx.strokeStyle = "rgba(240, 179, 90, 0.28)";
+          ctx.strokeStyle = `rgba(${P.accent}, 0.28)`;
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(hub.x, hub.y);
@@ -1051,7 +1058,7 @@ export const StarMapGlobe = memo(function StarMapGlobe({
               if (prevPt) {
                 const segAlpha = env * frac * frac * 0.85;
                 if (segAlpha > 0.015) {
-                  ctx.strokeStyle = `rgba(255, 228, 170, ${segAlpha.toFixed(3)})`;
+                  ctx.strokeStyle = `rgba(${P.glow}, ${segAlpha.toFixed(3)})`;
                   ctx.lineWidth = 0.65 + frac * 1.4;
                   ctx.lineCap = "round";
                   ctx.beginPath();
@@ -1066,15 +1073,15 @@ export const StarMapGlobe = memo(function StarMapGlobe({
             if (prevPt && env > 0.02) {
               const glowR = 5.2;
               const cometGlow = ctx.createRadialGradient(prevPt.x, prevPt.y, 0.4, prevPt.x, prevPt.y, glowR);
-              cometGlow.addColorStop(0, `rgba(255, 240, 206, ${(0.78 * env).toFixed(3)})`);
-              cometGlow.addColorStop(0.45, `rgba(240, 179, 90, ${(0.34 * env).toFixed(3)})`);
-              cometGlow.addColorStop(1, "rgba(240, 179, 90, 0)");
+              cometGlow.addColorStop(0, `rgba(${P.hot}, ${(0.78 * env).toFixed(3)})`);
+              cometGlow.addColorStop(0.45, `rgba(${P.accent}, ${(0.34 * env).toFixed(3)})`);
+              cometGlow.addColorStop(1, `rgba(${P.accent}, 0)`);
               ctx.fillStyle = cometGlow;
               ctx.beginPath();
               ctx.arc(prevPt.x, prevPt.y, glowR, 0, Math.PI * 2);
               ctx.fill();
 
-              ctx.fillStyle = `rgba(255, 248, 232, ${(0.96 * env).toFixed(3)})`;
+              ctx.fillStyle = `rgba(${P.hot}, ${(0.96 * env).toFixed(3)})`;
               ctx.beginPath();
               ctx.arc(prevPt.x, prevPt.y, 1.65, 0, Math.PI * 2);
               ctx.fill();
@@ -1096,14 +1103,14 @@ export const StarMapGlobe = memo(function StarMapGlobe({
 
         const haloR = (5.8 + fw * 2.4) + pulse * 2;
         const glow = ctx.createRadialGradient(x, y, 0.8, x, y, haloR);
-        glow.addColorStop(0, `rgba(255, 232, 184, ${(0.54 + fw * 0.24).toFixed(3)})`);
-        glow.addColorStop(1, "rgba(240, 179, 90, 0)");
+        glow.addColorStop(0, `rgba(${P.glow}, ${(0.54 + fw * 0.24).toFixed(3)})`);
+        glow.addColorStop(1, `rgba(${P.accent}, 0)`);
         ctx.fillStyle = glow;
         ctx.beginPath();
         ctx.arc(x, y, haloR, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = fw > 0.4 ? "#fff4dc" : "#f5c470";
+        ctx.fillStyle = fw > 0.4 ? P.pinHot : P.pin;
         ctx.beginPath();
         ctx.arc(x, y, 2.4 + fw * 0.7, 0, Math.PI * 2);
         ctx.fill();
@@ -1180,7 +1187,7 @@ export const StarMapGlobe = memo(function StarMapGlobe({
       io.disconnect();
       ro.disconnect();
     };
-  }, [is3D, regionMap.arcs, rotation, quiet, eco]);
+  }, [is3D, regionMap.arcs, rotation, quiet, eco, light]);
 
   const hitTestPin = (clientX: number, clientY: number): ScreenPin | null => {
     const rect = canvasRef.current?.getBoundingClientRect();

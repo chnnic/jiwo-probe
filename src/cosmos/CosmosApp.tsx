@@ -8,7 +8,7 @@ import { ThemeSelect } from '../ThemePicker'
 import { PasskeyLogin } from '../PasskeyLogin'
 import { Twemoji } from '../Twemoji'
 import { ProbeLicenseBar } from '../components/ProbeLicenseBar'
-import { getThemeOverride, useProbe } from '../use-probe'
+import { applyAppearance, getCosmosMode, getThemeOverride, setCosmosMode, useProbe, type CosmosMode } from '../use-probe'
 import { isStale, staleDataLabel, snapshotHintLabel } from '../stale-data'
 import { computeRemainingValue, formatMoney } from '../value'
 import { upcomingExpiries } from '../renewal'
@@ -44,16 +44,16 @@ function BrandMark() {
   return <svg viewBox="0 0 24 24" className="aura-brand-mark" aria-hidden="true">
     <defs>
       <linearGradient id={`czRing-${uid}`} x1="100%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stopColor="#ffe7ba" stopOpacity="0.98" /><stop offset="48%" stopColor="#f0b35a" stopOpacity="0.62" /><stop offset="100%" stopColor="#f0b35a" stopOpacity="0.14" />
+        <stop offset="0%" stopColor="var(--cz-brand-hi)" stopOpacity="0.98" /><stop offset="48%" stopColor="var(--cz-brand)" stopOpacity="0.62" /><stop offset="100%" stopColor="var(--cz-brand)" stopOpacity="0.14" />
       </linearGradient>
       <linearGradient id={`czCrescent-${uid}`} x1="100%" y1="0%" x2="15%" y2="90%">
-        <stop offset="0%" stopColor="#fff0cf" stopOpacity="1" /><stop offset="55%" stopColor="#f0b35a" stopOpacity="0.94" /><stop offset="100%" stopColor="#d98732" stopOpacity="0.35" />
+        <stop offset="0%" stopColor="var(--cz-brand-hi)" stopOpacity="1" /><stop offset="55%" stopColor="var(--cz-brand)" stopOpacity="0.94" /><stop offset="100%" stopColor="var(--cz-brand-lo)" stopOpacity="0.35" />
       </linearGradient>
     </defs>
     <circle cx="12" cy="12" r="9.4" fill="none" stroke={`url(#czRing-${uid})`} strokeWidth="1.25" />
     <circle cx="12" cy="12" r="6.7" fill={`url(#czCrescent-${uid})`} />
     <circle cx="10.45" cy="13.35" r="6.15" fill="var(--bg)" />
-    <circle cx="18.6" cy="5.4" r="1.25" fill="#fff2d6" />
+    <circle cx="18.6" cy="5.4" r="1.25" fill="var(--cz-brand-hi)" />
   </svg>
 }
 
@@ -184,14 +184,24 @@ function TelemetryDock({ data, overview, issues, error, fromSnapshot, routeId }:
 }
 
 /** 主色和动效：访客本机的选择 */
-function SettingsMenu({ accent, motion, onAccent, onMotion, routeId }: { accent: CosmosAccent; motion: CosmosMotion; onAccent: (value: CosmosAccent) => void; onMotion: (value: CosmosMotion) => void; routeId: string }) {
+const COSMOS_MODES: { key: CosmosMode; label: string }[] = [{ key: 'dark', label: '深色' }, { key: 'light', label: '浅色' }, { key: 'auto', label: '自动' }]
+
+function SettingsMenu({ accent, motion, mode, onAccent, onMotion, onMode, routeId }: {
+  accent: CosmosAccent; motion: CosmosMotion; mode: CosmosMode
+  onAccent: (value: CosmosAccent) => void; onMotion: (value: CosmosMotion) => void; onMode: (value: CosmosMode) => void; routeId: string
+}) {
   const menu = usePopover(routeId)
   return <div ref={menu.wrap} className="aura-health-wrap">
-    <button type="button" className={`aura-hdr-action cz-hdr-icon ${menu.open ? 'is-open' : ''}`} aria-expanded={menu.open} aria-haspopup="dialog" title="主色与动效" aria-label="主色与动效" onClick={menu.toggle}>
+    <button type="button" className={`aura-hdr-action cz-hdr-icon ${menu.open ? 'is-open' : ''}`} aria-expanded={menu.open} aria-haspopup="dialog" title="外观设置" aria-label="外观设置" onClick={menu.toggle}>
       <SlidersHorizontal size={13} />
     </button>
-    <Popover state={menu} label="主色与动效" className="cz-settings">
+    <Popover state={menu} label="外观设置" className="cz-settings">
       <div className="aura-popover-head"><span className="aura-popover-title">外观</span></div>
+      <div className="aura-popover-sub">明暗</div>
+      <div className="cz-swatches" role="radiogroup" aria-label="明暗">
+        {COSMOS_MODES.map((item) => <button key={item.key} type="button" role="radio" aria-checked={mode === item.key} className={`cz-swatch ${mode === item.key ? 'is-active' : ''}`}
+          title={item.key === 'auto' ? '跟随系统的浅色 / 深色' : undefined} onClick={() => onMode(item.key)}>{item.label}</button>)}
+      </div>
       <div className="aura-popover-sub">主色</div>
       <div className="cz-swatches" role="radiogroup" aria-label="主色">
         {COSMOS_ACCENTS.map((item) => <button key={item.key} type="button" role="radio" aria-checked={accent === item.key} className={`cz-swatch ${accent === item.key ? 'is-active' : ''}`} onClick={() => onAccent(item.key)}>
@@ -207,9 +217,10 @@ function SettingsMenu({ accent, motion, onAccent, onMotion, routeId }: { accent:
   </div>
 }
 
-function Header({ data, route, overview, issues, error, fromSnapshot, forwardEnabled, accent, motion, onAccent, onMotion, onThemeChange }: {
+function Header({ data, route, overview, issues, error, fromSnapshot, forwardEnabled, accent, motion, mode, onAccent, onMotion, onMode, onThemeChange }: {
   data: ProbePayload; route: Route; overview: CosmosOverview; issues: CosmosIssue[]; error?: string; fromSnapshot: boolean; forwardEnabled: boolean
-  accent: CosmosAccent; motion: CosmosMotion; onAccent: (value: CosmosAccent) => void; onMotion: (value: CosmosMotion) => void; onThemeChange: (name: ThemeName | null) => void
+  accent: CosmosAccent; motion: CosmosMotion; mode: CosmosMode
+  onAccent: (value: CosmosAccent) => void; onMotion: (value: CosmosMotion) => void; onMode: (value: CosmosMode) => void; onThemeChange: (name: ThemeName | null) => void
 }) {
   const title = data.title?.trim() || 'Jiwo Probe'
   const nav = useRef<HTMLElement>(null)
@@ -262,7 +273,7 @@ function Header({ data, route, overview, issues, error, fromSnapshot, forwardEna
       </div>
       <div className="aura-header-right">
         <TelemetryDock data={data} overview={overview} issues={issues} error={error} fromSnapshot={fromSnapshot} routeId={routeId} />
-        <SettingsMenu accent={accent} motion={motion} onAccent={onAccent} onMotion={onMotion} routeId={routeId} />
+        <SettingsMenu accent={accent} motion={motion} mode={mode} onAccent={onAccent} onMotion={onMotion} onMode={onMode} routeId={routeId} />
         <ThemeSelect value={getThemeOverride()} onChange={onThemeChange} buttonClassName="aura-hdr-action cz-hdr-theme" />
         <PasskeyLogin buttonClassName="aura-hdr-action cz-hdr-icon" iconSize={13} />
       </div>
@@ -312,7 +323,19 @@ export default function CosmosApp({ data, error, onThemeChange }: { data: ProbeP
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
-  const settings = useMemo(() => buildSettings(accent, motion, { showGlobe: data.show_globe !== false }), [accent, motion, data.show_globe])
+  // 明暗：实际生效的是 <html> 上的 dark 类（applyAppearance 按访客选择、主控主题名后缀、系统设置算出来）
+  const [savedMode, setSavedMode] = useState<CosmosMode | null>(getCosmosMode)
+  const [, setSchemeTick] = useState(0)
+  useEffect(() => {
+    const media = window.matchMedia?.('(prefers-color-scheme: dark)')
+    if (!media) return
+    const listener = () => { if (getCosmosMode() === 'auto') { applyAppearance(); setSchemeTick((value) => value + 1) } }
+    media.addEventListener('change', listener)
+    return () => media.removeEventListener('change', listener)
+  }, [])
+  const light = !document.documentElement.classList.contains('dark')
+  const mode: CosmosMode = savedMode ?? (light ? 'light' : 'dark')
+  const settings = useMemo(() => buildSettings(accent, motion, { showGlobe: data.show_globe !== false, light }), [accent, motion, data.show_globe, light])
   useLayoutEffect(() => applySettings(settings), [settings])
   const overview = useMemo(() => cosmosOverview(servers), [servers])
   const issues = useMemo(() => attentionList(servers), [servers])
@@ -325,7 +348,8 @@ export default function CosmosApp({ data, error, onThemeChange }: { data: ProbeP
     <div className="aura-app">
       <CosmicWebGL routeKey={routeKey(shown)} navDir={navDir} pageTransitions={!settings.staticMotion} />
       <Header data={data} route={shown} overview={overview} issues={issues} error={error} fromSnapshot={fromSnapshot} forwardEnabled={forwardEnabled}
-        accent={accent} motion={motion} onThemeChange={onThemeChange}
+        accent={accent} motion={motion} mode={mode} onThemeChange={onThemeChange}
+        onMode={(value) => { setCosmosMode(value); setSavedMode(value) }}
         onAccent={(value) => { saveSetting(COSMOS_ACCENT_KEY, value); setAccent(value) }}
         onMotion={(value) => { saveSetting(COSMOS_MOTION_KEY, value); setMotion(value) }} />
       <ConnectionBanner error={error} updatedAt={updatedAt} fromSnapshot={fromSnapshot} />

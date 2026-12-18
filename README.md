@@ -61,8 +61,10 @@
 | [<img src="docs/screenshots/mono-light.png" alt="素墨浅色" width="100%">](docs/screenshots/mono-light.png) | [<img src="docs/screenshots/mono-dark.png" alt="素墨深色" width="100%">](docs/screenshots/mono-dark.png) |
 | **喵星工坊** | **经典 · 扁平（浅色）** |
 | [<img src="docs/screenshots/pixel-room.png" alt="喵星工坊" width="100%">](docs/screenshots/pixel-room.png) | [<img src="docs/screenshots/flat.png" alt="经典扁平主题" width="100%">](docs/screenshots/flat.png) |
-| **深空星海** | **手机端 · LuminaPlus Paper** |
-| [<img src="docs/screenshots/cosmos.png" alt="深空星海" width="100%">](docs/screenshots/cosmos.png) | <p align="center"><a href="docs/screenshots/mobile-luminaplus.png"><img src="docs/screenshots/mobile-luminaplus.png" alt="手机端 LuminaPlus Paper" width="220"></a></p> |
+| **深空星海 · 深色** | **深空星海 · 浅色** |
+| [<img src="docs/screenshots/cosmos.png" alt="深空星海深色" width="100%">](docs/screenshots/cosmos.png) | [<img src="docs/screenshots/cosmos-light.png" alt="深空星海浅色" width="100%">](docs/screenshots/cosmos-light.png) |
+| **手机端 · LuminaPlus Paper** | |
+| <p align="center"><a href="docs/screenshots/mobile-luminaplus.png"><img src="docs/screenshots/mobile-luminaplus.png" alt="手机端 LuminaPlus Paper" width="220"></a></p> | |
 
 与原版的差异（定制增强）：
 
@@ -222,15 +224,16 @@ Lumina 的普通浅色／暗色使用 Claude Paper 纸面布局与莫兰迪配�
 
 黑曜石底色、WebGL 星空和星图地球的整页主题（2026-12-18），移植自 DStatus 的主题 [Obsidian Cosmos](https://github.com/CarterLeo652/dstatus-theme-obsidian-cosmos)（MIT，Copyright (c) 2026 Colex，移植版本 `724f4eb`）。星空、地球、图表、下拉框等组件和样式表取自原主题；原主题建在 DStatus 的主题 SDK 上，页面部分照 Jiwo 的数据重新写。来源说明和许可证全文见 [`src/cosmos/NOTICE.md`](src/cosmos/NOTICE.md)。首页、服务器详情、转发链三页和所有弹层（遥测、外观、主题菜单、下拉框、登录提示）都是这套主题自己的样子，不套用其他主题的页面。
 
-- 从右上角主题菜单选择 **深空星海**；主控主题名填 `cosmos`（原主题全名 `obsidian-cosmos` 也认）。只有一套深色配色，没有明暗后缀，不使用自定义背景图。
+- 从右上角主题菜单选择 **深空星海**；主控主题名填 `cosmos`（原主题全名 `obsidian-cosmos` 也认）是原主题的深色，`cosmos-light` / `cosmos-dark` 固定浅色或深色。不使用自定义背景图。
+- 浅色模式（2026-12-18，本站加的，原主题只有深色）：暖白纸面配深琥珀主色；星空从「黑底上发光」改成「纸上的墨点」（同一套星图，颜色取补色后从纸色里减掉），地球、图表、状态色各有一套加深的颜色，文字在纸面上的对比度都在 4.5:1 以上。
 - 顶栏：站点名、首页 / 转发链导航（主控公开了转发链才有）、集群遥测（在线台数，点开看 CPU / 内存 / 延迟均值、离线和需关注的节点；剩余价值与近期到期，金额可隐藏）、外观、主题菜单、Passkey 登录。
-- 外观（访客自己的选择，记在本浏览器）：主色 星金 / 冰蓝 / 星紫；动效 完整 / 精简（背景和地球不再自己动）/ 静止（再关掉切页和过渡）。系统开了「减少动态效果」时按静止处理。原主题这些由站长在 DStatus 后台设置，本站没有主题后台。
+- 外观（访客自己的选择，记在本浏览器，优先于主控）：明暗 深色 / 浅色 / 自动（跟随系统）；主色 星金 / 冰蓝 / 星紫；动效 完整 / 精简（背景和地球不再自己动）/ 静止（再关掉切页和过渡）。系统开了「减少动态效果」时按静止处理。原主题这些由站长在 DStatus 后台设置，本站没有主题后台。
 - 首页：在线台数大字、需关注的节点（离线、资源 80% 起、周期流量将用尽、丢包与延迟偏高、3 天内到期）、地区标签和星图地球（点地区筛选；主控关了地区分布 `show_globe` 时不显示），CPU / 内存均值、今日流量、全站实时吞吐；工具栏有大洲分组、搜索（按 `/` 聚焦）、状态筛选、十种排序、延迟「分线 / 综合」、v4 / v6、卡片 / 列表切换。
 - 服务器卡片：CPU / 内存 / 硬盘三条占用条、上下行网速、在线时长与到期、周期流量、三网回程勋章（走 `returnRouteLines`，同线合并标「4·6」）、延迟组（目标与其他主题一致：主控探测点或 `PROBE_PING_*`，每个目标带近 1 小时状态带；综合模式是一条延迟曲线）。
 - 详情页（地址 `#/server/<序号>`，可复制链接，顶上可切换上一台 / 下一台）：「概况」四张读数卡、CPU / 内存 / 网速趋势（时间范围跟随 `history_days`）、周期流量与每日流量、系统信息、续费与账单；「节点网络」延迟 / 丢包曲线（最多 6 条线对比）、P95 和各监控目标；「回程与解锁」三网回程与解锁检测。
 - 转发链页：公共的转发链视图换成这套主题的面板，上面多一行链数、正常、异常的汇总。
 - 没有移植的：原主题的服务状态页、网络质量矩阵页、IP 信息页签、节点置顶、紧凑卡片，以及依赖 DStatus 数据的其他功能。
-- 动画开销（2026-12-18 实测，12 台服务器）：星空固定用原主题的省电档（星数减半、1 倍像素比），星空和地球对齐同一个 50ms 节拍重画，页面每秒 20 个主线程帧（原写法每个刷新周期都要一帧再丢掉，是 60 个），画布脚本每帧约 0.2ms，5 秒内没有长帧；地球滚出屏幕就停，页面不在前台全部停。顶栏不做毛玻璃（它盖在星空上，每帧都要重算模糊），资源条只动 `transform`，没有常驻的 CSS 无限动画；「静止」档下一帧都不出。GPU 侧的能耗没有量。
+- 动画开销（2026-12-18 实测，12 台服务器）：星空固定用原主题的省电档（星数减半、1 倍像素比），地球按屏幕像素比画（最多 2 倍，1 倍在高分屏上发糊），星空和地球对齐同一个 50ms 节拍重画，页面每秒 20 个主线程帧（原写法每个刷新周期都要一帧再丢掉，是 60 个），两块画布的脚本合计每帧约 0.7ms（2 倍屏，深色浅色相同），5 秒内没有长帧；地球滚出屏幕就停，页面不在前台全部停。顶栏不做毛玻璃（它盖在星空上，每帧都要重算模糊），资源条只动 `transform`，没有常驻的 CSS 无限动画；「静止」档下一帧都不出。GPU 侧的能耗没有量。
 - 代码在 `src/cosmos/`，单独分包，只有用到这套主题才下载。`aura.css` 由 `scripts/cosmos/build-aura-css.mjs` 从原主题样式表生成（选择器全部限定在这套主题之下、去掉没用到的页面），不要手改；本站加的样式在 `cosmos-jiwo.css`。
 
 ### 喵星工坊（独立主题）
@@ -291,7 +294,7 @@ Lumina 的普通浅色／暗色使用 Claude Paper 纸面布局与莫兰迪配�
 | `meow` / `meow-light` / `meow-dark` | Meow（奶油底玫红强调）自动明暗 / 固定浅色 / 固定深色 |
 | `mono` / `mono-light` / `mono-dark` | 素墨（黑白灰阶细线）自动明暗 / 固定浅色 / 固定深色 |
 | `pixel-room` | 喵星工坊（像素机房、橘猫巡检、转发链车间），只有深色一套 |
-| `cosmos`（或 `obsidian-cosmos`） | 深空星海（WebGL 星空、星图地球），只有深色一套 |
+| `cosmos`（或 `obsidian-cosmos`） / `cosmos-light` / `cosmos-dark` | 深空星海（WebGL 星空、星图地球）原主题的深色 / 固定浅色 / 固定深色 |
 | `lumina-gold` | Lumina 黑金配色（默认黑金，访客手动切换仍优先） |
 | `lumina-platinum` | Lumina 白金配色（米白底暗金，license premium light 移植） |
 | `premium-platinum` / `premium-light` | Premium 整页主题 · 白金配色（米白底暗金） |

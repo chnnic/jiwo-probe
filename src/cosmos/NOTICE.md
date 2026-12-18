@@ -22,7 +22,9 @@ Copied with their imports repointed (each file carries a header line naming the 
 Changes made to the copied components: the starfield and the globe schedule their throttled
 frames on a shared 50 ms grid instead of requesting a frame on every display refresh, and the
 globe's map outline is loaded from this project's bundled `world-atlas` data (`cosmos-map.ts`)
-rather than through the DStatus SDK.
+rather than through the DStatus SDK. A light mode was added (the source is dark only): the
+starfield switches to subtractive blending on a paper-coloured background, the globe reads its
+colours from a palette, and the chart series colours became CSS variables.
 
 ## What was rewritten
 

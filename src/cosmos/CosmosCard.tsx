@@ -98,7 +98,7 @@ function AggregateWaveform({ buckets, tone }: { buckets: ProbeBucket[]; tone: st
   const valid = values.filter((value): value is number => value !== null)
   if (!valid.length) {
     return <svg className="cw-cn-wave" data-tone="muted" role="img" aria-label="近 1 小时暂无探测趋势">
-      <line x1="0" y1="56%" x2="100%" y2="56%" stroke="rgba(238, 233, 223, 0.14)" strokeWidth="1" strokeDasharray="2 3" />
+      <line x1="0" y1="56%" x2="100%" y2="56%" stroke="rgba(var(--ink-rgb), 0.14)" strokeWidth="1" strokeDasharray="2 3" />
     </svg>
   }
   const min = Math.min(...valid), max = Math.max(...valid)
@@ -121,7 +121,7 @@ function AggregateWaveform({ buckets, tone }: { buckets: ProbeBucket[]; tone: st
           <stop offset="0%" stopColor="currentColor" stopOpacity="0.24" /><stop offset="100%" stopColor="currentColor" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <line x1="0" y1={WAVE_H - 0.75} x2={WAVE_W} y2={WAVE_H - 0.75} stroke="rgba(238, 233, 223, 0.08)" strokeWidth="0.75" vectorEffect="non-scaling-stroke" />
+      <line x1="0" y1={WAVE_H - 0.75} x2={WAVE_W} y2={WAVE_H - 0.75} stroke="rgba(var(--ink-rgb), 0.08)" strokeWidth="0.75" vectorEffect="non-scaling-stroke" />
       {spline.area && <path d={spline.area} fill={`url(#${gradient})`} />}
       {spline.line && <path d={spline.line} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
     </svg>

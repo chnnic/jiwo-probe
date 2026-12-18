@@ -143,7 +143,9 @@ test('pixel-room：喵星工坊只有一套深色配色，连字符、下划线�
   assert.equal(parseThemeName('pixel').theme, 'pixel')
 })
 
-test('cosmos：深空星海只有一套深色配色，原主题全名 obsidian-cosmos 也认', () => {
+test('cosmos：深空星海不带后缀不指定明暗，-light / -dark 固定明暗，原主题全名 obsidian-cosmos 也认', () => {
+  for (const input of ['cosmos-light', 'Cosmos_Light', 'obsidian-cosmos-light']) assert.deepEqual(parseThemeName(input), { theme: 'cosmos', gold: false, platinum: false, light: true }, input)
+  for (const input of ['cosmos-dark', 'obsidian-cosmos-dark']) assert.deepEqual(parseThemeName(input), { theme: 'cosmos', gold: false, platinum: false, light: false }, input)
   for (const input of ['cosmos', 'Cosmos', 'obsidian-cosmos', 'Obsidian_Cosmos', 'OBSIDIANCOSMOS']) {
     assert.deepEqual(parseThemeName(input), { theme: 'cosmos', gold: false, platinum: false }, input)
     assert.equal(isBuiltinTheme(input), true, input)
