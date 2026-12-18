@@ -31,12 +31,14 @@ colours from a palette, and the chart series colours became CSS variables.
 The source is built on the DStatus theme SDK (`window.DStatusTheme`). Jiwo Probe has no such
 SDK, so the pages were written again against Jiwo's own data model and shared modules, reusing
 the source's class names and layout: `CosmosApp.tsx` (shell, header, telemetry dock),
-`CosmosHome.tsx`, `CosmosCard.tsx`, `CosmosNode.tsx`, `CosmosForward.tsx`, `cosmos-model.ts`,
+`CosmosHome.tsx`, `CosmosCard.tsx`, `CosmosNode.tsx`, `CosmosLatency.tsx`, `CosmosForward.tsx`,
+`CosmosQuality.tsx` (the latency matrix, after the source's `NetworkQualityPage`), `cosmos-quality.ts`, `cosmos-model.ts`,
 `cosmos-ui.tsx`, `cosmos-settings.ts` and `cosmos-jiwo.css`.
 
 ## What was not ported
 
-The service-status page, the network-quality matrix page, the IP information tab, node pinning,
+The service-status page, the network-quality page's compare drawer, per-target ranking and
+peak-hours mode, the IP information tab, node pinning,
 the admin-side theme settings (replaced by a visitor-side accent / motion choice), page
 transitions through the View Transitions API, compact cards, and anything else that depends on
 DStatus-only data or SDK features.

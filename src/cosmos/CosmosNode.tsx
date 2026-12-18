@@ -1,13 +1,12 @@
 // 深空星海主题的节点详情页：和首页同一个外壳里的整页，不是弹层。
 // 结构照 Obsidian Cosmos 的 NodePage（来源说明见 NOTICE.md）：节点切换器 + 页签（概况 / 网络 / 回程与解锁）。
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Activity, ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Cpu, Globe, HardDrive, LockOpen, MemoryStick, Network, ReceiptText, Route, Server } from 'lucide-react'
-import type { ProbePayload, ProbePingSeries, ProbeServer } from '../types'
+import { Activity, ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Cpu, HardDrive, LockOpen, MemoryStick, Network, ReceiptText, Route, Server } from 'lucide-react'
+import type { ProbePayload, ProbeServer } from '../types'
 import { useNetworkSpeed } from '../use-network-speed'
 import { ProbeHistoryDaysContext, useProbeRange } from '../use-probe-range'
-import { probeBucketLabel, probeRangeBucketSec, type ProbeRange } from '../probe-ranges'
+import { probeBucketLabel, type ProbeRange } from '../probe-ranges'
 import { bytes, logicalCpus, regionLabel } from '../server-format'
-import { historyPingSeries, isIpv6Ping } from '../ping-groups'
 import { formatCapacity } from '../probe-overview'
 import { CYCLE_LABELS, isPermanent } from '../renewal'
 import { computeMonthlyTrafficCost, computeRemainingValue, formatMoney } from '../value'
@@ -19,71 +18,25 @@ import { Twemoji } from '../Twemoji'
 import { serverHealth } from '../server-health'
 import { InteractiveChart } from './InteractiveChart'
 import { SlidingPillGroup } from './SlidingPillGroup'
-import { LINE_COLORS, useSeriesPalette } from './seriesPalette'
+import { LINE_COLORS } from './seriesPalette'
 import {
-  alignSystemSeries, barTone, bucketTimes, cpuPct, dskPct, latencyStats, latencyTone, loadInfo, loadTone, quotaPct, ramPct, reasonText, ribbonGrade, serverReasons, uptimeLong,
+  alignSystemSeries, barTone, cpuPct, dskPct, loadInfo, loadTone, quotaPct, ramPct, reasonText, serverReasons, uptimeLong,
   type CosmosSystemSeries,
 } from './cosmos-model'
 import { Flag, MetricRing, SmoothBar, nodeHref, openNode, serverName, usePageReveal } from './cosmos-ui'
+import { ChartNote, LatencyPanel, Panel, RangePills, useSeries, type History } from './CosmosLatency'
 
-type PingPayload = { success: boolean; generated_at?: number; bucket_sec?: number; series?: ProbePingSeries; all_series?: ProbePingSeries[] }
 type SystemPayload = { success: boolean; bucket_sec?: number; series?: CosmosSystemSeries }
-type History<T> = { data?: T; loading: boolean; error: boolean }
 type Tab = 'overview' | 'network' | 'access'
-const MAX_COMPARE = 6
-
-/** 主控的历史接口；切换服务器、时间范围或指标时重新取，上一次没回来的请求直接作废。重新取的时候先留着旧数据，图不闪 */
-function useSeries<T extends { success: boolean }>(index: number, range: ProbeRange, metric: 'ping' | 'system', enabled: boolean): History<T> {
-  const [state, setState] = useState<History<T>>({ loading: true, error: false })
-  const last = useRef(index)
-  useEffect(() => {
-    if (!enabled) return
-    const controller = new AbortController()
-    const sameNode = last.current === index
-    last.current = index
-    setState((previous) => ({ data: sameNode ? previous.data : undefined, loading: true, error: false }))
-    void fetch(`/api/series?server=${index}&range=${range}&${metric === 'system' ? 'metric=system' : 'all=1'}`, { cache: 'no-store', signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`)
-        const payload = await response.json() as T
-        if (!payload.success) throw new Error('History unavailable')
-        if (!controller.signal.aborted) setState({ data: payload, loading: false, error: false })
-      })
-      .catch(() => { if (!controller.signal.aborted) setState({ loading: false, error: true }) })
-    return () => controller.abort()
-  }, [index, range, metric, enabled])
-  return state
-}
 
 const size = (value?: number, unit?: string) => typeof value === 'number' && Number.isFinite(value) ? bytes(Math.max(0, value), true, unit) : '—'
 const percent = (value: number | undefined) => value === undefined ? '—' : `${value.toFixed(1)}%`
 const TONE_COLOR = { good: 'var(--good)', warn: 'var(--ember, #ff8a3d)', bad: 'var(--signal, #ff4d12)' } as const
 
-function Panel({ icon, title, meta, actions, className = '', children }: { icon: ReactNode; title: string; meta?: ReactNode; actions?: ReactNode; className?: string; children: ReactNode }) {
-  return <section className={`aura-panel ${className}`}>
-    <div className="aura-panel-head">
-      <div className="aura-panel-title"><span className="aura-title-ico">{icon}</span><span>{title}</span>{meta && <span className="aura-panel-meta">{meta}</span>}</div>
-      {actions}
-    </div>
-    {children}
-  </section>
-}
-
 function KV({ rows, columns = 2 }: { rows: [string, ReactNode][]; columns?: 2 | 4 }) {
   return <div className={`aura-kv-grid aura-kv-grid-${columns}`}>
     {rows.map(([label, value]) => <div className="aura-kv-item" key={label}><div className="aura-kv-k">{label}</div><div className="aura-kv-v">{value}</div></div>)}
   </div>
-}
-
-function ChartNote({ state, empty }: { state: History<unknown>; empty: boolean }) {
-  const text = state.loading && empty ? '正在加载历史数据…' : state.error ? '历史数据暂不可用，换一个时间范围再试' : empty ? '这个时间范围内还没有记录' : ''
-  return text ? <div className="aura-net-empty tone-muted" role="status">{text}</div> : null
-}
-
-function RangePills({ range, setRange, options, label }: { range: ProbeRange; setRange: (range: ProbeRange) => void; options: { key: ProbeRange; label: string }[]; label: string }) {
-  return <SlidingPillGroup activeKey={range} className="aura-pills aura-node-range-pills" role="radiogroup" ariaLabel={label}>
-    {options.map((item) => <button key={item.key} type="button" role="radio" aria-checked={item.key === range} className={`aura-pill-btn ${item.key === range ? 'is-active' : ''}`} onClick={() => setRange(item.key)}>{item.key}</button>)}
-  </SlidingPillGroup>
 }
 
 /** 顶部一行：返回、上一台 / 下一台、节点下拉、页签 */
@@ -104,7 +57,7 @@ function Subbar({ servers, index, tab, tabs, onTab }: { servers: ProbeServer[]; 
   const step = (delta: number) => openNode((index + delta + servers.length) % servers.length)
   return <div className="aura-node-subbar">
     <div className="aura-node-subbar-left">
-      <a className="aura-pill-btn cw-back-btn aura-node-back-btn" href="#/" title="返回首页"><ArrowLeft size={13} className="cw-back-ico" /><span className="aura-node-back-txt">首页</span></a>
+      <a className="aura-pill-btn cw-back-btn aura-node-back-btn" href="#/" title="返回节点状态"><ArrowLeft size={13} className="cw-back-ico" /><span className="aura-node-back-txt">节点状态</span></a>
       <div className="aura-node-switcher" ref={wrap}>
         <button type="button" className="aura-node-sw-arrow" aria-label="上一台" title="上一台" disabled={servers.length < 2} onClick={() => step(-1)}><ChevronLeft size={14} /></button>
         <button type="button" className={`aura-node-sw-trigger ${open ? 'is-open' : ''}`} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -286,102 +239,6 @@ function Overview({ server, index, system, range, setRange, options }: { server:
   </div>
 }
 
-function NetworkTab({ server, index, range, setRange, options }: { server: ProbeServer; index: number; range: ProbeRange; setRange: (range: ProbeRange) => void; options: { key: ProbeRange; label: string }[] }) {
-  const ping = useSeries<PingPayload>(index, range, 'ping', true)
-  const [metric, setMetric] = useState<'latency' | 'loss'>('latency')
-  const [selected, setSelected] = useState<string[]>([])
-  useEffect(() => { setSelected([]) }, [index])
-  const lines = useMemo(() => ping.data ? historyPingSeries(ping.data.series, ping.data.all_series, '综合') : [], [ping.data])
-  const key = (line: ProbePingSeries) => line.key || line.label
-  const targets = useMemo(() => lines.filter((line) => line.key !== '__avg__' && !/^__/.test(line.key || '')), [lines])
-  const average = lines.find((line) => line.key === '__avg__')
-  const valid = selected.filter((id) => targets.some((line) => key(line) === id))
-  // 没选目标时看总览：综合线 + 前几条线路
-  const shown = valid.length ? targets.filter((line) => valid.includes(key(line))) : [...(average ? [average] : []), ...targets.slice(0, average ? 3 : 4)]
-  const colors = useSeriesPalette(`${index}`, shown.map(key))
-  const bucket = ping.data?.bucket_sec || probeRangeBucketSec(range)
-  const length = Math.max(0, ...lines.map((line) => line.buckets.length))
-  const times = useMemo(() => bucketTimes(length, ping.data?.generated_at ?? Math.floor(Date.now() / 1000), bucket), [length, ping.data?.generated_at, bucket])
-  const pad = (values: (number | null)[]) => [...Array.from({ length: length - values.length }, () => null), ...values]
-  const series = shown.map((line) => ({
-    id: key(line), label: line.label, color: colors.get(key(line)) || LINE_COLORS[0],
-    data: pad(line.buckets.map((item) => { const value = metric === 'latency' ? item.ms : item.loss; return typeof value === 'number' && value >= 0 ? value : null })),
-  }))
-  const toggle = (id: string) => setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : current.length >= MAX_COMPARE ? current : [...current, id])
-  const empty = !lines.length
-  const live = new Map((server.ping || []).map((item) => [item.key || item.label, item]))
-
-  return <div className="aura-tab-pane cw-page-enter">
-    <Panel icon={<Globe size={13} className="tone-gold" />} title="延迟与丢包" className="cz-net-panel" meta={`每点 ${probeBucketLabel(bucket)}`}
-      actions={<div className="aura-net-controls">
-        <SlidingPillGroup activeKey={metric} className="aura-pills aura-net-ctl-metric" role="radiogroup" ariaLabel="指标">
-          <button type="button" role="radio" aria-checked={metric === 'latency'} className={`aura-pill-btn ${metric === 'latency' ? 'is-active' : ''}`} onClick={() => setMetric('latency')}>延迟</button>
-          <button type="button" role="radio" aria-checked={metric === 'loss'} className={`aura-pill-btn ${metric === 'loss' ? 'is-active' : ''}`} onClick={() => setMetric('loss')}>丢包</button>
-        </SlidingPillGroup>
-        <span className="aura-net-ctl-sep" aria-hidden="true" />
-        <RangePills range={range} setRange={setRange} options={options} label="历史时间范围" />
-      </div>}>
-      <ChartNote state={ping} empty={empty} />
-      {!empty && <div className="aura-node-nq-workspace" aria-busy={ping.loading}>
-        <div className="aura-node-nq-main">
-          <div className="cz-chart-cell">
-            <InteractiveChart series={series} timestamps={times} selectionKey={`${index}:${range}:${metric}`} selectedSeriesIds={valid} tooltipLimit={6} timeScale
-              formatVal={(value) => metric === 'latency' ? `${value.toFixed(value < 10 ? 1 : 0)} ms` : `${value.toFixed(1)} %`} minScale={metric === 'loss' ? 5 : 20}
-              yExponent={metric === 'latency' ? 0.7 : 1} emptyState={<div className="aura-net-empty tone-muted">选中的线路在这个时间范围内没有记录</div>} />
-          </div>
-          <div className="aura-node-net-stats"><div className="aura-net-stats-row">
-            {shown.map((line) => {
-              const stats = latencyStats(line.buckets)
-              return <div key={key(line)} className="aura-net-stat">
-                <span className="aura-net-stat-label" title={line.label}><span className="aura-net-stat-name" style={{ color: colors.get(key(line)) }}>{line.label}</span><span className="aura-net-stat-tag">{metric === 'latency' ? 'P95' : '丢包'}</span></span>
-                <strong className={metric === 'latency' ? `tone-${latencyTone(stats.p95)}` : stats.loss !== undefined && stats.loss >= 3 ? 'tone-warn' : ''}>
-                  {metric === 'latency' ? stats.p95 === undefined ? '—' : `${stats.p95.toFixed(0)} ms` : stats.loss === undefined ? '—' : `${stats.loss.toFixed(1)} %`}
-                </strong>
-              </div>
-            })}
-          </div></div>
-        </div>
-        <div className="aura-node-nq-targets-section">
-          <div className="aura-node-nq-side-head">
-            <span>监控目标 ({targets.length})</span>
-            <div className="aura-node-nq-side-btns"><button type="button" className={`aura-mini-chip ${valid.length ? '' : 'is-active'}`} aria-pressed={!valid.length} onClick={() => setSelected([])}>总览</button></div>
-          </div>
-          <div className="aura-node-nq-target-grid">
-            {targets.map((line) => {
-              const id = key(line)
-              const active = valid.includes(id)
-              const now = live.get(id)
-              const ms = now?.current_ms ?? line.current_ms, loss = now?.loss_pct ?? line.loss_pct
-              const stats = latencyStats(line.buckets)
-              const recent = line.buckets.slice(-24)
-              const atLimit = !active && valid.length >= MAX_COMPARE
-              return <button key={id} type="button" className={`aura-node-nq-target-card ${active ? 'is-active' : ''}`} aria-pressed={active} disabled={atLimit}
-                title={atLimit ? `最多同时对比 ${MAX_COMPARE} 个目标` : active ? `${line.label} · 点击取消对比` : `${line.label} · 点击加入对比（最多 ${MAX_COMPARE} 个）`} onClick={() => toggle(id)}>
-                <div className="aura-node-nq-trow-top">
-                  <span className="aura-node-nq-tname-wrap">
-                    <span className={`aura-nq-target-dot ${active ? 'is-active' : ''}`} style={active ? { color: colors.get(id) } : undefined} aria-hidden="true" />
-                    <span className="aura-nq-target-name">{line.label}</span>
-                    {isIpv6Ping(line) && <span className="aura-nq-proto-tag">IPv6</span>}
-                  </span>
-                  <strong className={`cz-target-ms tone-${metric === 'latency' ? latencyTone(ms) : loss >= 3 ? 'warn' : 'good'}`}>
-                    {metric === 'latency' ? ms >= 0 ? `${ms.toFixed(0)} ms` : '超时' : loss >= 0 ? `${loss.toFixed(1)} %` : '—'}
-                  </strong>
-                </div>
-                <div className="aura-node-nq-trow-bot">
-                  <span className="aura-node-nq-tmeta">丢包 {loss >= 0 ? `${loss.toFixed(1)} %` : '—'}{stats.jitter !== undefined ? ` · 抖动 ${stats.jitter.toFixed(1)} ms` : ''}</span>
-                  {recent.length > 0 && <span className="aura-node-nq-mini24" aria-hidden="true">
-                    {recent.map((item, slot) => { const grade = ribbonGrade(item); return <span key={slot} className={`aura-node-nq-mini24-bar ${grade === 'missing' ? '' : grade === 'bad' ? 'is-bad' : grade === 'warn' ? 'is-warn' : 'is-good'}`} /> })}
-                  </span>}
-                </div>
-              </button>
-            })}
-          </div>
-        </div>
-      </div>}
-    </Panel>
-  </div>
-}
-
 const CARRIER_FULL = { telecom: '中国电信', unicom: '中国联通', mobile: '中国移动' } as const
 
 function AccessTab({ server }: { server: ProbeServer }) {
@@ -441,7 +298,7 @@ function NodePage({ data, server, index, reveal }: { data: ProbePayload; server:
     <Subbar servers={servers} index={index} tab={active} tabs={tabs} onTab={setTab} />
     <HeroCard server={server} index={index} showHealthScore={data.show_health_score === true} />
     {active === 'overview' && <Overview server={server} index={index} system={system} range={range} setRange={setRange} options={options} />}
-    {active === 'network' && <NetworkTab server={server} index={index} range={range} setRange={setRange} options={options} />}
+    {active === 'network' && <div className="aura-tab-pane cw-page-enter"><LatencyPanel server={server} index={index} range={range} setRange={setRange} options={options} /></div>}
     {active === 'access' && <AccessTab server={server} />}
   </main>
 }

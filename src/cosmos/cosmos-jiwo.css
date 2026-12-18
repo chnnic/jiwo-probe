@@ -83,6 +83,8 @@
 :root.theme-cosmos:not(.dark) .aura-proto-pill.cz-reason { background: rgba(179, 77, 9, 0.06); }
 :root.theme-cosmos:not(.dark) .aura-node-nq-mini24-bar.is-good { background: rgba(23, 122, 84, 0.72); }
 :root.theme-cosmos:not(.dark) .aura-node-nq-mini24-bar.is-bad { background: var(--signal); }
+:root.theme-cosmos:not(.dark) :is(.aura-nq-fleet-bar, .aura-nq-row-bar).is-good { background: rgba(23, 122, 84, 0.72); }
+:root.theme-cosmos:not(.dark) :is(.aura-nq-fleet-bar, .aura-nq-row-bar).is-bad { background: var(--signal); }
 /* 资源条：亮色渐变在白底上发虚，末端收到各自的本色 */
 :root.theme-cosmos:not(.dark) .aura-fluid-fill.is-gold { background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.45) 0%, rgb(var(--accent-rgb)) 100%); }
 :root.theme-cosmos:not(.dark) .aura-fluid-fill.is-ice { background: linear-gradient(90deg, rgba(42, 99, 189, 0.4) 0%, var(--ice) 100%); }
@@ -90,6 +92,20 @@
 :root.theme-cosmos:not(.dark) .aura-fluid-fill.is-warn { background: linear-gradient(90deg, rgba(179, 77, 9, 0.45) 0%, var(--ember) 100%); }
 :root.theme-cosmos:not(.dark) .aura-fluid-fill.is-bad { background: linear-gradient(90deg, rgba(198, 47, 8, 0.5) 0%, var(--signal) 100%); }
 :root.theme-cosmos:not(.dark) .aura-fluid-tip { background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.85)); }
+
+/* ---- 网络质量页 ----
+   矩阵各列比原主题略窄：按运营商合并（5～6 列）在 1100 宽的窗口里不用横向滚动。触屏和窄屏用原主题自己的那组宽度。 */
+.cz-nq-window { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; }
+@media (min-width: 781px) and (hover: hover) and (pointer: fine) {
+  .cz-quality-page .aura-nq-matrix { --nq-node-width: clamp(128px, 38cqi, 210px); --nq-trend-width: 104px; --nq-avg-col: 112px; --nq-isp-col: 104px; --nq-target-col: 126px; --nq-jitter-col: 80px; }
+}
+.cz-quality-page .aura-nq-node .aura-dot { flex: none; }
+/* 手机宽度下节点列很窄，在线的小圆点让给名称；离线的红点留着 */
+@media (max-width: 640px) { .cz-quality-page .aura-nq-node .aura-dot:not(.is-bad) { display: none; } }
+/* 回看某个时段时，每行走势里对应的那一格描一圈 */
+.aura-nq-row-bar.cz-nq-at { outline: 1px solid var(--gold); outline-offset: 1px; }
+.cz-nq-open { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
+.cz-nq-expand .cz-nq-detail { background: rgba(var(--panel-rgb), 0.5); }
 
 /* ---- 动画开销 ----
    顶栏不做毛玻璃：它盖在星空画布上，画布每重画一帧，这一条模糊都要重算一遍。

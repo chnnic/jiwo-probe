@@ -1,6 +1,6 @@
 // 深空星海主题（主题名 cosmos）。界面移植自 Obsidian Cosmos（MIT，来源说明见 NOTICE.md）：
 // 星空背景、地球、图表、下拉和胶囊组件是上游的代码，页面按本站的主控数据重新接了一遍。
-// 首页、节点详情、转发链都在这一个外壳里切换，弹层和下拉也都是这套主题自己的样子。
+// 节点状态（首页）、节点详情、转发链、网络质量都在这一个外壳里切换，弹层和下拉也都是这套主题自己的样子。
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Eye, EyeOff, SlidersHorizontal } from 'lucide-react'
 import type { ProbePayload, ProbeServer, ThemeName } from '../types'
@@ -26,14 +26,15 @@ import './cosmos-jiwo.css'
 
 const CosmosNode = lazy(() => import('./CosmosNode'))
 const CosmosForward = lazy(() => import('./CosmosForward'))
+const CosmosQuality = lazy(() => import('./CosmosQuality'))
 
-type Route = { page: 'home' } | { page: 'node'; index: number } | { page: 'forward' }
+type Route = { page: 'home' } | { page: 'node'; index: number } | { page: 'forward' } | { page: 'network' }
 const HIDE_CASH_KEY = 'jiwo-cosmos-hide-cash'
 
 function readRoute(hash = location.hash): Route {
   const node = /^#\/server\/(\d+)$/.exec(hash)
   if (node) return { page: 'node', index: Number(node[1]) }
-  return hash === '#/forward' ? { page: 'forward' } : { page: 'home' }
+  return hash === '#/forward' ? { page: 'forward' } : hash === '#/network' ? { page: 'network' } : { page: 'home' }
 }
 
 const routeKey = (route: Route) => route.page === 'node' ? `node:${route.index}` : route.page
@@ -217,8 +218,8 @@ function SettingsMenu({ accent, motion, mode, onAccent, onMotion, onMode, routeI
   </div>
 }
 
-function Header({ data, route, overview, issues, error, fromSnapshot, forwardEnabled, accent, motion, mode, onAccent, onMotion, onMode, onThemeChange }: {
-  data: ProbePayload; route: Route; overview: CosmosOverview; issues: CosmosIssue[]; error?: string; fromSnapshot: boolean; forwardEnabled: boolean
+function Header({ data, route, overview, issues, error, fromSnapshot, forwardEnabled, qualityEnabled, accent, motion, mode, onAccent, onMotion, onMode, onThemeChange }: {
+  data: ProbePayload; route: Route; overview: CosmosOverview; issues: CosmosIssue[]; error?: string; fromSnapshot: boolean; forwardEnabled: boolean; qualityEnabled: boolean
   accent: CosmosAccent; motion: CosmosMotion; mode: CosmosMode
   onAccent: (value: CosmosAccent) => void; onMotion: (value: CosmosMotion) => void; onMode: (value: CosmosMode) => void; onThemeChange: (name: ThemeName | null) => void
 }) {
@@ -226,8 +227,13 @@ function Header({ data, route, overview, issues, error, fromSnapshot, forwardEna
   const nav = useRef<HTMLElement>(null)
   const thumb = useRef<HTMLSpanElement>(null)
   const progress = useRef<HTMLSpanElement>(null)
-  const items = [{ key: 'home', label: '首页', href: '#/' }, ...(forwardEnabled ? [{ key: 'forward', label: '转发链', href: '#/forward' }] : [])]
-  const active = route.page === 'forward' ? 'forward' : 'home'
+  // 主菜单：节点状态 / 转发链 / 网络质量；主控没开转发链、或没有一台服务器配了延迟监控时，对应的那一项不出现
+  const items = [
+    { key: 'home', label: '节点状态', href: '#/' },
+    ...(forwardEnabled ? [{ key: 'forward', label: '转发链', href: '#/forward' }] : []),
+    ...(qualityEnabled ? [{ key: 'network', label: '网络质量', href: '#/network' }] : []),
+  ]
+  const active = route.page === 'forward' || route.page === 'network' ? route.page : 'home'
   // 导航的选中底块：量一次选中项的位置，位移交给 CSS 过渡（只动 transform）
   useLayoutEffect(() => {
     const place = () => {
@@ -318,7 +324,7 @@ export default function CosmosApp({ data, error, onThemeChange }: { data: ProbeP
       lastRoute.current = next
       setRoute(next)
       // 详情页之间切换不动滚动位置；进出详情页的滚动位置由外壳（App.tsx）记和恢复
-      if (next.page === 'forward' || previous.page === 'forward') window.scrollTo(0, 0)
+      if (next.page === 'forward' || previous.page === 'forward' || next.page === 'network' || previous.page === 'network') window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
@@ -340,14 +346,15 @@ export default function CosmosApp({ data, error, onThemeChange }: { data: ProbeP
   const overview = useMemo(() => cosmosOverview(servers), [servers])
   const issues = useMemo(() => attentionList(servers), [servers])
   const forwardEnabled = data.show_forward !== false && (!!data.show_forward || !!data.forward?.length)
-  const shown: Route = route.page === 'forward' && !forwardEnabled ? { page: 'home' } : route
+  const qualityEnabled = useMemo(() => servers.some((server) => !!server.ping?.length), [servers])
+  const shown: Route = (route.page === 'forward' && !forwardEnabled) || (route.page === 'network' && !qualityEnabled) ? { page: 'home' } : route
   const node = shown.page === 'node' ? servers[shown.index] : undefined
   const title = data.title?.trim() || 'Jiwo Probe'
 
   return <ThemeSettings.Provider value={settings}>
     <div className="aura-app">
       <CosmicWebGL routeKey={routeKey(shown)} navDir={navDir} pageTransitions={!settings.staticMotion} />
-      <Header data={data} route={shown} overview={overview} issues={issues} error={error} fromSnapshot={fromSnapshot} forwardEnabled={forwardEnabled}
+      <Header data={data} route={shown} overview={overview} issues={issues} error={error} fromSnapshot={fromSnapshot} forwardEnabled={forwardEnabled} qualityEnabled={qualityEnabled}
         accent={accent} motion={motion} mode={mode} onThemeChange={onThemeChange}
         onMode={(value) => { setCosmosMode(value); setSavedMode(value) }}
         onAccent={(value) => { saveSetting(COSMOS_ACCENT_KEY, value); setAccent(value) }}
@@ -357,8 +364,9 @@ export default function CosmosApp({ data, error, onThemeChange }: { data: ProbeP
         {shown.page === 'home' && <CosmosHome data={data} overview={overview} issues={issues} reveal={navDir !== 'init'} />}
         {shown.page === 'node' && (node
           ? <Suspense fallback={<main className="aura-main aura-node-page" />}><CosmosNode data={data} server={node} index={shown.index} reveal={navDir !== 'init'} /></Suspense>
-          : <main className="aura-main"><div className="aura-panel cz-notfound"><strong>没有这台服务器</strong><a className="aura-pill-btn is-active" href="#/">返回首页</a></div></main>)}
+          : <main className="aura-main"><div className="aura-panel cz-notfound"><strong>没有这台服务器</strong><a className="aura-pill-btn is-active" href="#/">返回节点状态</a></div></main>)}
         {shown.page === 'forward' && <Suspense fallback={<main className="aura-main" />}><CosmosForward data={data} reveal={navDir !== 'init'} /></Suspense>}
+        {shown.page === 'network' && <Suspense fallback={<main className="aura-main" />}><CosmosQuality data={data} reveal={navDir !== 'init'} /></Suspense>}
       </div>
       <footer className="aura-footer">
         <div className="aura-footer-inner">
