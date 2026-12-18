@@ -21,7 +21,8 @@ Copied with their imports repointed (each file carries a header line naming the 
 
 Changes made to the copied components: the starfield schedules its 30 fps idle frames with a
 timer plus one display-aligned frame request instead of requesting a frame on every display
-refresh and discarding every other one, and the
+refresh and discarding every other one, the starfield no longer follows the mouse (the source's
+mouse parallax was removed), and the
 globe's map outline is loaded from this project's bundled `world-atlas` data (`cosmos-map.ts`)
 rather than through the DStatus SDK. A light mode was added (the source is dark only): the
 starfield switches to subtractive blending on a paper-coloured background, the globe reads its

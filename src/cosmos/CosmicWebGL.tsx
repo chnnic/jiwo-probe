@@ -708,9 +708,8 @@ export const CosmicWebGL = memo(function CosmicWebGL({ routeKey, navDir, pageTra
         return;
       }
       hoveringChart = false;
-      state.tmx = e.clientX / Math.max(1, window.innerWidth);
-      state.tmy = e.clientY / Math.max(1, window.innerHeight);
-      requestRender();
+      // 本站改动：星空不跟着鼠标偏转（原主题有鼠标视差）。星空铺在地球后面和四周，鼠标一动整片星空跟着晃，
+      // 看起来像地球在晃（2026-12-18 用户反馈）；而且鼠标只要在动，星空就得逐帧重画。滚动、切页的镜头移动不受影响。
     };
 
     const onContextLost = (e: Event) => {
