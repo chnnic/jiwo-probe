@@ -156,7 +156,8 @@ function TelemetryDock({ data, overview, issues, error, fromSnapshot, routeId }:
         <button type="button" className={`aura-hdr-seg ${asset.open ? 'is-open' : ''}`} aria-expanded={asset.open} aria-haspopup="dialog" title="各服务器剩余价值合计"
           onClick={() => { health.close(); asset.toggle() }}>
           <span className="aura-hdr-lbl">剩余</span>
-          <strong className="aura-hdr-value">{mask(formatMoney(values[0].amount, values[0].currency, values[0].isCny))}</strong>
+          {/* 金额要包一层 span：原主题把 .aura-hdr-value 做成网格，只把 span 放进第一格；裸文字会掉到第二行，手机宽度下整颗按钮往下偏 */}
+          <strong className="aura-hdr-value"><span>{mask(formatMoney(values[0].amount, values[0].currency, values[0].isCny))}</span></strong>
         </button>
         <Popover state={asset} label="剩余价值">
           <div className="aura-popover-head">
