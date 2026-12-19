@@ -1,5 +1,5 @@
 import { ProviderLogo } from '../ProviderLogo'
-import { ArrowDown, ArrowUp, Building2, Cable, CalendarDays, ChartLine, Cpu, Database, Gauge, Globe2, HardDrive, Hourglass, MemoryStick, RefreshCw, Wallet } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarDays, ChartLine, Cpu, Database, Gauge, Globe2, HardDrive, Hourglass, MemoryStick, RefreshCw, Wallet } from 'lucide-react'
 import { memo, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
 import type { ProbeServer } from '../types'
 import { bytes, hasLeadingFlag, regionCountryLabel, regionFlag } from '../server-format'
@@ -115,9 +115,7 @@ function LuminaPlusCardBody({ server, index, view, trail }: LuminaPlusCardProps)
         </header>
         <ul className="lp-list-meta">
           <li title={system || '系统未上报'}><span className="lp-list-os"><SystemIcon server={server} /></span><span>{system || '系统未上报'}</span></li>
-          <li title={place || '地区未上报'}><Globe2 size={13} /><span>地区：{place || '未知'}</span></li>
-          <li title={server.provider_name || '服务商未上报'}>{server.provider_logo ? <ProviderLogo path={server.provider_logo} size={13} /> : <Building2 size={13} />}<span>服务商：{server.provider_name || '未上报'}</span></li>
-          <li title="TCP：整机已建立连接；UDP：整机 socket。未上报显示 —。"><Cable size={13} /><span>连接：TCP {connectionCount(server.tcp_connections)} · UDP {connectionCount(server.udp_connections)}</span></li>
+          <li title={[place, server.provider_name].filter(Boolean).join(' · ') || '地区、服务商未上报'}>{server.provider_logo ? <ProviderLogo path={server.provider_logo} size={13} /> : <Globe2 size={13} />}<span>{[place || '地区未知', server.provider_name].filter(Boolean).join(' · ')}</span></li>
         </ul>
         {!returnRoutesHidden(server) && <div className="lp-routes" role="group" aria-label="电信、联通、移动回程"><ReturnRouteBadges routes={server.return_routes || []} routesV6={server.return_routes_v6} telecomPaidPeer={server.telecom_paid_peer} variant="lumina" /></div>}
         <div className="lp-list-stats">
@@ -125,15 +123,15 @@ function LuminaPlusCardBody({ server, index, view, trail }: LuminaPlusCardProps)
           <div className="lp-trend-trigger" {...trendTrigger('traffic', '日流量')}><span className="lp-blue">实时速率<ChartLine size={11} /></span><strong>{up === undefined || down === undefined ? '—' : formatSpeed(up + down)}</strong></div>
           <div><span className="lp-green"><ArrowDown size={12} />下行</span><strong>{speed(down)}</strong></div>
         </div>
+        {/* 两行小数据共用四列：第二行的费用金额占两列（带币种和周期，最长） */}
         <div className="lp-list-stats is-minor">
           {stat('周期上行', 'lp-warm', size(server.traffic_used_up, server.traffic_unit))}
           {stat('周期下行', 'lp-blue', size(server.traffic_used_down, server.traffic_unit))}
           {stat(server.online ? '在线时长' : '离线', 'lp-green', server.online ? age : '—')}
-        </div>
-        <div className="lp-list-stats is-minor lp-list-bill">
+          {stat('TCP / UDP', 'lp-list-plain', `${connectionCount(server.tcp_connections)} / ${connectionCount(server.udp_connections)}`, 'TCP：整机已建立连接；UDP：整机 socket。未上报显示 —。')}
           {stat('到期时间', 'lp-warm', permanent ? '永久' : expiryDate || '未设置', permanent ? '永久买断，无到期日' : `剩余：${remainingDays}`)}
           {stat('流量重置', 'lp-blue', reset !== undefined ? reset === 0 ? '今天' : `${reset} 天后` : isOneTimeTraffic(server) ? '一次性' : '—', trafficRuleLabel(server))}
-          {stat('费用金额', 'lp-green', price || '—', priceTitle || '续费价格未设置')}
+          <div className="lp-list-wide" title={priceTitle || '续费价格未设置'}><span className="lp-green">费用金额</span><strong>{price || '—'}</strong></div>
         </div>
       </div>
       <div className="lp-list-side">
@@ -202,9 +200,9 @@ function LuminaPlusCardBody({ server, index, view, trail }: LuminaPlusCardProps)
 
 const MemoLuminaPlusCardBody = memo(LuminaPlusCardBody)
 
-const ESTIMATED_HEIGHT: Record<LuminaPlusView, number> = { large: 706, compact: 580, mini: 465, list: 358 }
+const ESTIMATED_HEIGHT: Record<LuminaPlusView, number> = { large: 706, compact: 580, mini: 465, list: 294 }
 /** 列表行在 960px 及以下左右两半叠成上下，高出一大截 */
-const LIST_STACKED_HEIGHT = 617
+const LIST_STACKED_HEIGHT = 536
 
 function LuminaPlusCard(props: LuminaPlusCardProps) {
   return <LazyCard className={props.view === 'list' ? 'lp-list-row' : 'lp-card'} name={props.server.name || `服务器 ${props.index + 1}`} estimatedHeight={props.view === 'list' && typeof window !== 'undefined' && window.innerWidth <= 960 ? LIST_STACKED_HEIGHT : ESTIMATED_HEIGHT[props.view]}><MemoLuminaPlusCardBody {...props} /></LazyCard>
