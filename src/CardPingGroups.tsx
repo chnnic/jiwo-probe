@@ -8,7 +8,7 @@ import { LuminaHealthBars, luminaHeatColor } from './components/LuminaHealthBars
 import { TrendDialog } from './deferred'
 import './card-ping-groups.css'
 
-type Variant = 'classic' | 'lumina' | 'gm' | 'emerald' | 'probe' | 'premium'
+type Variant = 'classic' | 'lumina' | 'gm' | 'emerald' | 'probe' | 'premium' | 'columns'
 type Mode = 'latency' | 'loss'
 
 function readSelections(key: string): Array<string | null> {
@@ -20,7 +20,7 @@ function readSelections(key: string): Array<string | null> {
 
 function barLevel(variant: Variant, kind: Mode, value: number, bucket?: ProbeBucket): string {
   // 经典卡片照主控探针页：整桶没数据为灰，只有延迟没回（超时）为红
-  if ((variant === 'probe' || variant === 'premium') && kind === 'latency' && bucket && bucket.ms < 0 && bucket.loss >= 0) return 'bad'
+  if ((variant === 'probe' || variant === 'premium' || variant === 'columns') && kind === 'latency' && bucket && bucket.ms < 0 && bucket.loss >= 0) return 'bad'
   if (!Number.isFinite(value) || value < 0) return variant === 'emerald' ? 'empty' : 'none'
   if (variant === 'emerald') {
     return kind === 'latency'
@@ -122,8 +122,10 @@ export function CardPingGroups({ ping = [], serverIndex, serverName, variant, av
   }
   // 黑金卡片（照主控内置探针的高级主题）：左右两栏，左栏各组延迟、右栏各组丢包，每组一行「目标 · 数值」加一条色块条。
   // 不拦点击、不弹趋势窗：点这一块和点卡片别处一样打开详情抽屉（抽屉里有延迟历史），只有换目标的下拉和恢复按钮自己处理
-  if (variant === 'premium') {
-    return <div className="card-ping-groups card-ping-premium" data-group-count={groups.length}>
+  // columns（LuminaPlus 列表行）是同一个排法，但整行不可点，所以点色块条弹趋势窗；外观由用它的主题自己写
+  if (variant === 'premium' || variant === 'columns') {
+    const clickable = variant === 'columns'
+    return <div className={`card-ping-groups card-ping-${variant}`} data-group-count={groups.length}>
       {(['latency', 'loss'] as const).map(kind => <div className="card-ping-column" key={kind}>
         <div className="card-ping-column-head">
           <b>{kind === 'latency' ? '延迟' : '丢包'}</b>
@@ -145,10 +147,16 @@ export function CardPingGroups({ ping = [], serverIndex, serverName, variant, av
                 : <span title={group.label}>{averageOnly ? v6 ? 'IPv6' : '平均' : group.label?.replace(/(.)延迟$/, '$1') || '未配置'}</span>}
               <strong data-level={level}>{valueText(kind, value, !!current).replace(' %', '%')}</strong>
             </div>
-            <Bars variant={variant} kind={kind} buckets={current?.buckets || []} />
+            {clickable ? <button type="button" className="card-ping-trend" disabled={!current}
+              title={kind === 'latency' ? '点击查看延迟趋势' : '点击查看丢包率趋势'}
+              aria-label={`${name} 第 ${index + 1} 组 ${group.target?.label || '未配置'} ${kind === 'latency' ? '延迟' : '丢包率'}趋势`}
+              onClick={() => group.target && setTrend({ key: group.target.key, label: group.target.label, mode: kind })}>
+              <Bars variant={variant} kind={kind} buckets={current?.buckets || []} />
+            </button> : <Bars variant={variant} kind={kind} buckets={current?.buckets || []} />}
           </div>
         })}
       </div>)}
+      {clickable && trend && <TrendDialog serverIndex={serverIndex} initial={ping} targetKey={trend.key} cardTarget={trend.key} title={trend.label} mode={trend.mode} close={() => setTrend(null)} />}
     </div>
   }
   // 经典卡片（照主控 v0.6.1-beta.3 探针页）：每组一行「目标 · 延迟 · 丢包」，下面并排延迟条与丢包条
