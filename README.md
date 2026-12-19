@@ -2,7 +2,7 @@
 
 妙妙屋 X（MiaoMiaoWuX）主控的独立服务器探针，[mmwx-probe](https://github.com/mmwx-group/mmwx-probe) 的**非官方 fork**。它是部署在你自己 Cloudflare 账号里的网页，从主控读取数据后展示，服务器上不用另装东西。
 
-- **十八套主题**，访客可以自己选，也可以在主控后台填主题名让全站跟随。
+- **十九套主题**，访客可以自己选，也可以在主控后台填主题名让全站跟随。
 - **转发链**：状态汇总、拓扑、选路、逐台延迟矩阵、24 小时可用率、7 天流量。
 - **服务器数据**：多组延迟 / 丢包（含 IPv6）、三网回程（含 IPv6）、解锁检测、TCP / UDP 连接数、多天历史曲线、多维榜单、续费与剩余价值。
 - **对主控友好**：所有访客共用一个采集器（ProbeHub），主控只承受一份定时快照请求；实时推送只发变化的字段。
@@ -17,6 +17,8 @@
 | Premium · 黑金 | LuminaPlus · 浅色 |
 |---|---|
 | [<img src="docs/screenshots/premium.png" alt="Premium 黑金" width="100%">](docs/screenshots/premium.png) | [<img src="docs/screenshots/luminaplus-light.png" alt="LuminaPlus 浅色" width="100%">](docs/screenshots/luminaplus-light.png) |
+| **子午线 · 浅色** | **子午线 · 深色** |
+| [<img src="docs/screenshots/meridian-light.png" alt="子午线浅色" width="100%">](docs/screenshots/meridian-light.png) | [<img src="docs/screenshots/meridian-dark.png" alt="子午线深色" width="100%">](docs/screenshots/meridian-dark.png) |
 | **深空星海 · 深色** | **喵星工坊** |
 | [<img src="docs/screenshots/cosmos.png" alt="深空星海深色" width="100%">](docs/screenshots/cosmos.png) | [<img src="docs/screenshots/pixel-room.png" alt="喵星工坊" width="100%">](docs/screenshots/pixel-room.png) |
 | **Pane · 深色** | **岚 · Ran** |
@@ -105,6 +107,7 @@
 | Pane | `pane` | 跟随系统明暗；`pane-light` / `pane-dark` 固定 |
 | 喵星工坊 | `pixel-room` | 只有深色一套 |
 | 深空星海 | `cosmos` | 跟随系统明暗；`cosmos-light` / `cosmos-dark` 固定 |
+| 子午线 | `meridian` | 跟随系统明暗；`meridian-light`（玫瑰色）/ `meridian-dark`（黑红）固定 |
 | 自定义 | 其他名字 | 经典界面加上 `theme-{名字}` 类，由站长自己写 CSS |
 
 - 「自动明暗」指北京时间 06:00–18:00 浅色（Premium 为白金），其余时间深色（黑金）。
@@ -210,7 +213,7 @@ npm run dev                      # 终端 2：Vite，http://localhost:5173，/ap
 worker/index.ts   Worker：接口转发、ProbeHub
 src/              页面。经典主题在 App.tsx，Premium 在 PremiumProbePage.tsx，
                   其余整页主题各占一个目录（luminaplus、mini、emerald、nezha、
-                  pane、glassmorphism、pixel、cosmos、ran）
+                  pane、glassmorphism、pixel、cosmos、meridian、ran）
 src/*-model.ts 等  业务计算，都有对应的 *.test.mjs
 scripts/          部署、截图和生成脚本
 ```
@@ -239,4 +242,4 @@ scripts/          部署、截图和生成脚本
 
 本项目采用 [Miaomiaowu X Source Available License v1.0](LICENSE)（官方许可证，未修改）：允许非商业使用、学习、修改和按许可证要求分发，商业使用需取得原作者授权。**本 fork 非官方发布，与妙妙屋 X 无任何关联或背书。**
 
-几套主题参考或移植自其他开源项目，来源和许可证说明在各自目录下：[LuminaPlus](src/luminaplus/NOTICE.md)、[哪吒](src/nezha/NOTICE.md)、[Pane](src/pane/NOTICE.md)、[深空星海](src/cosmos/NOTICE.md)。
+几套主题参考或移植自其他开源项目，来源和许可证说明在各自目录下：[LuminaPlus](src/luminaplus/NOTICE.md)、[哪吒](src/nezha/NOTICE.md)、[Pane](src/pane/NOTICE.md)、[深空星海](src/cosmos/NOTICE.md)、[子午线](src/meridian/NOTICE.md)。

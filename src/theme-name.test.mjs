@@ -4,7 +4,7 @@ import { canonicalThemeOverride, cosmosMode, isBuiltinTheme, parseThemeName } fr
 
 const themeNames = [
   'pixel', 'flat', 'anime', 'glass', 'sweet', 'meow', 'mono', 'lumina', 'luminaplus', 'premium',
-  'ran', 'glassmorphism', 'emerald', 'lite', 'nezha', 'pane', 'pixel-room', 'cosmos',
+  'ran', 'glassmorphism', 'emerald', 'lite', 'nezha', 'pane', 'pixel-room', 'cosmos', 'meridian',
   'ran-night', 'ran-mist', 'ran-ember', 'ran-sakura', 'ran-lavender',
   'ran-tomcat', 'ran-teal', 'ran-midnight', 'ran-mint', 'ran-butter', 'ran-ji',
 ]
@@ -162,4 +162,16 @@ test('cosmos：深空星海不带后缀不指定明暗，-light / -dark 固定�
     assert.equal(isBuiltinTheme(input), true, input)
     assert.equal(canonicalThemeOverride(input), 'cosmos', input)
   }
+})
+
+test('meridian：子午线不带后缀不指定明暗，-light / -romance 固定浅色，-dark / -umbrella 固定深色', () => {
+  for (const input of ['meridian-light', 'Meridian_Light', 'meridian-romance']) assert.deepEqual(parseThemeName(input), { theme: 'meridian', gold: false, platinum: false, light: true }, input)
+  for (const input of ['meridian-dark', 'meridian-umbrella', 'MERIDIANUMBRELLA']) assert.deepEqual(parseThemeName(input), { theme: 'meridian', gold: false, platinum: false, light: false }, input)
+  for (const input of ['meridian', 'Meridian']) {
+    assert.deepEqual(parseThemeName(input), { theme: 'meridian', gold: false, platinum: false }, input)
+    assert.equal(canonicalThemeOverride(input), 'meridian', input)
+  }
+  assert.equal(isBuiltinTheme('meridian'), true)
+  assert.equal(cosmosMode(null, parseThemeName('meridian').light), 'auto')
+  assert.equal(cosmosMode(null, parseThemeName('meridian-umbrella').light), 'dark')
 })

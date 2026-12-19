@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { THEME_OPTIONS, pickerPosition, pickerNextIndex } from './theme-picker-model.ts'
 
-test('picker exposes all 18 themes and automatic choice exactly once', () => {
-  assert.equal(THEME_OPTIONS.length, 19)
-  assert.equal(new Set(THEME_OPTIONS.map(option => option.value)).size, 19)
+test('picker exposes all 19 themes and automatic choice exactly once', () => {
+  assert.equal(THEME_OPTIONS.length, 20)
+  assert.equal(new Set(THEME_OPTIONS.map(option => option.value)).size, 20)
   assert.equal(THEME_OPTIONS[0].value, null)
   assert.ok(THEME_OPTIONS.some(option => option.value === 'ran'))
   assert.ok(THEME_OPTIONS.some(option => option.value === 'nezha'))
@@ -14,6 +14,7 @@ test('picker exposes all 18 themes and automatic choice exactly once', () => {
   assert.ok(THEME_OPTIONS.some(option => option.value === 'mono'))
   assert.ok(THEME_OPTIONS.some(option => option.value === 'pixel-room'))
   assert.ok(THEME_OPTIONS.some(option => option.value === 'cosmos'))
+  assert.ok(THEME_OPTIONS.some(option => option.value === 'meridian'))
 })
 test('picker stays inside narrow and short viewports at either edge', () => {
   for (const width of [280, 320, 390, 1280]) for (const height of [240, 844]) {

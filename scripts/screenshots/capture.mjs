@@ -47,6 +47,8 @@ const SHOTS = [
   ['pixel-room', 'pixel-room', null, 1440, 1000],
   ['cosmos', 'cosmos-dark', null, 1440, 1000],
   ['cosmos-light', 'cosmos-light', null, 1440, 1000],
+  ['meridian-light', 'meridian-light', null, 1440, 1000],
+  ['meridian-dark', 'meridian-dark', null, 1440, 1000],
   ['mobile-luminaplus', 'luminaplus-paper', null, 390, 844],
 ]
 

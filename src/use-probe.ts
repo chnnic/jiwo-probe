@@ -21,6 +21,8 @@ export const NEZHA_MODE_KEY = 'jiwo-nezha-mode'
 export const PANE_MODE_KEY = 'jiwo-pane-mode'
 /** 深空星海主题访客的明暗选择：light / dark / auto（跟随系统）；不存在表示跟随主控，主控没写后缀时用深色 */
 export const COSMOS_MODE_KEY = 'jiwo-cosmos-mode'
+/** 子午线主题访客的明暗选择：light / dark / auto（跟随系统）；不存在表示跟随主控，主控没写后缀时是自动 */
+export const MERIDIAN_MODE_KEY = 'jiwo-meridian-mode'
 let runtimeBackground: ProbeBackgroundAppearance | undefined
 let runtimePingGroups = DEFAULT_PING_GROUP_CONFIG
 let runtimeNetworkSpeedUnit = DEFAULT_NETWORK_SPEED_UNIT
@@ -46,8 +48,8 @@ function applyCustomBackground(appearance: ProbeAppearance, theme: string): void
   const url = background?.url ? safeBackgroundUrl(background.url) : null
   const family = /^ran(-|$)/i.test(theme) ? 'ran' : theme.toLowerCase()
   const allowedThemes = background?.themes?.map((item) => canonicalThemeOverride(item.toLowerCase())) || []
-  // 喵星工坊整页是画布、深空星海整页是星空，不套自定义背景
-  const applies = !!url && theme !== 'pixel-room' && theme !== 'cosmos' && (
+  // 喵星工坊整页是画布、深空星海整页是星空、子午线的底色是外观的一部分，不套自定义背景
+  const applies = !!url && theme !== 'pixel-room' && theme !== 'cosmos' && theme !== 'meridian' && (
     !allowedThemes.length ||
     allowedThemes.includes('all') ||
     allowedThemes.includes(theme.toLowerCase()) ||
@@ -255,6 +257,10 @@ export function applyAppearance(input?: ProbeAppearance) {
     // 都没有时（主控只写 cosmos）是自动，跟随系统。dark 类同时决定公共弹层（主题面板等）的明暗
     const mode = cosmosMode(getCosmosMode(), parsed.light)
     dark = mode === 'auto' ? typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches : mode === 'dark'
+  } else if (theme === 'meridian') {
+    // 子午线：和深空星海同一套规则（访客的选择 > 主控主题名的后缀 > 跟随系统）；浅色是 Romance，深色是 Umbrella
+    const mode = cosmosMode(getMeridianMode(), parsed.light)
+    dark = mode === 'auto' ? typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches : mode === 'dark'
   } else if (theme === 'pane') {
     // Pane 主题：访客手动选的明暗（jiwo-pane-mode）优先；主控写 pane-light / pane-dark 固定明暗；都没有时跟随系统
     const saved = (() => { try { return localStorage.getItem(PANE_MODE_KEY) } catch { return null } })()
@@ -407,6 +413,26 @@ export function effectiveCosmosMode(): CosmosMode {
 export function getCosmosMode(): CosmosMode | null {
   try {
     const saved = localStorage.getItem(COSMOS_MODE_KEY)
+    return saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : null
+  } catch {
+    return null
+  }
+}
+
+/** 子午线主题：访客选浅色（Romance）/ 深色（Umbrella）/ 跟随系统 */
+export function setMeridianMode(mode: CosmosMode) {
+  try { localStorage.setItem(MERIDIAN_MODE_KEY, mode) } catch { /* 隐私模式下只在本页生效 */ }
+  applyAppearance()
+}
+
+/** 子午线当前生效的明暗设置（访客的选择，或主控主题名的后缀，都没有就是自动） */
+export function effectiveMeridianMode(): CosmosMode {
+  return cosmosMode(getMeridianMode(), parseThemeName(getThemeOverride() || lastAppliedAppearance?.theme || 'meridian').light)
+}
+
+export function getMeridianMode(): CosmosMode | null {
+  try {
+    const saved = localStorage.getItem(MERIDIAN_MODE_KEY)
     return saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : null
   } catch {
     return null

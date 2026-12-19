@@ -1,7 +1,7 @@
 /** 内置主题与 Ran 变体统一忽略大小写；未知自定义 CSS 类名保持原样。 */
 const BUILTIN_THEMES = new Set([
   'pixel', 'flat', 'anime', 'glass', 'sweet', 'meow', 'mono', 'lumina', 'luminaplus', 'premium',
-  'ran', 'glassmorphism', 'emerald', 'lite', 'mini', 'nezha', 'pane', 'pixel-room', 'cosmos',
+  'ran', 'glassmorphism', 'emerald', 'lite', 'mini', 'nezha', 'pane', 'pixel-room', 'cosmos', 'meridian',
   'luminagold', 'luminaplatinum', 'premiumplatinum', 'premiumlight',
   'ran-night', 'ran-mist', 'ran-ember', 'ran-sakura', 'ran-lavender',
   'ran-tomcat', 'ran-teal', 'ran-midnight', 'ran-mint', 'ran-butter', 'ran-ji',
@@ -51,6 +51,11 @@ export function parseThemeName(raw: string): { theme: string; gold: boolean; pla
   if (lower === 'cosmos' || lower === 'obsidiancosmos') return { theme: 'cosmos', gold: false, platinum: false }
   if (lower === 'cosmoslight' || lower === 'obsidiancosmoslight') return { theme: 'cosmos', gold: false, platinum: false, light: true }
   if (lower === 'cosmosdark' || lower === 'obsidiancosmosdark') return { theme: 'cosmos', gold: false, platinum: false, light: false }
+  // 子午线（界面参考 Meridian 的状态页）：不带后缀是自动（跟随访客系统的明暗），-light / -dark 固定明暗；
+  // 也认它两套外观的名字：meridian-romance（浅色）、meridian-umbrella（深色）
+  if (lower === 'meridian') return { theme: 'meridian', gold: false, platinum: false }
+  if (lower === 'meridianlight' || lower === 'meridianromance') return { theme: 'meridian', gold: false, platinum: false, light: true }
+  if (lower === 'meridiandark' || lower === 'meridianumbrella') return { theme: 'meridian', gold: false, platinum: false, light: false }
   if (lower === 'lite' || lower === 'mini') return { theme: 'lite', gold: false, platinum: false }
   if (lower === 'litelight' || lower === 'minilight') return { theme: 'lite', gold: false, platinum: false, light: true }
   if (lower === 'litedark' || lower === 'minidark') return { theme: 'lite', gold: false, platinum: false, light: false }
@@ -76,7 +81,7 @@ export function canonicalThemeOverride(value: string | null): string | null {
 }
 
 /**
- * 深空星海实际用哪种明暗：访客在「外观」里选的优先；没选时主控主题名带 -light / -dark 就固定，
+ * 深空星海、子午线实际用哪种明暗：访客自己选的优先；没选时主控主题名带 -light / -dark 就固定，
  * 不带后缀是自动（跟随访客系统的浅色 / 深色）。
  */
 export function cosmosMode(saved: string | null | undefined, light: boolean | undefined): 'light' | 'dark' | 'auto' {

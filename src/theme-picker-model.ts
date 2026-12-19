@@ -20,6 +20,7 @@ export const THEME_OPTIONS: { value: ThemeName | null; label: string; color: str
   { value: 'pane', label: 'Pane', color: '#71717a' },
   { value: 'pixel-room', label: '喵星工坊', color: '#f08c3a' },
   { value: 'cosmos', label: '深空星海', color: '#f0b35a' },
+  { value: 'meridian', label: '子午线', color: '#ad4364' },
 ]
 
 export function pickerPosition(rect: { top: number; bottom: number; right: number }, viewport: { width: number; height: number }, height = 328) {
