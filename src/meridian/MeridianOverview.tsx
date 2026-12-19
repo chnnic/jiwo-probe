@@ -194,7 +194,7 @@ export default function MeridianOverview({ data, error, dark, live }: { data: Pr
         </div>}
         {showGlobe && <div className="md-legend">
           <span><i className="md-legend-pin" aria-hidden="true" />服务器所在地区 · 光晕和脉冲表示实时流量</span>
-          <span className="md-legend-right">拖动旋转 · 点标记看那个地区的服务器</span>
+          <span className="md-legend-right">可拖动 · 点标记看那个地区的服务器</span>
           <span><i className="md-legend-arc" aria-hidden="true" />连线从服务器最多的地区出发</span>
           <span className="md-legend-right md-legend-credit">Natural Earth 1:50m</span>
         </div>}

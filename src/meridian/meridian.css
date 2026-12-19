@@ -245,7 +245,10 @@
 .md-globe-stage:active { cursor: grabbing; }
 .md-globe-canvas { display: block; }
 .md-globe-pins { position: absolute; top: 0; left: 0; pointer-events: none; }
+/* 标记的位置、显示与否、标签在哪一侧（data-label）由画布那边每帧直接写到元素上；还没排过位置的先不显示 */
 .md-pin { position: absolute; top: 0; left: 0; }
+.md-pin:not([data-label]) { display: none; }
+.md-globe.is-spinning .md-pin { will-change: transform; }
 .md-pin-dot { position: absolute; top: -8px; left: -8px; width: 16px; height: 16px; padding: 0; border: 1.5px solid var(--md-accent); border-radius: 50%; background: color-mix(in srgb, var(--md-accent) 22%, transparent); box-shadow: 0 0 var(--md-pin-glow, 10px) var(--md-accent-glow); cursor: pointer; pointer-events: auto; }
 .md-pin-dot::after { content: ''; position: absolute; inset: 3.5px; border-radius: 50%; background: var(--md-accent); }
 .md-pin.is-off .md-pin-dot { border-color: var(--md-muted); background: transparent; box-shadow: none; }
@@ -253,8 +256,9 @@
 .md-pin-pulse { position: absolute; inset: -1.5px; border: 1px solid var(--md-accent); border-radius: 50%; animation: md-pin-pulse var(--md-pin-beat, 3s) ease-out infinite; }
 @keyframes md-pin-pulse { from { opacity: 0.75; transform: scale(1); } to { opacity: 0; transform: scale(2.9); } }
 .md-pin-label { position: absolute; top: -12px; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border: 1px solid var(--md-line); border-radius: var(--md-radius-s); background: var(--md-panel-solid); color: var(--md-ink); font-size: 12px; line-height: 1; white-space: nowrap; cursor: pointer; pointer-events: auto; }
-.md-pin-label.is-right { left: 12px; }
-.md-pin-label.is-left { right: 12px; }
+.md-pin[data-label="right"] .md-pin-label { left: 12px; }
+.md-pin[data-label="left"] .md-pin-label { right: 12px; }
+.md-pin[data-label="none"] .md-pin-label { display: none; }
 .md-pin-label b { font-weight: 500; }
 .md-pin.is-hub .md-pin-label b { font-weight: 700; }
 .md-pin-flag { display: inline-flex; font-size: 12px; }

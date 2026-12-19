@@ -124,6 +124,9 @@ test('标签：优先放在靠外的一侧，压到别的标签换另一侧，�
   const pair = placeLabels([{ x: 220, y: 100, width: 80 }, { x: 240, y: 104, width: 80 }], bounds)
   assert.equal(pair[0].side, 'right')
   assert.equal(pair[1].side, 'left')
+  // 上一次在左侧的，转到右半边后只要左侧还放得下就不换边
+  assert.equal(placeLabels([{ x: 300, y: 100, width: 80, prefer: 'left' }], bounds)[0].side, 'left')
+  assert.equal(placeLabels([{ x: 60, y: 100, width: 80, prefer: 'left' }], bounds)[0].side, 'right')
   // 画面太窄，两侧都伸出去
   assert.deepEqual(placeLabels([{ x: 50, y: 50, width: 90 }], { width: 100, height: 100 }), [undefined])
   assert.ok(labelWidth('香港 1') > labelWidth('HK 1'))
