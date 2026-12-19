@@ -989,6 +989,13 @@ body.gm-body {
   --red: #f87171;
   --amber: #fbbf24;
 }
+/* 根元素的底色跟 .gm-app 一致（快速滑动时没画出来的区域露出的是它）；明暗由 GmApp 挂的类决定 */
+:root.gm-root {
+  background: oklch(0.141 0.005 285.823);
+}
+:root.gm-root.gm-light-root {
+  background: oklch(0.935 0.015 252);
+}
 .gm-app.gm-light,
 body.gm-body.gm-light-body {
   --page-bg: #eef1f7;

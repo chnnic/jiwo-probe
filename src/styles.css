@@ -12,7 +12,9 @@
     'Segoe UI',
     sans-serif;
   color: #172033;
-  background: #f5f7fb;
+  /* 根元素的底色跟页面底色一致：手机上快速滑动时，还没画出来的区域露出的就是它，
+     深色页面配浅色的根底色会闪一下白（越界回弹露出的也是它）。 */
+  background: var(--page-bg, #f5f7fb);
   font-synthesis: none;
   --primary: #2563eb;
   --surface: #fff;
@@ -29,6 +31,11 @@ body,
 #root {
   min-height: 100%;
   margin: 0;
+}
+/* 岚的底色画在 body 上（各配色的变量也挂在 body）：根元素不画底色，body 的背景就会铺到整个画布上 */
+:root.theme-ran,
+:root[class*='theme-ran-'] {
+  background: transparent;
 }
 button {
   font: inherit;
@@ -2097,6 +2104,10 @@ footer a:hover {
   --radius: 12px;
   --page-bg: #f8f5ff;
   --shadow: 0 8px 28px rgba(139, 92, 246, 0.12);
+}
+/* 动漫主题没有深色的页面底：根元素也固定成白色，不跟 :root.dark 的 --page-bg */
+:root.theme-anime {
+  background: #fff;
 }
 :root.theme-anime .app-shell {
   background-color: #fff;

@@ -560,8 +560,12 @@ export default function GmApp({
   useEffect(() => {
     document.body.classList.add('gm-body')
     document.body.classList.toggle('gm-light-body', resolvedColorMode === 'light')
+    // 根元素的底色也要跟着明暗走（见 gm.css 的 :root.gm-root）
+    document.documentElement.classList.add('gm-root')
+    document.documentElement.classList.toggle('gm-light-root', resolvedColorMode === 'light')
     return () => {
       document.body.classList.remove('gm-body', 'gm-light-body')
+      document.documentElement.classList.remove('gm-root', 'gm-light-root')
     }
   }, [colorMode])
 
