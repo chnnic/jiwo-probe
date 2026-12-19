@@ -1,7 +1,7 @@
 // 子午线主题的服务器详情：从右侧滑出的抽屉，盖在当前页面上（地址 #/server/序号）。
 // 版式参考 Meridian（Rosélune）状态页的服务器详情（说明见 NOTICE.md）：当前吞吐、资源、历史曲线，
 // 再加上本站才有的延迟探测、周期流量、回程与解锁、续费信息。
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Cpu, HardDrive, MemoryStick, X } from 'lucide-react'
 import type { ProbePayload, ProbeServer } from '../types'
 import { useNetworkSpeed } from '../use-network-speed'
@@ -61,6 +61,11 @@ function Body({ data, server, index }: { data: ProbePayload; server: ProbeServer
   const up = splitUnit(server.online ? networkSpeed(server.upload_speed) : '—'), down = splitUnit(server.online ? networkSpeed(server.download_speed) : '—')
   const daily = useMemo(() => [...(server.daily_traffic || [])].sort((a, b) => a.date.localeCompare(b.date)).slice(-30), [server.daily_traffic])
   const dailyMax = Math.max(1, ...daily.map((row) => row.total))
+  // 每日流量柱：点一根（或鼠标移上去）在下面那行显示这一天的流量；触屏没有悬停提示，所以不能只靠 title。换服务器后不沿用
+  const [pickedDay, setPickedDay] = useState<{ index: number; date: string }>()
+  const [hoverDay, setHoverDay] = useState<string>()
+  const shownDay = daily.find((row) => row.date === hoverDay) ?? (pickedDay?.index === index ? daily.find((row) => row.date === pickedDay.date) : undefined)
+  const dayText = (row: (typeof daily)[number]) => `${size(row.total, server.traffic_unit)}（↓ ${size(row.downlink, server.traffic_unit)} / ↑ ${size(row.uplink, server.traffic_unit)}）`
   const unlocks = useMemo(() => normalizeUnlocks(server.unlocks), [server.unlocks])
   const routes = returnRoutesHidden(server) ? [] : returnRouteLines(server).lines.filter((line) => line.known || line.v6)
   const remaining = data.show_price === false ? null : computeRemainingValue(server)
@@ -129,11 +134,22 @@ function Body({ data, server, index }: { data: ProbePayload; server: ProbeServer
       ]} />
       {quota !== undefined && <div className="md-quota"><Bar pct={quota} /></div>}
       {daily.length > 0 && <>
-        <div className="md-days" role="img" aria-label={`近 ${daily.length} 日每日流量`}>
-          {daily.map((row) => <i key={row.date} style={{ height: `${Math.max(2, Math.round(row.total / dailyMax * 100))}%` }}
-            title={`${row.date} · ${size(row.total, server.traffic_unit)}（↓ ${size(row.downlink, server.traffic_unit)} / ↑ ${size(row.uplink, server.traffic_unit)}）`} />)}
+        <div className="md-days" role="group" aria-label={`近 ${daily.length} 日每日流量，点一天看那天的流量`} onPointerLeave={() => setHoverDay(undefined)}>
+          {daily.map((row) => {
+            const picked = pickedDay?.index === index && pickedDay.date === row.date
+            return <button type="button" key={row.date} className={shownDay?.date === row.date ? 'is-active' : ''} aria-pressed={picked}
+              title={`${row.date} · ${dayText(row)}`} aria-label={`${row.date}：${dayText(row)}`}
+              onClick={() => setPickedDay(picked ? undefined : { index, date: row.date })}
+              onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHoverDay(row.date) }}>
+              <i style={{ height: `${Math.max(2, Math.round(row.total / dailyMax * 100))}%` }} />
+            </button>
+          })}
         </div>
-        <div className="md-ribbon-axis"><span>{daily[0].date.slice(5)}</span><span>近 {daily.length} 日每日流量{server.daily_traffic_estimated ? '（估算）' : ''}</span><span>{daily[daily.length - 1].date.slice(5)}</span></div>
+        <div className="md-ribbon-axis md-days-axis"><span>{daily[0].date.slice(5)}</span>
+          {shownDay
+            ? <strong aria-live="polite">{shownDay.date.slice(5)} · {dayText(shownDay)}</strong>
+            : <span>近 {daily.length} 日每日流量{server.daily_traffic_estimated ? '（估算）' : ''} · 点一天看明细</span>}
+          <span>{daily[daily.length - 1].date.slice(5)}</span></div>
       </>}
     </Part>
 

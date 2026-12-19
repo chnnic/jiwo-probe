@@ -439,8 +439,12 @@
 .md-quota { margin-top: 14px; }
 .md-quota .md-bar { height: 4px; }
 .md-days { display: flex; align-items: flex-end; gap: 2px; height: 64px; margin-top: 18px; border-bottom: 1px solid var(--md-line); }
-.md-days i { flex: 1; min-width: 0; border-radius: var(--md-radius-xs) var(--md-radius-xs) 0 0; background: var(--md-accent); opacity: 0.55; }
-.md-days i:last-child, .md-days i:hover { opacity: 1; }
+/* 每根柱是一个占满整列高度的按钮：矮的柱也点得到 */
+.md-days button { display: flex; flex: 1; align-items: flex-end; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.md-days button i { width: 100%; border-radius: var(--md-radius-xs) var(--md-radius-xs) 0 0; background: var(--md-accent); opacity: 0.55; }
+.md-days button:is(.is-active, :focus-visible) i { opacity: 1; }
+.md-days button:focus-visible { outline: 1px solid var(--md-accent); outline-offset: 1px; }
+.md-days-axis strong { min-width: 0; color: var(--md-ink); font-weight: 500; font-variant-numeric: tabular-nums; text-align: center; }
 .md-route-list { display: grid; gap: 0; }
 .md-route-list > div { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--md-line-soft); }
 .md-route-list > div:last-child { border-bottom: 0; }
