@@ -112,8 +112,8 @@ export function clockParts(date: Date): { time: string; date: string; zone: stri
   }
 }
 
-// 只有一个时区、或机房几乎都在同一个时区的国家和地区。美国、加拿大、俄罗斯、澳大利亚、巴西等跨多个时区的不放进来：
-// 主控只给到国家，标一个可能差几小时的时间不如不标。
+// 只有一个时区、或机房几乎都在同一个时区的国家和地区。美国、加拿大、俄罗斯、澳大利亚、巴西等跨多个时区的不放进来，
+// 它们按服务器所在的州 / 省定时区（见 regionZone）。
 const COUNTRY_ZONES: Record<string, string> = {
   CN: 'Asia/Shanghai', HK: 'Asia/Hong_Kong', MO: 'Asia/Macau', TW: 'Asia/Taipei', JP: 'Asia/Tokyo', KR: 'Asia/Seoul', SG: 'Asia/Singapore',
   MY: 'Asia/Kuala_Lumpur', TH: 'Asia/Bangkok', VN: 'Asia/Ho_Chi_Minh', PH: 'Asia/Manila', IN: 'Asia/Kolkata', PK: 'Asia/Karachi', BD: 'Asia/Dhaka',
@@ -129,6 +129,58 @@ const COUNTRY_ZONES: Record<string, string> = {
 
 /** 国家代码对应的时区；跨多个时区的国家返回 undefined */
 export const countryZone = (code: string): string | undefined => COUNTRY_ZONES[code.toUpperCase()]
+
+// 跨多个时区的国家：州 / 省（主控下发的 region_name，英文）对应的时区，一个州跨两个时区的取人口多的那边。
+// fallback 是州 / 省对不上时用的时区，只给机房几乎都在同一个时区的国家；美国、加拿大、澳大利亚对不上就不标时间。
+const MULTI_ZONES: Record<string, { fallback?: string; zones: Record<string, string> }> = {
+  US: { zones: {
+    'America/New_York': 'Connecticut|Delaware|District of Columbia|Florida|Georgia|Indiana|Kentucky|Maine|Maryland|Massachusetts|Michigan|New Hampshire|New Jersey|New York|North Carolina|Ohio|Pennsylvania|Rhode Island|South Carolina|Vermont|Virginia|West Virginia',
+    'America/Chicago': 'Alabama|Arkansas|Illinois|Iowa|Kansas|Louisiana|Minnesota|Mississippi|Missouri|Nebraska|North Dakota|Oklahoma|South Dakota|Tennessee|Texas|Wisconsin',
+    'America/Denver': 'Colorado|Idaho|Montana|New Mexico|Utah|Wyoming',
+    'America/Phoenix': 'Arizona',
+    'America/Los_Angeles': 'California|Nevada|Oregon|Washington',
+    'America/Anchorage': 'Alaska',
+    'Pacific/Honolulu': 'Hawaii',
+  } },
+  CA: { zones: {
+    'America/Toronto': 'Ontario|Quebec|Québec', 'America/Vancouver': 'British Columbia', 'America/Edmonton': 'Alberta', 'America/Winnipeg': 'Manitoba',
+    'America/Regina': 'Saskatchewan', 'America/Halifax': 'Nova Scotia|New Brunswick|Prince Edward Island', 'America/St_Johns': 'Newfoundland and Labrador',
+  } },
+  AU: { zones: {
+    'Australia/Sydney': 'New South Wales|Australian Capital Territory', 'Australia/Melbourne': 'Victoria', 'Australia/Brisbane': 'Queensland',
+    'Australia/Adelaide': 'South Australia', 'Australia/Perth': 'Western Australia', 'Australia/Hobart': 'Tasmania', 'Australia/Darwin': 'Northern Territory',
+  } },
+  RU: { fallback: 'Europe/Moscow', zones: {
+    'Asia/Yekaterinburg': 'Sverdlovsk Oblast|Sverdlovsk|Chelyabinsk Oblast|Tyumen Oblast', 'Asia/Omsk': 'Omsk Oblast', 'Asia/Novosibirsk': 'Novosibirsk Oblast|Novosibirsk',
+    'Asia/Krasnoyarsk': 'Krasnoyarsk Krai', 'Asia/Irkutsk': 'Irkutsk Oblast', 'Asia/Vladivostok': 'Primorsky Krai|Primorye|Khabarovsk Krai|Khabarovsk',
+  } },
+  BR: { fallback: 'America/Sao_Paulo', zones: { 'America/Manaus': 'Amazonas' } },
+  ID: { fallback: 'Asia/Jakarta', zones: { 'Asia/Makassar': 'Bali|South Sulawesi|East Kalimantan', 'Asia/Jayapura': 'Papua' } },
+  MX: { fallback: 'America/Mexico_City', zones: { 'America/Tijuana': 'Baja California' } },
+  KZ: { fallback: 'Asia/Almaty', zones: {} },
+}
+const STATE_ZONES = new Map<string, Map<string, string>>(Object.entries(MULTI_ZONES).map(([code, entry]) => [
+  code, new Map(Object.entries(entry.zones).flatMap(([zone, names]) => names.split('|').map((name) => [name.toLowerCase(), zone] as [string, string]))),
+]))
+
+/**
+ * 一个国家或地区的标签该用哪个时区：单一时区的直接给；跨多个时区的按各台服务器所在的州 / 省（region_name）数，
+ * 取服务器最多的那个时区（一样多取时区名靠前的）。一台都对不上、这个国家又没有默认时区时返回 undefined（不标时间）。
+ */
+export function regionZone(code: string, states: readonly (string | undefined)[]): string | undefined {
+  const key = code.toUpperCase()
+  const single = COUNTRY_ZONES[key]
+  if (single) return single
+  const entry = MULTI_ZONES[key]
+  if (!entry) return undefined
+  const table = STATE_ZONES.get(key)!
+  const counts = new Map<string, number>()
+  for (const state of states) {
+    const zone = (state && table.get(state.trim().toLowerCase())) || entry.fallback
+    if (zone) counts.set(zone, (counts.get(zone) || 0) + 1)
+  }
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? entry.fallback
+}
 
 // ---- 地球上的几何 ----------------------------------------------------------
 

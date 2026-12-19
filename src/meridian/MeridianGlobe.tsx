@@ -7,10 +7,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Maximize2, Minimize2, Minus, Pause, Play, Plus } from 'lucide-react'
 import { Twemoji } from '../Twemoji'
 import { countryAnchor, loadGlobeBase } from './meridian-geo'
-import { DOT_STEP, arcVectors, countryZone, dragView, initialView, labelWidth, pickHub, placeLabels, projectPoint, subsolarPoint, type GlobeBase, type GlobeView } from './meridian-model'
+import { DOT_STEP, arcVectors, dragView, initialView, labelWidth, pickHub, placeLabels, projectPoint, subsolarPoint, type GlobeBase, type GlobeView } from './meridian-model'
 import { readPref, writePref } from './meridian-ui'
 
-export interface GlobeRegion { key: string; label: string; flag: string; total: number; online: number; inSpeed: number; outSpeed: number }
+/** zone：标签上当地时间用的时区（跨多个时区的国家由调用方按服务器所在的州 / 省定），没有就不标时间 */
+export interface GlobeRegion { key: string; label: string; flag: string; total: number; online: number; inSpeed: number; outSpeed: number; zone?: string }
 
 const RAD = Math.PI / 180
 const ZOOM_MIN = 1
@@ -55,7 +56,7 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
   const [pageVisible, setPageVisible] = useState(() => typeof document === 'undefined' || !document.hidden)
   const markers = useMemo(() => regions.flatMap((region) => {
     const anchor = countryAnchor(region.key)
-    return anchor ? [{ ...region, lon: anchor[0], lat: anchor[1], speed: region.inSpeed + region.outSpeed, zone: countryZone(region.key) }] : []
+    return anchor ? [{ ...region, lon: anchor[0], lat: anchor[1], speed: region.inSpeed + region.outSpeed }] : []
   }).sort((a, b) => b.total - a.total || a.key.localeCompare(b.key)), [regions])
   const hub = useMemo(() => pickHub(markers), [markers])
   const arcs = useMemo(() => hub ? markers.filter((marker) => marker !== hub).map((marker) => arcVectors(hub, marker)) : [], [markers, hub])
@@ -334,7 +335,7 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
       <div className="md-globe-pins" style={{ width: size, height: size }}>
         {pins.map(({ marker, time }) => {
           const level = marker.online > 0 ? Math.sqrt(marker.speed / peak) : 0
-          const title = `${marker.label} · ${marker.online}/${marker.total} 台在线 · ↑ ${formatSpeed(marker.outSpeed)} ↓ ${formatSpeed(marker.inSpeed)}`
+          const title = `${marker.label} · ${marker.online}/${marker.total} 台在线 · ↑ ${formatSpeed(marker.outSpeed)} ↓ ${formatSpeed(marker.inSpeed)}${time ? ` · 当地 ${time}（${marker.zone!.split('/').pop()!.replace(/_/g, ' ')} 时区）` : ''}`
           // 位置、显示与否、标签在哪一侧由 paint 直接写到元素上（style、data-label），这里不传这些属性，React 重新渲染时不会盖掉
           return <div key={marker.key} className={`md-pin ${marker.online ? '' : 'is-off'} ${marker === hub ? 'is-hub' : ''}`}
             ref={(element) => { if (element) pinElements.current.set(marker.key, element); else pinElements.current.delete(marker.key) }}>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
-  COAST_UNIT, DOT_STEP, arcVectors, clockParts, countryZone, decodeGlobeData, dotLattice, dragView, initialView, labelWidth, niceByteCeil, niceCeil,
+  COAST_UNIT, DOT_STEP, arcVectors, clockParts, countryZone, regionZone, decodeGlobeData, dotLattice, dragView, initialView, labelWidth, niceByteCeil, niceCeil,
   pctText, pickHub, placeLabels, probeRibbon, projectPoint, pushThroughput, resourceRows, statusHeadline, subsolarPoint,
 } from './meridian-model.ts'
 
@@ -74,6 +74,27 @@ test('当地时间只给单一时区的国家和地区，跨多个时区的不�
   assert.equal(countryZone('HK'), 'Asia/Hong_Kong')
   assert.equal(countryZone('US'), undefined)
   assert.equal(countryZone('RU'), undefined)
+})
+
+test('跨多个时区的国家按服务器所在的州 / 省定时区，取服务器最多的那个', () => {
+  assert.equal(regionZone('jp', []), 'Asia/Tokyo')
+  // 加州、华盛顿州 14 台，田纳西、堪萨斯各 1 台：太平洋时间
+  assert.equal(regionZone('US', [...Array(10).fill('California'), ...Array(4).fill('Washington'), 'Tennessee', 'Kansas']), 'America/Los_Angeles')
+  assert.equal(regionZone('US', ['New York', 'Virginia', 'california']), 'America/New_York')
+  // 一样多：取时区名靠前的，结果不随服务器顺序变
+  assert.equal(regionZone('US', ['Texas', 'California']), regionZone('US', ['California', 'Texas']))
+  // 美国对不上州就不标；俄罗斯、印尼对不上用默认时区
+  assert.equal(regionZone('US', [undefined, 'Somewhere']), undefined)
+  assert.equal(regionZone('US', []), undefined)
+  assert.equal(regionZone('RU', ['Moscow']), 'Europe/Moscow')
+  assert.equal(regionZone('RU', ['Novosibirsk Oblast', 'Novosibirsk Oblast', 'Moscow']), 'Asia/Novosibirsk')
+  assert.equal(regionZone('ID', ['Jakarta']), 'Asia/Jakarta')
+  assert.equal(regionZone('ID', []), 'Asia/Jakarta')
+  assert.equal(regionZone('XX', ['Anything']), undefined)
+  // 表里的时区名都是运行环境认识的
+  for (const state of ['California', 'Arizona', 'Hawaii', 'Alaska', 'Colorado', 'Texas']) new Intl.DateTimeFormat('en', { timeZone: regionZone('US', [state]) })
+  for (const state of ['Ontario', 'Newfoundland and Labrador', 'Saskatchewan']) new Intl.DateTimeFormat('en', { timeZone: regionZone('CA', [state]) })
+  for (const state of ['Victoria', 'Northern Territory', 'Tasmania']) new Intl.DateTimeFormat('en', { timeZone: regionZone('AU', [state]) })
 })
 
 test('正射投影：正对着的点在画面正中，背面的点 z 为负，东边的点在右、北边的点在上', () => {

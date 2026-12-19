@@ -10,10 +10,10 @@ import { bytes } from '../server-format'
 import { sharedTrafficUnit } from '../traffic-display'
 import { dailyTrafficTotals, serverPing } from '../probe-overview'
 import { upcomingExpiries } from '../renewal'
-import { attentionList, cosmosOverview, cosmosRegions, expiryBrief, reasonText } from '../cosmos/cosmos-model'
+import { attentionList, cosmosOverview, cosmosRegions, expiryBrief, reasonText, serverCountry } from '../cosmos/cosmos-model'
 import { FLEET_STATE_LABELS, slotLabel } from '../cosmos/cosmos-quality'
 import { MeridianChart } from './MeridianChart'
-import { niceByteCeil, pctText, probeRibbon, pushThroughput, resourceRows, statusHeadline, type ThroughputSample } from './meridian-model'
+import { niceByteCeil, pctText, probeRibbon, pushThroughput, regionZone, resourceRows, statusHeadline, type ThroughputSample } from './meridian-model'
 import { Bar, Figure, Flag, PAGE_HREF, SectionHead, Segmented, openRegion, percentText, readPref, serverHref, serverName, splitUnit, writePref } from './meridian-ui'
 
 const MeridianGlobe = lazy(() => import('./MeridianGlobe'))
@@ -173,6 +173,15 @@ export default function MeridianOverview({ data, error, dark, live }: { data: Pr
   const networkSpeed = useNetworkSpeed()
   const overview = useMemo(() => cosmosOverview(servers), [servers])
   const regions = useMemo(() => cosmosRegions(servers), [servers])
+  // 地球标签上的当地时间：跨多个时区的国家（美国等）按这个国家各台服务器所在的州 / 省定时区
+  const globeRegions = useMemo(() => {
+    const states = new Map<string, (string | undefined)[]>()
+    for (const server of servers) {
+      const key = serverCountry(server)
+      if (key) states.set(key, [...(states.get(key) || []), server.region_name])
+    }
+    return regions.map((region) => ({ ...region, zone: regionZone(region.key, states.get(region.key) || []) }))
+  }, [regions, servers])
   recordThroughput(servers, overview.speedOut, overview.speedIn, live)
   const unit = sharedTrafficUnit(servers)
   const showGlobe = data.show_globe !== false && regions.length > 0
@@ -189,7 +198,7 @@ export default function MeridianOverview({ data, error, dark, live }: { data: Pr
         <SectionHead no="03" title="位置" aside={regions.length > 0 ? `${regions.length} 个国家和地区` : undefined} />
         {showGlobe && <div className="md-globe-slot">
           <Suspense fallback={<div className="md-globe-loading" aria-hidden="true" />}>
-            <MeridianGlobe regions={regions} dark={dark} formatSpeed={networkSpeed} onPick={openRegion} />
+            <MeridianGlobe regions={globeRegions} dark={dark} formatSpeed={networkSpeed} onPick={openRegion} />
           </Suspense>
         </div>}
         {showGlobe && <div className="md-legend">
