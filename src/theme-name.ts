@@ -47,7 +47,7 @@ export function parseThemeName(raw: string): { theme: string; gold: boolean; pla
   if (lower === 'panedark') return { theme: 'pane', gold: false, platinum: false, light: false }
   // 喵星工坊（主控 v0.6.6 的 pixel-room）：像素机房只有一套深色配色，没有明暗后缀
   if (lower === 'pixelroom') return { theme: 'pixel-room', gold: false, platinum: false }
-  // 深空星海（移植自 DStatus 的 Obsidian Cosmos）：不带后缀是原主题的深色，-light / -dark 固定明暗；也认原主题的全名 obsidian-cosmos
+  // 深空星海（移植自 DStatus 的 Obsidian Cosmos）：不带后缀是自动（跟随访客系统的明暗，见 cosmosMode），-light / -dark 固定明暗；也认原主题的全名 obsidian-cosmos
   if (lower === 'cosmos' || lower === 'obsidiancosmos') return { theme: 'cosmos', gold: false, platinum: false }
   if (lower === 'cosmoslight' || lower === 'obsidiancosmoslight') return { theme: 'cosmos', gold: false, platinum: false, light: true }
   if (lower === 'cosmosdark' || lower === 'obsidiancosmosdark') return { theme: 'cosmos', gold: false, platinum: false, light: false }
@@ -73,4 +73,14 @@ export function canonicalThemeOverride(value: string | null): string | null {
   if (name.replace(/[\s_-]/g, '') === 'pixelroom') return 'pixel-room'
   if (name.replace(/[\s_-]/g, '') === 'obsidiancosmos') return 'cosmos'
   return name === 'mini' ? 'lite' : isBuiltinTheme(name) ? name : value
+}
+
+/**
+ * 深空星海实际用哪种明暗：访客在「外观」里选的优先；没选时主控主题名带 -light / -dark 就固定，
+ * 不带后缀是自动（跟随访客系统的浅色 / 深色）。
+ */
+export function cosmosMode(saved: string | null | undefined, light: boolean | undefined): 'light' | 'dark' | 'auto' {
+  if (saved === 'light' || saved === 'dark' || saved === 'auto') return saved
+  if (light !== undefined) return light ? 'light' : 'dark'
+  return 'auto'
 }

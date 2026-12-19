@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { canonicalThemeOverride, isBuiltinTheme, parseThemeName } from './theme-name.ts'
+import { canonicalThemeOverride, cosmosMode, isBuiltinTheme, parseThemeName } from './theme-name.ts'
 
 const themeNames = [
   'pixel', 'flat', 'anime', 'glass', 'sweet', 'meow', 'mono', 'lumina', 'luminaplus', 'premium',
@@ -141,6 +141,17 @@ test('pixel-room：喵星工坊只有一套深色配色，连字符、下划线�
   }
   // 旧的像素风主题不受影响
   assert.equal(parseThemeName('pixel').theme, 'pixel')
+})
+
+test('cosmos：访客选的明暗优先，主控带 -light / -dark 固定，只写 cosmos 是自动', () => {
+  assert.equal(cosmosMode(null, undefined), 'auto')
+  assert.equal(cosmosMode(null, parseThemeName('cosmos').light), 'auto')
+  assert.equal(cosmosMode(null, parseThemeName('cosmos-dark').light), 'dark')
+  assert.equal(cosmosMode(null, parseThemeName('cosmos-light').light), 'light')
+  assert.equal(cosmosMode('dark', true), 'dark')
+  assert.equal(cosmosMode('light', false), 'light')
+  assert.equal(cosmosMode('auto', false), 'auto')
+  assert.equal(cosmosMode('bogus', false), 'dark')
 })
 
 test('cosmos：深空星海不带后缀不指定明暗，-light / -dark 固定明暗，原主题全名 obsidian-cosmos 也认', () => {

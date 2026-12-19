@@ -104,7 +104,7 @@
 | 哪吒 | `nezha` | 跟随系统明暗；`nezha-light` / `nezha-dark` 固定 |
 | Pane | `pane` | 跟随系统明暗；`pane-light` / `pane-dark` 固定 |
 | 喵星工坊 | `pixel-room` | 只有深色一套 |
-| 深空星海 | `cosmos` | 深色；`cosmos-light` / `cosmos-dark` 固定 |
+| 深空星海 | `cosmos` | 跟随系统明暗；`cosmos-light` / `cosmos-dark` 固定 |
 | 自定义 | 其他名字 | 经典界面加上 `theme-{名字}` 类，由站长自己写 CSS |
 
 - 「自动明暗」指北京时间 06:00–18:00 浅色（Premium 为白金），其余时间深色（黑金）。

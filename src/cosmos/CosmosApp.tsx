@@ -8,7 +8,7 @@ import { ThemeSelect } from '../ThemePicker'
 import { PasskeyLogin } from '../PasskeyLogin'
 import { Twemoji } from '../Twemoji'
 import { ProbeLicenseBar } from '../components/ProbeLicenseBar'
-import { applyAppearance, getCosmosMode, getThemeOverride, setCosmosMode, useProbe, type CosmosMode } from '../use-probe'
+import { applyAppearance, effectiveCosmosMode, getThemeOverride, setCosmosMode, useProbe, type CosmosMode } from '../use-probe'
 import { isStale, staleDataLabel, snapshotHintLabel } from '../stale-data'
 import { computeRemainingValue, formatMoney } from '../value'
 import { upcomingExpiries } from '../renewal'
@@ -331,17 +331,16 @@ export default function CosmosApp({ data, error, onThemeChange }: { data: ProbeP
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
   // 明暗：实际生效的是 <html> 上的 dark 类（applyAppearance 按访客选择、主控主题名后缀、系统设置算出来）
-  const [savedMode, setSavedMode] = useState<CosmosMode | null>(getCosmosMode)
   const [, setSchemeTick] = useState(0)
   useEffect(() => {
     const media = window.matchMedia?.('(prefers-color-scheme: dark)')
     if (!media) return
-    const listener = () => { if (getCosmosMode() === 'auto') { applyAppearance(); setSchemeTick((value) => value + 1) } }
+    const listener = () => { if (effectiveCosmosMode() === 'auto') { applyAppearance(); setSchemeTick((value) => value + 1) } }
     media.addEventListener('change', listener)
     return () => media.removeEventListener('change', listener)
   }, [])
   const light = !document.documentElement.classList.contains('dark')
-  const mode: CosmosMode = savedMode ?? (light ? 'light' : 'dark')
+  const mode: CosmosMode = effectiveCosmosMode()
   const settings = useMemo(() => buildSettings(accent, motion, { showGlobe: data.show_globe !== false, light }), [accent, motion, data.show_globe, light])
   useLayoutEffect(() => applySettings(settings), [settings])
   const overview = useMemo(() => cosmosOverview(servers), [servers])
@@ -357,7 +356,7 @@ export default function CosmosApp({ data, error, onThemeChange }: { data: ProbeP
       <CosmicWebGL routeKey={routeKey(shown)} navDir={navDir} pageTransitions={!settings.staticMotion} />
       <Header data={data} route={shown} overview={overview} issues={issues} error={error} fromSnapshot={fromSnapshot} forwardEnabled={forwardEnabled} qualityEnabled={qualityEnabled}
         accent={accent} motion={motion} mode={mode} onThemeChange={onThemeChange}
-        onMode={(value) => { setCosmosMode(value); setSavedMode(value) }}
+        onMode={(value) => { setCosmosMode(value); setSchemeTick((tick) => tick + 1) }}
         onAccent={(value) => { saveSetting(COSMOS_ACCENT_KEY, value); setAccent(value) }}
         onMotion={(value) => { saveSetting(COSMOS_MOTION_KEY, value); setMotion(value) }} />
       <ConnectionBanner error={error} updatedAt={updatedAt} fromSnapshot={fromSnapshot} />

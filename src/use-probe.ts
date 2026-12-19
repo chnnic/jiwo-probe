@@ -4,7 +4,7 @@ import { setBackgroundSource } from './background-toggle'
 import type { ProbeAppearance, ProbeBackgroundAppearance, ProbePayload, ProbeServer, ThemeName } from './types'
 import { applyTriIsp, DEFAULT_PING_GROUP_CONFIG, parsePingGroupConfig, type PingGroupConfig } from './ping-groups'
 import { DEFAULT_NETWORK_SPEED_UNIT, parseNetworkSpeedUnit, type NetworkSpeedUnit } from './network-speed'
-import { canonicalThemeOverride, parseThemeName } from './theme-name'
+import { canonicalThemeOverride, cosmosMode, parseThemeName } from './theme-name'
 import { isLuminaPlusModeSetting, LUMINAPLUS_COLOR_KEY, LUMINAPLUS_MODE_KEY, LUMINAPLUS_PALETTE_KEY, resolveLuminaPlusAppearance, type LuminaPlusModeSetting, type LuminaPlusPalette } from './luminaplus/luminaplus-color'
 import { DEFAULT_SHOW_CONNECTION_CHART, parseShowConnectionChart } from './connection-chart'
 import { applyProbeDelta, isProbeDeltaFrame } from './probe-delta'
@@ -251,12 +251,10 @@ export function applyAppearance(input?: ProbeAppearance) {
     // 喵星工坊只有一套深色的像素机房，不看访客和主控的明暗设置；挂 dark 让公共弹层（主题面板等）也用深色
     dark = true
   } else if (theme === 'cosmos') {
-    // 深空星海：访客选的明暗（jiwo-cosmos-mode）优先，auto 跟随系统；主控写 cosmos-light / cosmos-dark 固定明暗；
-    // 都没有时用原主题的深色。dark 类同时决定公共弹层（主题面板等）的明暗
-    const saved = getCosmosMode()
-    if (saved === 'light' || saved === 'dark') dark = saved === 'dark'
-    else if (saved === 'auto') dark = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches
-    else dark = parsed.light !== true
+    // 深空星海：访客选的明暗（jiwo-cosmos-mode）优先；主控写 cosmos-light / cosmos-dark 固定明暗；
+    // 都没有时（主控只写 cosmos）是自动，跟随系统。dark 类同时决定公共弹层（主题面板等）的明暗
+    const mode = cosmosMode(getCosmosMode(), parsed.light)
+    dark = mode === 'auto' ? typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches : mode === 'dark'
   } else if (theme === 'pane') {
     // Pane 主题：访客手动选的明暗（jiwo-pane-mode）优先；主控写 pane-light / pane-dark 固定明暗；都没有时跟随系统
     const saved = (() => { try { return localStorage.getItem(PANE_MODE_KEY) } catch { return null } })()
@@ -399,6 +397,11 @@ export type CosmosMode = 'light' | 'dark' | 'auto'
 export function setCosmosMode(mode: CosmosMode) {
   try { localStorage.setItem(COSMOS_MODE_KEY, mode) } catch { /* 隐私模式下只在本页生效 */ }
   applyAppearance()
+}
+
+/** 深空星海当前生效的明暗设置（访客的选择，或主控主题名的后缀，都没有就是自动），「外观」面板按它高亮 */
+export function effectiveCosmosMode(): CosmosMode {
+  return cosmosMode(getCosmosMode(), parseThemeName(getThemeOverride() || lastAppliedAppearance?.theme || 'cosmos').light)
 }
 
 export function getCosmosMode(): CosmosMode | null {
