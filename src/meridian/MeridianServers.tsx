@@ -1,5 +1,5 @@
 // 子午线主题的服务器页：全部服务器，可按地区、状态筛选，搜索、排序；点一台打开详情抽屉。
-// 两种视图：表格（默认，照原版 Meridian 的服务器表）和卡片（访客自己切换，记在本浏览器）。
+// 两种视图：表格（照原版 Meridian 的服务器表）和卡片。访客没选过时桌面宽度用表格、手机宽度用卡片；选过之后记在本浏览器，照选的来。
 // 表格在手机宽度下每一行折成一段（样式里换成网格）。
 import { memo, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { Search, X } from 'lucide-react'
@@ -20,6 +20,9 @@ import { Bar, Flag, SectionHead, Segmented, openServer, percentText, readPref, s
 const SORT_KEY = 'jiwo-meridian-sort'
 const VIEW_KEY = 'jiwo-meridian-server-view'
 type ServerView = 'table' | 'cards'
+/** 手机宽度：和样式里折叠表格的断点一致 */
+const NARROW_QUERY = '(max-width: 760px)'
+const isNarrow = () => typeof window !== 'undefined' && !!window.matchMedia?.(NARROW_QUERY).matches
 
 function openFromClick(event: MouseEvent<HTMLElement>, index: number) {
   if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
@@ -126,8 +129,18 @@ export default function MeridianServers({ data }: { data: ProbePayload }) {
     return COSMOS_SORT_KEYS.includes(saved) ? saved : 'default'
   })
   const setSort = (value: CosmosSortKey) => { writePref(SORT_KEY, value); setSortState(value) }
-  const [view, setViewState] = useState<ServerView>(() => readPref(VIEW_KEY, 'table') === 'cards' ? 'cards' : 'table')
-  const setView = (value: ServerView) => { writePref(VIEW_KEY, value); setViewState(value) }
+  // 访客选过的视图；没选过是 undefined，这时按宽度定：手机宽度卡片，更宽表格
+  const [chosen, setChosen] = useState<ServerView | undefined>(() => { const saved = readPref(VIEW_KEY, ''); return saved === 'cards' || saved === 'table' ? saved : undefined })
+  const [narrow, setNarrow] = useState(isNarrow)
+  useEffect(() => {
+    const media = window.matchMedia?.(NARROW_QUERY)
+    if (!media) return
+    const onChange = () => setNarrow(media.matches)
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [])
+  const view: ServerView = chosen ?? (narrow ? 'cards' : 'table')
+  const setView = (value: ServerView) => { writePref(VIEW_KEY, value); setChosen(value) }
   const search = useRef<HTMLInputElement>(null)
   const activeRegion = regions.some((item) => item.key === region) ? region : ''
   const rows = useMemo(() => selectServers(servers, { group: 'all', region: activeRegion, status, query, sort }), [servers, activeRegion, status, query, sort])
