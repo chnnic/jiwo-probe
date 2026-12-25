@@ -220,6 +220,10 @@ scripts/          部署、截图和生成脚本
 
 主题和详情页只引用公共模块，不从 `App.tsx` 或 `PremiumProbePage.tsx` 反向导入，也不能有循环依赖，`npm test` 会检查。
 
+## 参与开发
+
+欢迎提交 Pull Request。流程、代码约定和不要改动的地方见 [CONTRIBUTING.md](CONTRIBUTING.md)：从 `main` 拉分支，跑通 `npm run typecheck`、`npm test`、`npm run build` 后向本仓库的 `main` 开 PR，PR 上会自动跑同样的检查。
+
 ## 故障排查
 
 - **页面提示「还没填好 `MMWX_ORIGIN` / `PROBE_TOKEN`」**（接口返回 `503 Probe setup incomplete`）：这两项没建、还是 `待填写`，或者主控地址没写 `https://`。改好后重新部署。
