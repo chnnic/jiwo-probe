@@ -6,6 +6,9 @@
   "workers_dev": true,
   "preview_urls": true,
   "keep_vars": true,
+  // 本项目不用定时触发器。显式写成空列表，部署时才会清掉旧版本（2026-08-09～12）留在 Worker 上的那个：
+  // 不写这一项 wrangler 不动已有的触发器，它每 5 分钟触发一次、每次都因为没有处理函数记一条异常。
+  "triggers": { "crons": [] },
   "durable_objects": {
     "bindings": [
       {
