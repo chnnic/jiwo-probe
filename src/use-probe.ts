@@ -592,6 +592,9 @@ function useProbeConnection(): ProbeState {
         // 冷启动时 Worker 先给上一份快照（X-Probe-Stale-Age 为它的秒数），按「上次的数据」显示，不算实时帧
         const staleAge = Number(response.headers.get('X-Probe-Stale-Age'))
         if (response.headers.has('X-Probe-Stale-Age') && Number.isFinite(staleAge) && staleAge > 0) {
+          // 这一份是旧的，实时数据要等 WS：响应头一到就去连，握手和这份快照的下载、解析同时进行。
+          // 正在按退避间隔等重连时不插队。
+          if (reconnectTimer === undefined) connect()
           const snapshot = staleSnapshot(await response.json() as ProbePayload, Date.now() - staleAge * 1000)
           if (stopped || liveFrameSeen || !snapshot || snapshot.savedAt <= shownSnapshotAt) return
           shownSnapshotAt = snapshot.savedAt
