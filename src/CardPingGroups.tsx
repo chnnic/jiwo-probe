@@ -53,15 +53,16 @@ function Bars({ variant, kind, buckets }: { variant: Variant; kind: Mode; bucket
   </span>
 }
 
-/** 各主题首页卡片的延迟组（Ran 不接入）。仅复用快照，不新增轮询。 */
-export function CardPingGroups({ ping = [], serverIndex, serverName, variant, averageOnly = false }: {
+type CardPingProps = {
   ping?: ProbePingSeries[]
   serverIndex: number
   serverName?: string
-  variant: Variant
   /** Lite 紧凑卡片只显示全目标平均，不覆盖其他视图的已保存选择。 */
   averageOnly?: boolean
-}) {
+}
+
+/** 目标解析、选择记忆和 v4/v6 联动共用一份逻辑。各主题自行绘制指标。 */
+export function useCardPingControls({ ping = [], serverIndex, serverName, averageOnly = false }: CardPingProps) {
   const { pingGroups: config } = useProbe()
   const options = useMemo(() => pingTargetOptions(ping), [ping])
   // 服务器改名或后台默认设置变化后不沿用旧选择；不同主题共用同一卡片选择。
@@ -82,7 +83,6 @@ export function CardPingGroups({ ping = [], serverIndex, serverName, variant, av
     // target 要显式写：这台服务器没探对应的 IPv6 目标时是 undefined，不能留着 v4 的
     return { ...group, target: swap.target, label: swap.label }
   }), [groups, options, v6])
-  const [trend, setTrend] = useState<{ key: string; label: string; mode: Mode } | null>(null)
   const update = (values: Array<string | null>) => {
     setEdited({ key: storageKey, values })
     try {
@@ -116,6 +116,13 @@ export function CardPingGroups({ ping = [], serverIndex, serverName, variant, av
   const targetLabel = (group: (typeof shown)[number], index: number) => v6
     ? <span className="card-ping-static" title={group.label}>{group.label || '未配置'}</span>
     : selectFor(group, index)
+  return { groups, shown, name, v6, familySwitch, targetLabel, overrides, update }
+}
+
+/** 各主题首页卡片的延迟组（Ran 不接入）。仅复用快照，不新增轮询。 */
+export function CardPingGroups({ ping = [], serverIndex, serverName, variant, averageOnly = false }: CardPingProps & { variant: Variant }) {
+  const { groups, shown, name, v6, familySwitch, targetLabel, overrides, update } = useCardPingControls({ ping, serverIndex, serverName, averageOnly })
+  const [trend, setTrend] = useState<{ key: string; label: string; mode: Mode } | null>(null)
   const valueText = (kind: Mode, value: number | undefined, available: boolean) => {
     const valid = value !== undefined && Number.isFinite(value) && value >= 0
     return !available ? '—' : !valid ? kind === 'latency' ? '超时' : '—' : kind === 'latency' ? `${value.toFixed(0)} ms` : `${value.toFixed(1)} %`

@@ -9,7 +9,7 @@ import { expired, expiring, matchesServerSearch, remainingDays, usagePair } from
 import { SystemTrendChart } from './deferred'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, ArrowDown, ArrowUp, ArrowUpDown, CalendarClock, CheckCircle2, ChevronRight, Clock, Coins, CreditCard, Crown, Globe2, Gauge, Layers, Moon, Radio, Search, Server, ShieldCheck, Sparkles, SunMoon, Tag, Target, X, XCircle } from 'lucide-react'
-import type { ForwardChainData, ForwardChainTraffic, ForwardTrafficServer, ForwardChainBucket, ProbePingSeries, ProbeServer, ProbePayload } from './types'
+import type { ForwardChainData, ForwardChainTraffic, ForwardTrafficServer, ForwardChainBucket, ProbePingSeries, ProbeServer, ProbePayload, ThemeName } from './types'
 import { Twemoji } from './Twemoji'
 import { PasskeyLogin } from './PasskeyLogin'
 import { getThemeOverride, parseThemeName, useProbe } from './use-probe'
@@ -90,7 +90,7 @@ type PremiumProbePageProps = {
   isLoading: boolean
   isError: boolean
   // 主题切换回调（经典界面 ThemeSelect 同款语义: name=null 表示跟随主控）
-  onThemeChange?: (name: 'pixel' | 'flat' | 'anime' | 'glass' | 'sweet' | 'meow' | 'mono' | 'lumina' | 'premium' | 'ran' | 'glassmorphism' | 'emerald' | 'lite' | 'luminaplus' | 'nezha' | 'pane' | 'pixel-room' | 'cosmos' | 'meridian' | null) => void
+  onThemeChange?: (name: ThemeName | null) => void
 }
 
 type StatusFilter = 'all' | 'online' | 'offline'

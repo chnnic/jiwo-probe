@@ -23,6 +23,7 @@ export const PANE_MODE_KEY = 'jiwo-pane-mode'
 export const COSMOS_MODE_KEY = 'jiwo-cosmos-mode'
 /** 子午线主题访客的明暗选择：light / dark / auto（跟随系统）；不存在表示跟随主控，主控没写后缀时是自动 */
 export const MERIDIAN_MODE_KEY = 'jiwo-meridian-mode'
+const STARTIDE_MODE_KEY = 'jiwo-startide-mode'
 let runtimeBackground: ProbeBackgroundAppearance | undefined
 let runtimePingGroups = DEFAULT_PING_GROUP_CONFIG
 let runtimeNetworkSpeedUnit = DEFAULT_NETWORK_SPEED_UNIT
@@ -48,8 +49,8 @@ function applyCustomBackground(appearance: ProbeAppearance, theme: string): void
   const url = background?.url ? safeBackgroundUrl(background.url) : null
   const family = /^ran(-|$)/i.test(theme) ? 'ran' : theme.toLowerCase()
   const allowedThemes = background?.themes?.map((item) => canonicalThemeOverride(item.toLowerCase())) || []
-  // 喵星工坊整页是画布、深空星海整页是星空、子午线的底色是外观的一部分，不套自定义背景
-  const applies = !!url && theme !== 'pixel-room' && theme !== 'cosmos' && theme !== 'meridian' && (
+  // 喵星工坊整页是画布、深空星海整页是星空、子午线和星澜的底色是外观的一部分，不套自定义背景
+  const applies = !!url && theme !== 'pixel-room' && theme !== 'cosmos' && theme !== 'meridian' && theme !== 'startide' && (
     !allowedThemes.length ||
     allowedThemes.includes('all') ||
     allowedThemes.includes(theme.toLowerCase()) ||
@@ -257,9 +258,9 @@ export function applyAppearance(input?: ProbeAppearance) {
     // 都没有时（主控只写 cosmos）是自动，跟随系统。dark 类同时决定公共弹层（主题面板等）的明暗
     const mode = cosmosMode(getCosmosMode(), parsed.light)
     dark = mode === 'auto' ? typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches : mode === 'dark'
-  } else if (theme === 'meridian') {
-    // 子午线：和深空星海同一套规则（访客的选择 > 主控主题名的后缀 > 跟随系统）；浅色是 Romance，深色是 Umbrella
-    const mode = cosmosMode(getMeridianMode(), parsed.light)
+  } else if (theme === 'meridian' || theme === 'startide') {
+    // 同一套明暗优先级，星澜和子午线各自记忆访客的选择。
+    const mode = cosmosMode(theme === 'meridian' ? getMeridianMode() : savedStarTideMode(), parsed.light)
     dark = mode === 'auto' ? typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches : mode === 'dark'
   } else if (theme === 'pane') {
     // Pane 主题：访客手动选的明暗（jiwo-pane-mode）优先；主控写 pane-light / pane-dark 固定明暗；都没有时跟随系统
@@ -437,6 +438,19 @@ export function getMeridianMode(): CosmosMode | null {
   } catch {
     return null
   }
+}
+
+function savedStarTideMode() {
+  try { return localStorage.getItem(STARTIDE_MODE_KEY) } catch { return null }
+}
+
+export function effectiveStarTideMode(): CosmosMode {
+  return cosmosMode(savedStarTideMode(), parseThemeName(getThemeOverride() || lastAppliedAppearance?.theme || 'startide').light)
+}
+
+export function setStarTideMode(mode: CosmosMode) {
+  try { localStorage.setItem(STARTIDE_MODE_KEY, mode) } catch { /* 隐私模式 */ }
+  applyAppearance()
 }
 
 export function setDarkOverride(mode: 'dark' | 'light' | 'gold' | 'platinum' | null) {

@@ -59,6 +59,23 @@ const CYCLES = [['month', 'USD', 7.99], ['quarter', 'USD', 19.9], ['year', 'USD'
 
 const isoDay = (time) => new Date(time).toISOString().slice(0, 10)
 
+// 只供截图服务器模拟 /api/series 的 24 小时响应。独立种子，不改动探针快照。
+export function demoPingDay(server, index, now = Date.now()) {
+  const rand = random(801 + index)
+  const all_series = server.ping.map((target, line) => {
+    const peak = 5 + Math.floor(rand() * 36)
+    const buckets = Array.from({ length: 48 }, (_, i) => {
+      const wave = 2 * Math.sin(i * .58 + line) + 1.3 * Math.cos(i / 3 + index)
+      const burst = 14 * Math.exp(-((i - peak) ** 2) / 3)
+      const ms = Math.max(1, Math.round(target.current_ms + wave + burst + 3 * rand()))
+      const loss = i === peak ? [5.7, 2.8, .6][line % 3] : rand() < .15 ? Math.round(rand() * 20) / 10 : 0
+      return { ms, loss }
+    })
+    return { ...target, buckets }
+  })
+  return { success: true, bucket_sec: 1800, generated_at: Math.floor(now / 1000), all_series }
+}
+
 export function buildDemoPayload({ theme = 'luminaplus', now = Date.now() } = {}) {
   const rand = random(20261003)
   const pick = (list) => list[Math.floor(rand() * list.length)]

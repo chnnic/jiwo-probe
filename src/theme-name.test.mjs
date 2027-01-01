@@ -4,7 +4,7 @@ import { canonicalThemeOverride, cosmosMode, isBuiltinTheme, parseThemeName } fr
 
 const themeNames = [
   'pixel', 'flat', 'anime', 'glass', 'sweet', 'meow', 'mono', 'lumina', 'luminaplus', 'premium',
-  'ran', 'glassmorphism', 'emerald', 'lite', 'nezha', 'pane', 'pixel-room', 'cosmos', 'meridian',
+  'ran', 'glassmorphism', 'emerald', 'lite', 'nezha', 'pane', 'pixel-room', 'cosmos', 'meridian', 'startide',
   'ran-night', 'ran-mist', 'ran-ember', 'ran-sakura', 'ran-lavender',
   'ran-tomcat', 'ran-teal', 'ran-midnight', 'ran-mint', 'ran-butter', 'ran-ji',
 ]
@@ -174,4 +174,12 @@ test('meridian：子午线不带后缀不指定明暗，-light / -romance 固定
   assert.equal(isBuiltinTheme('meridian'), true)
   assert.equal(cosmosMode(null, parseThemeName('meridian').light), 'auto')
   assert.equal(cosmosMode(null, parseThemeName('meridian-umbrella').light), 'dark')
+})
+
+test('星澜默认跟随系统，主控可指定明暗，访客选择优先', () => {
+  assert.deepEqual(parseThemeName('StarTide'), { theme: 'startide', gold: false, platinum: false })
+  assert.equal(cosmosMode(null, parseThemeName('StarTide').light), 'auto')
+  for (const input of ['StarTide-light', 'StarTide_Light']) assert.equal(parseThemeName(input).light, true)
+  for (const input of ['StarTide-dark', 'StarTide Dark']) assert.equal(parseThemeName(input).light, false)
+  assert.equal(cosmosMode('light', parseThemeName('startide-dark').light), 'light')
 })

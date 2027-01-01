@@ -237,13 +237,16 @@ export interface LabelBox { x: number; y: number; width: number; height: number;
  * 给标记排标签：优先放在标记靠外的一侧（画面右半的放右边、左半的放左边），放不下换另一侧；
  * 两侧都会压到已经放好的标签、或者伸出画面的就不放（只留圆点，悬停看名字）。points 按重要程度排好序。
  * prefer 是这个标签上一次所在的一侧：还放得下就留在那一侧，地球转动时标签不会在两侧之间来回跳。
+ * 小地球上相邻标记更密，指定 pinRadius 后还要避开其他标记的圆点。
  */
 export function placeLabels(
   points: readonly { x: number; y: number; width: number; prefer?: 'left' | 'right' }[],
-  bounds: { width: number; height: number }, height = 24, gap = 12,
+  bounds: { width: number; height: number; pinRadius?: number }, height = 24, gap = 12,
 ): (LabelBox | undefined)[] {
   const placed: LabelBox[] = []
+  const r = bounds.pinRadius ?? 0
   const hits = (box: LabelBox) => box.x < 0 || box.x + box.width > bounds.width || box.y < 0 || box.y + box.height > bounds.height
+    || (r > 0 && points.some(p => p.x + r > box.x && p.x - r < box.x + box.width && p.y + r > box.y && p.y - r < box.y + box.height))
     || placed.some((other) => box.x < other.x + other.width + 4 && other.x < box.x + box.width + 4 && box.y < other.y + other.height + 3 && other.y < box.y + box.height + 3)
   return points.map((point) => {
     const make = (side: 'left' | 'right'): LabelBox => ({ side, x: side === 'right' ? point.x + gap : point.x - gap - point.width, y: point.y - height / 2, width: point.width, height })
