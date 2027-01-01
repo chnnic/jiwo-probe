@@ -14,3 +14,6 @@ HANDOVER.md
 .DS_Store
 AGENTS.md
 CLAUDE.md
+
+.idea/
+*.iml

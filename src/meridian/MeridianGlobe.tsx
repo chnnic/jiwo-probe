@@ -7,7 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Maximize2, Minimize2, Minus, Pause, Play, Plus } from 'lucide-react'
 import { Twemoji } from '../Twemoji'
 import { countryAnchor, loadGlobeBase } from './meridian-geo'
-import { DOT_STEP, arcVectors, dragView, initialView, labelWidth, pickHub, placeLabels, projectPoint, subsolarPoint, type GlobeBase, type GlobeView } from './meridian-model'
+import { DOT_STEP, arcVectors, dragView, glideView, releaseDrag, sampleDrag, type DragVelocity, initialView, labelWidth, pickHub, placeLabels, projectPoint, subsolarPoint, type GlobeBase, type GlobeView } from './meridian-model'
 import { readPref, writePref } from './meridian-ui'
 
 /** zone：标签上当地时间用的时区（跨多个时区的国家由调用方按服务器所在的州 / 省定），没有就不标时间 */
@@ -112,6 +112,21 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
   const sides = useRef(new Map<string, 'left' | 'right'>())
   const colors = useRef<Record<string, string> | undefined>(undefined)
 
+  // 网点受光只随时间变化，旋转时复用分档结果。
+  const lighting = useMemo(() => {
+    const dots = base?.dots ?? EMPTY
+    const result = new Uint8Array(dots.length / 3)
+    const sun = subsolarPoint(new Date(minute))
+    const sunX = Math.cos(sun[1] * RAD) * Math.cos(sun[0] * RAD), sunY = Math.cos(sun[1] * RAD) * Math.sin(sun[0] * RAD), sunZ = Math.sin(sun[1] * RAD)
+
+    for (let offset = 0; offset < dots.length; offset += 3) {
+      const gx = dots[offset], gy = dots[offset + 1], gz = dots[offset + 2]
+      const light = Math.max(0, Math.min(0.999, (gx * sunX + gy * sunY + gz * sunZ + 0.12) / 0.5))
+      result[offset / 3] = Math.floor(light * DOT_LEVELS)
+    }
+    return result
+  }, [base, minute])
+
   // 画一帧：画布和标记的位置都照当前朝向来。每次渲染换成读最新数据的版本，自转的循环经 paint.current 调用
   const paint = useRef(() => {})
   paint.current = () => {
@@ -148,9 +163,6 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
     context.fill()
 
     const sinLon = Math.sin(viewLon * RAD), cosLon = Math.cos(viewLon * RAD), sinLat = Math.sin(viewLat * RAD), cosLat = Math.cos(viewLat * RAD)
-    const sun = subsolarPoint(new Date(minute))
-    const sunX = Math.cos(sun[1] * RAD) * Math.cos(sun[0] * RAD), sunY = Math.cos(sun[1] * RAD) * Math.sin(sun[0] * RAD), sunZ = Math.sin(sun[1] * RAD)
-
     // 网点：按受光程度分档攒路径，每档填一次。白天的一侧网点大而深，夜里的一侧小而淡
     const levels = Array.from({ length: DOT_LEVELS }, () => new Path2D())
     const pitch = radius * DOT_STEP * RAD
@@ -161,8 +173,7 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
       const depth = sinLat * gz + cosLat * flat
       if (depth <= 0.03) continue
       const x = center + radius * (gy * cosLon - gx * sinLon), y = center - radius * (cosLat * gz - sinLat * flat)
-      const light = Math.max(0, Math.min(0.999, (gx * sunX + gy * sunY + gz * sunZ + 0.12) / 0.5))
-      const level = Math.floor(light * DOT_LEVELS)
+      const level = lighting[offset / 3]
       // 越靠边缘网点越扁，这里用缩小代替
       const r = pitch * (0.24 + 0.035 * level) * (0.55 + 0.45 * depth)
       levels[level].moveTo(x + r, y)
@@ -245,45 +256,73 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
     })
   }
 
-  useEffect(() => {
-    colors.current = undefined
-    paint.current()
-  }, [base, size, zoom, dark, minute, pins, arcs])
-
-  // 自转：拖着、刚松手、指针停在某个标记上时不转（方便点它）
-  const drag = useRef<{ id: number; x: number; y: number; view: GlobeView; moved: boolean } | null>(null)
+  const drag = useRef<{
+    id: number; x: number; y: number; view: GlobeView; moved: boolean
+    dx: number; dy: number; time: number; velocity: DragVelocity
+  } | null>(null)
+  const glide = useRef<DragVelocity | null>(null)
   const holdUntil = useRef(0)
   const overPin = useRef(false)
-  const spinning = spin && onScreen && pageVisible && size > 0
+  const visible = onScreen && pageVisible && size > 0
+  const spinning = spin && visible
+  // 拖动、惯性、自转和数据刷新共用一个绘制队列。
+  const dirty = useRef(false)
+  const requestFrame = useRef(() => {})
+  const invalidate = useCallback(() => {
+    dirty.current = true
+    requestFrame.current()
+  }, [])
+
   useEffect(() => {
-    if (!spinning) return
+    if (!visible) {
+      glide.current = null
+      return
+    }
     let frame = 0, last = performance.now()
+    const schedule = () => {
+      if (frame) return
+      last = performance.now()
+      frame = requestAnimationFrame(tick)
+    }
     const tick = (now: number) => {
-      // 标签页切回来、主线程卡了一下之后的第一帧不要一下转一大截
-      const elapsed = Math.min(100, now - last)
+      frame = 0
+      const elapsed = Math.max(0, Math.min(64, now - last))
       last = now
-      if (!drag.current && !overPin.current && now >= holdUntil.current) {
+      if (glide.current) {
+        const next = glideView(view.current, glide.current, elapsed, radius)
+        view.current = next.view
+        glide.current = next.velocity
+        dirty.current = true
+      } else if (spin && !drag.current && !overPin.current && now >= holdUntil.current) {
         let lon = view.current[0] - SPIN_SPEED * elapsed / 1000
         if (lon < -180) lon += 360
         view.current = [lon, view.current[1]]
+        dirty.current = true
+      }
+      if (dirty.current) {
+        dirty.current = false
         paint.current()
       }
-      frame = requestAnimationFrame(tick)
+      if (glide.current || spin) frame = requestAnimationFrame(tick)
     }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [spinning])
+    requestFrame.current = schedule
+    schedule()
+    return () => {
+      cancelAnimationFrame(frame)
+      requestFrame.current = () => {}
+    }
+  }, [visible, spin, radius])
 
-  // 拖动旋转：一帧最多画一次
-  const frame = useRef(0)
-  const turnTo = useCallback((next: GlobeView) => {
-    view.current = next
-    cancelAnimationFrame(frame.current)
-    frame.current = requestAnimationFrame(() => paint.current())
-  }, [])
+  useEffect(() => { colors.current = undefined }, [dark])
+  useEffect(invalidate, [base, size, zoom, dark, minute, pins, arcs, invalidate])
+
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || (event.target as HTMLElement).closest('button')) return
-    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, view: view.current, moved: false }
+    if (drag.current || event.button !== 0 || (event.target as HTMLElement).closest('button')) return
+    glide.current = null
+    drag.current = {
+      id: event.pointerId, x: event.clientX, y: event.clientY, view: view.current, moved: false,
+      dx: 0, dy: 0, time: event.timeStamp, velocity: { vx: 0, vy: 0 },
+    }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -292,14 +331,24 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
     const dx = event.clientX - state.x, dy = event.clientY - state.y
     if (!state.moved && Math.hypot(dx, dy) < 3) return
     state.moved = true
-    turnTo(dragView(state.view, dx, dy, radius))
+    state.velocity = sampleDrag(state.velocity, dx - state.dx, dy - state.dy, event.timeStamp - state.time)
+    state.dx = dx
+    state.dy = dy
+    state.time = event.timeStamp
+    view.current = dragView(state.view, dx, dy, radius)
+    invalidate()
   }
   const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (drag.current?.id !== event.pointerId) return
-    if (drag.current.moved) holdUntil.current = performance.now() + SPIN_RESUME_MS
+    const state = drag.current
+    if (!state || state.id !== event.pointerId) return
     drag.current = null
+    if (!state.moved) return
+    holdUntil.current = performance.now() + SPIN_RESUME_MS
+    if (event.type === 'pointerup' && visible && !reducedMotion()) {
+      glide.current = releaseDrag(state.velocity, event.timeStamp - state.time, radius)
+      if (glide.current) requestFrame.current()
+    }
   }
-  useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
   // 按住 Ctrl / ⌘ 滚轮缩放：不加修饰键的滚轮留给页面滚动
   useEffect(() => {
@@ -321,7 +370,7 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
   const peak = Math.max(1, ...markers.map((marker) => marker.speed))
   return <div className={`md-globe ${full ? 'is-full' : ''} ${spinning ? 'is-spinning' : ''}`}>
     <div ref={wrap} className="md-globe-stage" tabIndex={0} role="application" aria-label="服务器所在地区的地球，可拖动旋转，方向键也可以转动"
-      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onLostPointerCapture={onPointerUp}
       onPointerOver={(event) => { overPin.current = event.pointerType === 'mouse' && !!(event.target as HTMLElement).closest('.md-pin') }}
       onPointerLeave={() => { overPin.current = false }}
       onKeyDown={(event) => {
@@ -329,7 +378,9 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
         if (!step) return
         event.preventDefault()
         holdUntil.current = performance.now() + SPIN_RESUME_MS
-        turnTo(dragView(view.current, step[0], step[1], radius))
+        glide.current = null
+        view.current = dragView(view.current, step[0], step[1], radius)
+        invalidate()
       }}>
       <canvas ref={canvas} className="md-globe-canvas" style={{ width: size, height: size }} aria-hidden="true" />
       <div className="md-globe-pins" style={{ width: size, height: size }}>

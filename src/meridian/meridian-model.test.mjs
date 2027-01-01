@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
-  COAST_UNIT, DOT_STEP, arcVectors, clockParts, countryZone, regionZone, decodeGlobeData, dotLattice, dragView, initialView, labelWidth, niceByteCeil, niceCeil,
+  COAST_UNIT, DOT_STEP, arcVectors, clockParts, countryZone, regionZone, decodeGlobeData, dotLattice, dragView, glideView, releaseDrag, sampleDrag, initialView, labelWidth, niceByteCeil, niceCeil,
   pctText, pickHub, placeLabels, probeRibbon, projectPoint, pushThroughput, resourceRows, statusHeadline, subsolarPoint,
 } from './meridian-model.ts'
 
@@ -237,4 +237,32 @@ test('弧线：两端贴着地表，中段抬离，越远抬得越高', () => {
   assert.ok(height(far, 16) < 1.27)
   // 同一个点：不出现 NaN
   assert.ok([...arcVectors({ lon: 10, lat: 10 }, { lon: 10, lat: 10 }, 4)].every(Number.isFinite))
+})
+
+test('甩动：快拖比慢拖滑得远，停稳再松手不滑行，极快拖动有上限', () => {
+  const rest = { vx: 0, vy: 0 }
+  const fast = sampleDrag(rest, 60, -30, 32)
+  const slow = sampleDrag(rest, 60, -30, 160)
+  assert.ok(releaseDrag(fast, 0, 200).vx > releaseDrag(slow, 0, 200).vx)
+  assert.equal(releaseDrag(fast, 120, 200), null)
+  assert.equal(releaseDrag(rest, 0, 200), null)
+  assert.ok(Math.abs(releaseDrag({ vx: 100, vy: 0 }, 0, 200).vx - 1.2) < 1e-9)
+})
+
+test('惯性：方向延续、跨日界线、纬度限位，60 和 120 Hz 的滑行距离一致', () => {
+  const simulate = (hz) => {
+    let state = { view: [-179, 74], velocity: { vx: 1, vy: 0.5 } }
+    for (let i = 0; i < hz; i++) {
+      const next = glideView(state.view, state.velocity, 1000 / hz, 200)
+      assert.ok(next.velocity.vx < state.velocity.vx)
+      state = next
+    }
+    assert.equal(state.view[1], 75)
+    assert.equal(state.velocity.vy, 0)
+    assert.ok(state.view[0] > 110 && state.view[0] < 125)
+    for (let i = 0; i < hz && state.velocity; i++) state = glideView(state.view, state.velocity, 1000 / hz, 200)
+    assert.equal(state.velocity, null)
+    return state.view[0]
+  }
+  assert.ok(Math.abs(simulate(60) - simulate(120)) < 0.01)
 })
