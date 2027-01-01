@@ -382,3 +382,33 @@ export function arcVectors(from: { lon: number; lat: number }, to: { lon: number
   }
   return out
 }
+
+/** 拖动速度（像素 / 毫秒）。按时间平滑，避免高频指针事件或最后一小步让甩动忽快忽慢。 */
+export interface DragVelocity { vx: number; vy: number }
+
+export function sampleDrag(previous: DragVelocity, dx: number, dy: number, ms: number): DragVelocity {
+  const dt = Math.max(1, ms)
+  const weight = 1 - Math.exp(-dt / 32)
+  return {
+    vx: previous.vx * (1 - weight) + dx / dt * weight,
+    vy: previous.vy * (1 - weight) + dy / dt * weight,
+  }
+}
+
+export function releaseDrag({ vx, vy }: DragVelocity, idleMs: number, radius: number): DragVelocity | null {
+  // 停稳再松手不滑行。快甩的初速限制在每秒约 344°，缩放时保持相同的角速度上限。
+  const speed = Math.hypot(vx, vy)
+  if (idleMs >= 100 || speed < 0.025 || radius <= 0) return null
+  const scale = Math.min(1, radius * 0.006 / speed) * Math.exp(-Math.max(0, idleMs - 16) / 30)
+  return { vx: vx * scale, vy: vy * scale }
+}
+
+export function glideView(view: GlobeView, velocity: DragVelocity, ms: number, radius: number) {
+  // 和深空星海一样每秒按 exp(-4.5t) 衰减。积分求位移，刷新率不影响滑行距离。
+  const decay = Math.exp(-0.0045 * ms)
+  const travel = (1 - decay) / 0.0045
+  const next = dragView(view, velocity.vx * travel, velocity.vy * travel, radius)
+  const vx = velocity.vx * decay
+  const vy = Math.abs(next[1]) === 75 ? 0 : velocity.vy * decay
+  return { view: next, velocity: Math.hypot(vx, vy) < 0.002 ? null : { vx, vy } }
+}
