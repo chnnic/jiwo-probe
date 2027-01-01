@@ -19,8 +19,8 @@
 | [<img src="docs/screenshots/premium.png" alt="Premium 黑金" width="100%">](docs/screenshots/premium.png) | [<img src="docs/screenshots/luminaplus-light.png" alt="LuminaPlus 浅色" width="100%">](docs/screenshots/luminaplus-light.png) |
 | **子午线 · 浅色** | **子午线 · 深色** |
 | [<img src="docs/screenshots/meridian-light.png" alt="子午线浅色" width="100%">](docs/screenshots/meridian-light.png) | [<img src="docs/screenshots/meridian-dark.png" alt="子午线深色" width="100%">](docs/screenshots/meridian-dark.png) |
-| **StarTide 星澜 · 浅色** | **StarTide 星澜 · 深色** |
-| [<img src="docs/screenshots/startide-light.png" alt="星澜浅色监控大屏" width="100%">](docs/screenshots/startide-light.png) | [<img src="docs/screenshots/startide-dark.png" alt="星澜深色监控大屏" width="100%">](docs/screenshots/startide-dark.png) |
+| **StarTide 星澜 · 子午线** | **StarTide 星澜 · 2027 新春** |
+| [<img src="docs/screenshots/startide-light.png" alt="星澜子午线浅色监控大屏" width="100%">](docs/screenshots/startide-light.png) | [<img src="docs/screenshots/startide-dark.png" alt="星澜新春绛夜监控大屏" width="100%">](docs/screenshots/startide-dark.png) |
 | **深空星海 · 深色** | **喵星工坊** |
 | [<img src="docs/screenshots/cosmos.png" alt="深空星海深色" width="100%">](docs/screenshots/cosmos.png) | [<img src="docs/screenshots/pixel-room.png" alt="喵星工坊" width="100%">](docs/screenshots/pixel-room.png) |
 | **Pane · 深色** | **岚 · Ran** |
@@ -109,7 +109,7 @@
 | Pane | `pane` | 跟随系统明暗；`pane-light` / `pane-dark` 固定 |
 | 喵星工坊 | `pixel-room` | 只有深色一套 |
 | 深空星海 | `cosmos` | 跟随系统明暗；`cosmos-light` / `cosmos-dark` 固定 |
-| StarTide · 星澜 | `startide` | 监控大屏与[延迟、丢包双趋势卡片](docs/screenshots/startide-servers.png)，采用子午线配色并跟随系统明暗。用 `startide-light` 或 `startide-dark` 固定明暗 |
+| StarTide · 星澜 | `startide` | 监控大屏与[延迟、丢包双趋势卡片](docs/screenshots/startide-servers.png)。默认子午线浅色，点叶子可切换到 [2027 新春 · 绛夜](docs/screenshots/startide-dark.png)。主控可用 `startide-2027` 默认显示新春 |
 | 子午线 | `meridian` | 跟随系统明暗；`meridian-light`（玫瑰色）/ `meridian-dark`（黑红）固定 |
 | 自定义 | 其他名字 | 经典界面加上 `theme-{名字}` 类，由站长自己写 CSS |
 

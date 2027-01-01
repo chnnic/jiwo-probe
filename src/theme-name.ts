@@ -18,7 +18,9 @@ const LUMINAPLUS_PALETTES: Record<string, { canonical: string; light?: boolean; 
   luminaplusmintdark: { canonical: 'luminaplus-mint-dark', light: false, mint: true },
 }
 
-export function parseThemeName(raw: string): { theme: string; gold: boolean; platinum: boolean; light?: boolean; paper?: boolean; mint?: boolean } {
+export type StarTidePalette = 'meridian' | 'spring2027'
+
+export function parseThemeName(raw: string): { theme: string; gold: boolean; platinum: boolean; light?: boolean; paper?: boolean; mint?: boolean; startidePalette?: StarTidePalette } {
   const lower = raw.toLowerCase().replace(/[\s_-]/g, '')
   if (lower === 'luminaplus') return { theme: 'luminaplus', gold: false, platinum: false }
   if (lower === 'luminapluslight') return { theme: 'luminaplus', gold: false, platinum: false, light: true }
@@ -56,9 +58,13 @@ export function parseThemeName(raw: string): { theme: string; gold: boolean; pla
   if (lower === 'meridian') return { theme: 'meridian', gold: false, platinum: false }
   if (lower === 'meridianlight' || lower === 'meridianromance') return { theme: 'meridian', gold: false, platinum: false, light: true }
   if (lower === 'meridiandark' || lower === 'meridianumbrella') return { theme: 'meridian', gold: false, platinum: false, light: false }
-  if (lower === 'startide') return { theme: 'startide', gold: false, platinum: false }
-  if (lower === 'startidelight') return { theme: 'startide', gold: false, platinum: false, light: true }
-  if (lower === 'startidedark') return { theme: 'startide', gold: false, platinum: false, light: false }
+  // 星澜兼容主控旧名称，明暗由配色决定。
+  if (lower === 'startide' || lower === 'startidelight' || lower === 'startidedark') {
+    return { theme: 'startide', gold: false, platinum: false }
+  }
+  if (lower === 'startide2027' || lower === 'startide2027light' || lower === 'startide2027dark') {
+    return { theme: 'startide', gold: false, platinum: false, startidePalette: 'spring2027' }
+  }
   if (lower === 'lite' || lower === 'mini') return { theme: 'lite', gold: false, platinum: false }
   if (lower === 'litelight' || lower === 'minilight') return { theme: 'lite', gold: false, platinum: false, light: true }
   if (lower === 'litedark' || lower === 'minidark') return { theme: 'lite', gold: false, platinum: false, light: false }
@@ -84,7 +90,7 @@ export function canonicalThemeOverride(value: string | null): string | null {
 }
 
 /**
- * 深空星海、子午线和星澜实际用哪种明暗：访客自己选的优先；没选时主控主题名带 -light / -dark 就固定，
+ * 深空星海和子午线实际用哪种明暗：访客自己选的优先；没选时主控主题名带 -light / -dark 就固定，
  * 不带后缀是自动（跟随访客系统的浅色 / 深色）。
  */
 export function cosmosMode(saved: string | null | undefined, light: boolean | undefined): 'light' | 'dark' | 'auto' {

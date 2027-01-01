@@ -33,11 +33,15 @@ const Card = memo(function Card({ server, index }: { server: ProbeServer; index:
   const quota = quotaPct({ traffic_used: used, traffic_limit: server.traffic_limit })
   const reset = trafficResetText(server)
   const routes = returnRoutesHidden(server) ? [] : returnRouteLines(server).lines
-  const info = [server.region_city || server.region_name, server.provider_name, server.online ? uptimeShort(server.uptime) : '离线'].filter(Boolean).join(' · ')
+  const location = [server.region_city || server.region_name, server.provider_name].filter(Boolean).join(' · ')
+  const uptime = server.online ? uptimeShort(server.uptime) : '离线'
+  const info = [location, uptime].filter(Boolean).join(' · ')
   return <article className="st-card st-panel">
     <a className="st-card-head" href={serverHref(index)}>
       <i className="st-dot" data-tone={server.online ? 'live' : 'bad'} />
-      <div><b><Flag server={server} /><Twemoji>{name}</Twemoji></b><small title={info}>{info}</small></div>
+      <div><b><Flag server={server} /><Twemoji>{name}</Twemoji></b><small title={info}>
+        {location && <span>{location}</span>}{location && uptime && ' · '}{uptime}
+      </small></div>
       {expiry && <span data-tone={expiry.tone} title={server.expires_at}>{expiry.text}</span>}
       <ArrowUpRight size={16} />
     </a>
@@ -98,7 +102,7 @@ export default function StarTideServers({ data, initialRegion, offline, matrix }
   return <div className="st-servers">
     {forward && <ForwardOverview data={data} remember={false} />}
     <div className="st-view">
-      <h1>服务器 <small>{online} / {servers.length} 在线</small></h1>
+      <h1><span>服务器</span> <small>{online} / {servers.length} 在线</small></h1>
       <Segmented<View> label="服务器视图" value={view} onChange={v => { setChoice(v); writePref(VIEW, v) }}
         options={[{ key: 'cards', label: '卡片' }, { key: 'table', label: '列表' },
           ...(monitoring ? [{ key: 'matrix' as const, label: '延迟矩阵' }] : [])]} />

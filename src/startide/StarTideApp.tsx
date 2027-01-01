@@ -1,3 +1,4 @@
+import { SpringNight } from './SpringNight'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Check, Leaf, Maximize, Minimize } from 'lucide-react'
 import type { ProbePayload, ThemeName } from '../types'
@@ -6,7 +7,8 @@ import { ThemeSelect } from '../ThemePicker'
 import { PasskeyLogin } from '../PasskeyLogin'
 import { Twemoji } from '../Twemoji'
 import { ProbeLicenseBar } from '../components/ProbeLicenseBar'
-import { applyAppearance, effectiveStarTideMode, getThemeOverride, setStarTideMode, useProbe, type CosmosMode } from '../use-probe'
+import { getThemeOverride, setStarTidePalette, useProbe } from '../use-probe'
+import type { StarTidePalette } from '../theme-name'
 import { ProbeHistoryDaysContext } from '../use-probe-range'
 import { isStale, snapshotHintLabel, staleDataLabel } from '../stale-data'
 import { useSnapshotHint } from '../use-snapshot-hint'
@@ -16,20 +18,26 @@ import StarTideOverview from './StarTideOverview'
 import type { Reading } from './startide-model'
 import '../meridian/meridian.css'
 import './startide.css'
+import './spring.css'
 
 const StarTideServers = lazy(() => import('./StarTideServers'))
 const MeridianDetail = lazy(() => import('../meridian/MeridianDetail'))
-const modes = { auto: '跟随系统', light: '浅色 · Romance', dark: '深色 · Umbrella' }
+const palettes = {
+  meridian: { name: '子午线', title: '子午线 · 浅色' },
+  spring2027: { name: '2027 新春', title: '2027 新春 · 绛夜' },
+}
 const sections = { speed: 'speed', quota: 'quota', loss: 'ping', connections: 'resources', expiry: 'renewal', resources: 'resources' } as const
+
+const brandMark = <svg viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true">
+  <path fill="currentColor" d="M23 1Q24.5 13 36 15Q24.5 16 23 28Q21 16 10 15Q21 13 23 1Z"/>
+  <path fill="var(--md-line-2)" d="M8 3Q9 8 14 9Q9 10 8 15Q7 10 2 9Q7 8 8 3Z"/>
+  <path stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" d="M2 25Q10 19 19 26T38 24"/>
+  <path stroke="var(--md-line-2)" strokeWidth="2.6" strokeLinecap="round" d="M3 32Q10 27 19 33T37 31"/>
+</svg>
 
 function Brand({ title }: { title?: string }) {
   return <a className="st-brand" href="#/">
-    <svg viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true">
-      <path fill="currentColor" d="M23 1Q24.5 13 36 15Q24.5 16 23 28Q21 16 10 15Q21 13 23 1Z"/>
-      <path fill="var(--md-line-2)" d="M8 3Q9 8 14 9Q9 10 8 15Q7 10 2 9Q7 8 8 3Z"/>
-      <path stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" d="M2 25Q10 19 19 26T38 24"/>
-      <path stroke="var(--md-line-2)" strokeWidth="2.6" strokeLinecap="round" d="M3 32Q10 27 19 33T37 31"/>
-    </svg>
+    {brandMark}
     <b>Star<i>Tide</i></b>
     {title && <span title={title}><Twemoji>{title}</Twemoji></span>}
   </a>
@@ -54,7 +62,7 @@ function LiveClock() {
   </div>
 }
 
-function Appearance() {
+function Appearance({ palette }: { palette: StarTidePalette }) {
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const container = useRef<HTMLDivElement>(null)
@@ -77,26 +85,26 @@ function Appearance() {
       document.removeEventListener('keydown', escape)
     }
   }, [open])
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
-    const update = () => {
-      if (effectiveStarTideMode() === 'auto') applyAppearance()
-    }
-    media.addEventListener('change', update)
-    return () => media.removeEventListener('change', update)
-  }, [])
-  const mode = effectiveStarTideMode()
+  const select = (key: StarTidePalette) => {
+    setStarTidePalette(key)
+    setOpen(false)
+    button.current?.focus()
+  }
   return <div className="st-appearance" ref={container}>
-    <button type="button" ref={button} className="st-icon" title={'子午线配色 · ' + modes[mode]} aria-label="子午线配色" aria-expanded={open}
+    <button type="button" ref={button} className="st-icon" title={palettes[palette].title} aria-label="切换配色" aria-expanded={open}
       onClick={() => setOpen(value => !value)}><Leaf size={17} /></button>
-    {open && <div className="st-look" role="group" aria-label="子午线明暗">
-      <div><i />子午线 <small>Meridian</small></div>
-      {(Object.keys(modes) as CosmosMode[]).map(key => <button type="button" key={key} aria-pressed={key === mode}
-        onClick={() => { setStarTideMode(key); setOpen(false); button.current?.focus() }}>
-        {modes[key]}{key === mode && <Check size={15} />}
+    {open && <div className="st-look" role="group" aria-label="配色">
+      {(Object.keys(palettes) as StarTidePalette[]).map(key => <button key={key} type="button" data-palette={key}
+        title={palettes[key].title} aria-pressed={key === palette} onClick={() => select(key)}>
+        <i aria-hidden="true">{key === 'meridian' && brandMark}</i>{palettes[key].name}
+        {key === palette && <Check size={14} />}
       </button>)}
     </div>}
   </div>
+}
+
+function activePalette(): StarTidePalette {
+  return document.documentElement.classList.contains('st-spring') ? 'spring2027' : 'meridian'
 }
 
 function useBigScreen() {
@@ -135,10 +143,10 @@ export default function StarTideApp({ data, error, onThemeChange }: {
   const trigger = useRef<HTMLElement | null>(null)
   const home = route.page === 'home'
   const { full, toggle } = useBigScreen()
-  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
+  const [palette, setPalette] = useState(activePalette)
   useEffect(() => {
-    // 地球在画布上绘制，系统、主控或访客切换配色时都需要刷新。
-    const observer = new MutationObserver(() => setDark(document.documentElement.classList.contains('dark')))
+    // 主控和访客切换配色时，同步更新顶栏与地球画布。
+    const observer = new MutationObserver(() => setPalette(activePalette()))
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
     return () => observer.disconnect()
   }, [])
@@ -177,13 +185,19 @@ export default function StarTideApp({ data, error, onThemeChange }: {
   const fullscreenLabel = full ? '退出大屏' : '全屏监控'
   return <ProbeHistoryDaysContext.Provider value={data.history_days}>
     <div className={`st-app ${full ? 'st-full' : ''}`}>
+      {home && palette === 'spring2027' && <SpringNight />}
       <div inert={open}>
         <header className="st-top">
-          <Brand title={data.title?.trim()} />
-          <nav aria-label="主导航">
-            <a href="#/" aria-current={home ? 'page' : undefined}>总览</a>
-            <a href="#/servers" aria-current={!home ? 'page' : undefined}>服务器</a>
-          </nav>
+          <div className="st-identity">
+            <Brand title={data.title?.trim()} />
+            <nav aria-label="主导航">
+              <a href="#/" aria-current={home ? 'page' : undefined}>总览</a>
+              <a href="#/servers" aria-current={!home ? 'page' : undefined}>服务器</a>
+            </nav>
+          </div>
+          {palette === 'spring2027' && <div className="st-new-year" aria-hidden="true">
+            <span>2027</span><i /><span>丁未新春</span>
+          </div>}
           <div className="st-controls">
             <LiveClock />
             <button type="button" className="st-icon st-screen" title={fullscreenLabel} aria-label={fullscreenLabel} onClick={toggle}>
@@ -191,10 +205,10 @@ export default function StarTideApp({ data, error, onThemeChange }: {
             </button>
             <PasskeyLogin buttonClassName="st-icon" iconSize={16} />
             <ThemeSelect value={getThemeOverride()} onChange={onThemeChange} buttonClassName="st-icon" />
-            <Appearance />
+            <Appearance palette={palette} />
           </div>
         </header>
-        {home ? <StarTideOverview data={data} error={error} dark={dark} inspect={inspect}
+        {home ? <StarTideOverview data={data} error={error} dark={palette === 'spring2027'} inspect={inspect}
           onOffline={() => { setOffline(true); location.hash = PAGE_HREF.servers }}
           onRegion={key => { setRegion(key); location.hash = PAGE_HREF.servers }} />
           : <Suspense fallback={<main className="st-wait">正在加载服务器…</main>}>

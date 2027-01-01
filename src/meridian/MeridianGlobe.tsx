@@ -146,7 +146,9 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick, spin
     const element = canvas.current
     if (!element || !size) return
     const ratio = Math.min(2, window.devicePixelRatio || 1)
-    if (element.width !== Math.round(size * ratio)) { element.width = Math.round(size * ratio); element.height = Math.round(size * ratio) }
+    // 画布初始为 300 × 150。恰好需要 300 像素时，高度也得同步。
+    const pixels = Math.round(size * ratio)
+    if (element.width !== pixels || element.height !== pixels) { element.width = pixels; element.height = pixels }
     const context = element.getContext('2d')
     if (!context) return
     if (!colors.current) {

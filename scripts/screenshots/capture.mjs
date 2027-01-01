@@ -47,12 +47,12 @@ const SHOTS = [
   ['pixel-room', 'pixel-room', null, 1440, 1000],
   ['cosmos', 'cosmos-dark', null, 1440, 1000],
   ['cosmos-light', 'cosmos-light', null, 1440, 1000],
-  ['startide-light', 'startide-light', null, 1440, 900],
-  ['startide-dark', 'startide-dark', null, 1440, 900],
-  ['startide-servers', 'startide-light', null, 1440, 900, '#/servers'],
+  ['startide-light', 'startide', null, 1440, 900],
+  ['startide-dark', 'startide-2027', null, 1440, 900],
+  ['startide-servers', 'startide', null, 1440, 900, '#/servers'],
   ['meridian-light', 'meridian-light', null, 1440, 1000],
   ['meridian-dark', 'meridian-dark', null, 1440, 1000],
-  ['mobile-startide', 'startide-dark', null, 390, 960, '#/servers'],
+  ['mobile-startide', 'startide-2027', null, 390, 960, '#/servers'],
   ['mobile-luminaplus', 'luminaplus-paper', null, 390, 844],
 ]
 
