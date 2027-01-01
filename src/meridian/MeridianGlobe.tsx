@@ -336,12 +336,15 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick, spin
     }
   }, [visible, spin, radius])
 
-  useEffect(() => { colors.current = undefined }, [dark])
+  // 配色随明暗变；每分钟也重读一次，万一第一次读在样式生效之前，不会一直用错的颜色
+  useEffect(() => { colors.current = undefined }, [dark, minute])
   useEffect(invalidate, [base, size, labelMargin, zoom, dark, minute, pins, arcs, highlight, invalidate])
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (drag.current || event.button !== 0 || (event.target as HTMLElement).closest('button')) return
+    if (drag.current || event.button !== 0) return
+    // 按下就停住惯性，按在地区标记上也一样（方便点它）
     glide.current = null
+    if ((event.target as HTMLElement).closest('button')) return
     drag.current = {
       id: event.pointerId, x: event.clientX, y: event.clientY, view: view.current, moved: false,
       dx: 0, dy: 0, time: event.timeStamp, velocity: { vx: 0, vy: 0 },
