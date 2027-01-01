@@ -8,7 +8,7 @@ const trails = Array.from({ length: 64 }, (_, i) => {
 export function SpringNight() {
   return <div className="st-night" aria-hidden="true">
     {[0, 1].map(i => <svg key={i} viewBox="-100 -90 200 210" fill="none" stroke="currentColor" strokeLinecap="round">
-      <path d="M0 120 Q-6 40 0 0" pathLength="100" />
+      <path d="M0 16 0 0" />
       <g>{trails}</g>
     </svg>)}
     <i /><i /><i /><i /><i /><i />

@@ -185,8 +185,8 @@
     stroke-width: 1.5; opacity: .5;
   }
   & .st-night svg:nth-child(2) { left: 64%; top: 11%; color: #ff7351; width: 11vw; --delay: 8s; }
-  & .st-night svg > path { stroke-dasharray: 14 100; animation: st-rocket 16s linear var(--delay, 0s) infinite both; }
-  & .st-night g { stroke-dasharray: 2 5 6 100; animation: st-burst 16s ease-out var(--delay, 0s) infinite both; }
+  & .st-night svg > path { animation: st-rocket 16s linear var(--delay, 0s) infinite both; }
+  & .st-night g { stroke-dasharray: 2 5 6 100; stroke-dashoffset: -77; animation: st-burst 16s ease-out var(--delay, 0s) infinite both; }
   @media (min-width: 1001px) and (max-width: 1250px) {
     & .st-overview .st-heading { gap: .4em; }
     & .st-overview :is(.st-block, .st-geo) > .st-heading h2 { padding-inline: .6em 1.38em; gap: .3em; }
@@ -202,7 +202,6 @@
   }
   @media (prefers-reduced-motion: reduce) {
     & .st-night svg > path { display: none; }
-    & .st-night g { stroke-dashoffset: -77; }
   }
 }
 
@@ -213,15 +212,15 @@
   100% { transform: translate(-.55vw, -32svh) rotate(5deg); opacity: 0; }
 }
 @keyframes st-rocket {
-  0% { stroke-dashoffset: 14; opacity: 1; }
-  4% { opacity: 1; }
-  5%, 100% { stroke-dashoffset: -100; opacity: 0; }
+  0% { transform: translateY(120px); opacity: 1; }
+  4% { transform: translateY(0); opacity: 1; }
+  5%, 100% { opacity: 0; }
 }
 @keyframes st-burst {
-  0%, 4% { stroke-dashoffset: 13; opacity: 0; }
+  0%, 4% { transform: scale(.04); opacity: 0; }
   5% { opacity: 1; }
-  11% { stroke-dashoffset: -75; opacity: .85; }
-  19%, 100% { stroke-dashoffset: -100; opacity: 0; transform: translateY(15px); }
+  11% { transform: scale(1); opacity: .85; }
+  19%, 100% { transform: translateY(15px) scale(1.1); opacity: 0; }
 }
 
 /* 服务器页的装饰集中在标题与卡头，图表保留深色底。 */
