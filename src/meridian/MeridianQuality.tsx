@@ -40,9 +40,9 @@ function Detail({ node }: { node: QualityNode }) {
   </div>
 }
 
-export default function MeridianQuality({ data }: { data: ProbePayload }) {
+export default function MeridianQuality({ data, groupKey = GROUP_KEY }: { data: ProbePayload; groupKey?: string }) {
   const servers = data.servers || []
-  const [groupBy, setGroupBy] = useState<QualityGroupBy>(() => readPref(GROUP_KEY, 'isp') === 'target' ? 'target' : 'isp')
+  const [groupBy, setGroupBy] = useState<QualityGroupBy>(() => readPref(groupKey, 'isp') === 'target' ? 'target' : 'isp')
   const [issuesOnly, setIssuesOnly] = useState(false)
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<QualitySort>()
@@ -60,7 +60,7 @@ export default function MeridianQuality({ data }: { data: ProbePayload }) {
   const rows = useMemo(() => sortQualityNodes(filterQualityNodes(nodes, query, issuesOnly, slot, slots), sort, slot, slots), [nodes, query, issuesOnly, sort, slot, slots])
   const chooseGroup = (value: QualityGroupBy) => {
     if (value === groupBy) return
-    writePref(GROUP_KEY, value)
+    writePref(groupKey, value)
     setGroupBy(value)
     setSort((current) => current?.by === 'column' ? undefined : current)
   }

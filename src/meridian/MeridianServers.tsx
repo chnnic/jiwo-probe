@@ -117,6 +117,15 @@ const ServerCard = memo(function ServerCard({ server, index }: { server: ProbeSe
   </article>
 })
 
+export function ServerTable({ rows }: { rows: ReturnType<typeof selectServers> }) {
+  return <table className="md-table md-table-servers">
+    <thead><tr>
+      <th scope="col">服务器</th><th scope="col">CPU</th><th scope="col">内存</th><th scope="col">硬盘</th><th scope="col">网速</th><th scope="col">流量</th><th scope="col">延迟 ms</th><th scope="col">到期</th>
+    </tr></thead>
+    <tbody>{rows.map(({ server, index }) => <ServerRow key={index} server={server} index={index} />)}</tbody>
+  </table>
+}
+
 export default function MeridianServers({ data }: { data: ProbePayload }) {
   const servers = data.servers || []
   const family = usePingFamily()
@@ -189,11 +198,6 @@ export default function MeridianServers({ data }: { data: ProbePayload }) {
         {filtered && <button type="button" className="md-btn" onClick={() => { setRegion(''); setStatus('all'); setQuery('') }}>清除筛选</button>}
       </div>
       : view === 'cards' ? <div className="md-server-grid">{rows.map(({ server, index }) => <ServerCard key={index} server={server} index={index} />)}</div>
-      : <table className="md-table md-table-servers">
-        <thead><tr>
-          <th scope="col">服务器</th><th scope="col">CPU</th><th scope="col">内存</th><th scope="col">硬盘</th><th scope="col">网速</th><th scope="col">流量</th><th scope="col">延迟 ms</th><th scope="col">到期</th>
-        </tr></thead>
-        <tbody>{rows.map(({ server, index }) => <ServerRow key={index} server={server} index={index} />)}</tbody>
-      </table>}
+      : <ServerTable rows={rows} />}
   </main>
 }

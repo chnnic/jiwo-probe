@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 180" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x1="0" x2="0" y2="1">
+      <stop stop-color="#c12c14" stop-opacity="0"/><stop offset=".74" stop-color="#cb421d" stop-opacity=".56"/><stop offset="1" stop-color="#50151a"/>
+    </linearGradient>
+    <g id="roof">
+      <path fill="#310f14" d="M-19 0Q-6 1 0-7 6 1 19 0L13 4v12h-26V4Z"/>
+      <path fill="none" stroke="#cd6935" d="M-19 0Q-6 1 0-7 6 1 19 0"/>
+      <path stroke="#ffbe5e" stroke-width="2" d="M-10 4v4m4-4v4m4-4v4m8-4v4m4-4v4"/>
+    </g>
+    <g id="tower">
+      <path d="M0-55V0" stroke="#52191a" stroke-width="2"/>
+      <use href="#roof" transform="translate(0 -40) scale(.68)"/>
+      <use href="#roof" transform="translate(0 -32) scale(.8)"/>
+      <use href="#roof" y="-22"/><use href="#roof" transform="translate(0 -11) scale(1.16)"/>
+      <use href="#roof" transform="scale(1.4)"/>
+    </g>
+    <pattern id="street" width="104" height="32" patternUnits="userSpaceOnUse">
+      <use href="#roof" x="23" y="15"/><use href="#roof" x="81" y="9"/>
+      <use href="#roof" transform="translate(51 20) scale(1.25)"/>
+      <use href="#roof" x="90" y="23"/><use href="#roof" x="7" y="23"/>
+    </pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1440v180H0z"/>
+  <path fill="#562023" d="M0 29l78 50 35-14 76 36 49-13 74 22 62-9 104 19 129-13 123 17 180-29 122 13 90-28 58 9 82-36 40 15 72-43 66 30v125H0Z"/>
+  <path fill="#38151b" d="M0 60l117 45 51-14 152 41 139-16 175 16 182-9 170 6 105-24 87 7 125-33 45 15 92-42v128H0Z"/>
+  <use href="#tower" x="23" y="122"/><use href="#tower" x="1410" y="122"/>
+  <use href="#tower" transform="translate(438 141) scale(.63)"/>
+  <use href="#tower" transform="translate(965 141) scale(.78)"/>
+  <path fill="url(#street)" d="M0 103Q240 139 710 137T1440 102v78H0Z"/>
+  <path fill="#1c0e12" d="M0 132Q680 189 1440 130v50H0Z"/>
+</svg>

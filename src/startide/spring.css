@@ -1,0 +1,290 @@
+/* 星澜 · 2027 丁未新春「绛夜」。地球画布、详情抽屉和公共弹层也从根节点读取配色。 */
+:root.theme-startide.st-spring {
+  --md-bg: #1b1012;
+  --md-ink: #ffefda;
+  --md-ink-2: #e7c6aa;
+  --md-muted: #c79f8e;
+  --md-line: rgb(247 188 127 / 23%);
+  --md-line-soft: rgb(247 188 127 / 11%);
+  --md-track: rgb(247 188 127 / 14%);
+  --md-accent: #ffd185;
+  --md-accent-soft: rgb(255 194 112 / 13%);
+  --md-accent-glow: rgb(255 149 63 / 52%);
+  --md-panel: rgb(53 27 29 / 86%);
+  --md-panel-solid: #32191c;
+  --md-veil: rgb(23 6 10 / 74%);
+  --md-ok: #83d9b6;
+  --md-ok-fill: #50a688;
+  --md-ok-soft: rgb(96 195 156 / 16%);
+  --md-warn: #ffb159;
+  --md-warn-fill: #ef912d;
+  --md-bad: #ff8183;
+  --md-bad-fill: #ff515c;
+  --md-none-fill: var(--md-track);
+  --md-line-1: #ffca76;
+  --md-line-2: #f27a60;
+  --md-line-3: #75cbb8;
+  --md-line-4: #fcaa55;
+  --md-line-5: #82b9e6;
+  --md-line-6: #db9fd8;
+  --md-globe-hi: #832d25;
+  --md-globe-lo: #350e16;
+  --md-globe-dot: #ffdb91;
+  --md-globe-coast: #ffd383bc;
+  --md-globe-rim: #ffb454ad;
+  --md-globe-arc: #ffdf83e0;
+  --md-globe-shadow: #e842293b;
+  --st-gold: #f3c17d;
+  --st-sky: #54171c;
+  --st-haze: #38191b;
+  --st-tide: #f3885333;
+  --st-title: clamp(17px, min(1.36vw, 2.32svh), 46px);
+  --md-radius: 12px;
+  --md-radius-s: 8px;
+  --md-radius-xs: 2px;
+  --md-head-spacing: .035em;
+  --md-head-weight: 500;
+  --st-rule: linear-gradient(to right, var(--md-line-2) 2.2em, var(--md-line) 2.2em);
+
+  & .st-app::before {
+    background:
+      radial-gradient(60% 45% at 4% 0%, var(--st-sky), transparent 75%),
+      radial-gradient(57% 42% at 100% 0%, var(--st-haze), transparent 75%),
+      radial-gradient(45% 58% at 50% 27%, var(--st-haze), transparent 65%),
+      var(--md-bg);
+  }
+  & .st-app::after {
+    content: ""; position: fixed; inset: auto 0 0; height: min(22svh, 16vw);
+    pointer-events: none; z-index: -1; background: var(--st-tide);
+    mask: url('./spring-tide.svg') center bottom / 100% 100% no-repeat;
+  }
+  & .st-heading h2, & .st-view h1, & .st-top nav a { font-family: var(--md-serif); }
+  & .st-heading h2 { color: var(--md-accent); }
+  & .st-overview :is(.st-block, .st-geo) > .st-heading h2::before { color: var(--st-gold); }
+  & .st-orbit { color: var(--st-gold); }
+  & .st-orbit > g[fill] { fill: var(--md-line-1); }
+  & .md-drawer::before { background: linear-gradient(90deg, #af2422, #e4a657, #af2422); height: 3px; }
+  & .ping-trend-dialog .ranges button.active { color: var(--md-panel-solid); }
+  & .ping-trend-dialog::backdrop { background: rgb(31 6 9 / 54%); }
+
+  /* 占用异常时读数与进度条同色，避免把装饰用的红金当成告警。 */
+  & .st-meters > div:nth-child(3) .md-bar.is-accent i { background: var(--md-line-5); }
+  & .st-meters > div:has(.md-bar.is-warn) b, & .st-card-quota:has(.md-bar.is-warn) b { color: var(--md-warn); }
+  & .st-meters > div:has(.md-bar.is-bad) b, & .st-card-quota:has(.md-bar.is-bad) b { color: var(--md-bad); }
+  & .st-space .md-pin[data-alert="bad"] .md-pin-label { --md-accent: var(--md-bad); }
+  & .st-space .md-pin[data-alert="warn"] .md-pin-label { --md-accent: var(--md-warn); }
+
+  /* 用页面内容宽度铺满顶栏，超宽屏两端和带滚动条的窄屏都不留缝。 */
+  & #root { container-type: inline-size; }
+  & .st-top {
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(4.6em, 100% - 63em, 31%) minmax(max-content, 1fr);
+    border-color: #d69454a6; color: #fff4da; gap: 1em;
+  }
+  & .st-identity { display: flex; min-width: 0; align-items: center; align-self: stretch; gap: 1.75em; }
+  & .st-top::before {
+    content: ""; position: absolute; z-index: -1; pointer-events: none;
+    inset: 0 calc(50% - 50cqw); height: auto; opacity: 1;
+    background:
+      linear-gradient(90deg, transparent, #9e1b1d 44% 56%, transparent),
+      repeating-radial-gradient(ellipse 11em 5em at 0% 210%, transparent 0 7px, #ffcf7917 7.5px 8px, transparent 8.5px 13px),
+      repeating-radial-gradient(ellipse 11em 5em at 100% -90%, transparent 0 7px, #ffcf7914 7.5px 8px, transparent 8.5px 13px),
+      #78101e;
+  }
+  & .st-brand { --md-accent: #ffda91; --md-line-2: #fff3ca; }
+  & .st-brand > span { border-color: #ffe1a64f; color: #ffe4c6; }
+  & .st-top nav { gap: 1.4em; }
+  & .st-top nav a { color: #ffe1cd; }
+  & .st-top nav a:is(:hover, [aria-current]) { color: #ffdf98; }
+  & .st-top nav a[aria-current]::after { height: 3px; background: #ffdb8a; }
+  & .st-top :is(a, .st-icon):focus-visible { outline-color: #ffdc8e; }
+  & .st-top .st-icon { background: #4e081537; border-color: #ffda915e; color: #ffe8c1; border-radius: 50%; }
+  & .st-top .st-icon:is(:hover, [aria-expanded="true"]) { color: #fff6d6; background: #ffdf901e; border-color: #ffda91; }
+  & .st-clock [data-tone="live"] { --status: #f0fbdc; --signal: #80edc0; }
+  & .st-clock [data-tone="warn"] { --status: #ffe3a0; --signal: #ffd169; }
+  & .st-clock [data-tone="bad"] { --status: #fff; --signal: #ff9e93; }
+  & .st-new-year {
+    min-width: 0; display: grid; align-items: center; grid-template-columns: 1fr auto 1fr;
+    container: festival / inline-size; white-space: nowrap; color: #ffe4a5; pointer-events: none;
+  }
+  & .st-new-year i { width: min(4.6em, var(--st-head)); aspect-ratio: 112 / 88; background: url('./spring-ram.svg') center / contain no-repeat; }
+  & .st-new-year span { display: flex; align-items: center; gap: .7em; margin-inline: .6em; font: 500 1.17em/1 var(--md-serif); letter-spacing: .15em; }
+  & .st-new-year span:first-child { justify-self: end; font: 1.5em/1 Georgia, serif; }
+  & .st-new-year span:first-child::before, & .st-new-year span:last-child::after { content: ""; width: 17cqw; aspect-ratio: 108 / 32; background: url('./spring-cloud.svg') center / contain no-repeat; opacity: .8; }
+  & .st-new-year span:last-child::after { transform: scaleX(-1); }
+  @container festival (width < 26em) {
+    & .st-new-year span::before, & .st-new-year span::after { display: none; }
+  }
+  @container festival (width < 18em) {
+    & .st-new-year span { display: none; }
+    & .st-new-year i { grid-column: 2; }
+  }
+  @media (max-width: 1160px) {
+    & .st-identity { gap: 1.3em; }
+    & .st-top nav { gap: 1em; }
+    & .st-brand > span { max-width: 12vw; }
+  }
+  @media (max-width: 760px) {
+    & .st-top { gap: 0; grid-template-columns: auto minmax(0, 1fr) auto; }
+    & .st-identity { display: contents; }
+    & .st-controls { grid-column: 3; }
+    & .st-new-year { grid-row: 1; grid-column: 2; }
+    & .st-new-year i { width: min(50px, 90cqw); }
+    & .st-new-year span { font-size: 14px; }
+    & .st-new-year span:first-child { font-size: 17px; }
+    & .st-app::after { height: 80px; }
+  }
+  @media (max-width: 560px) {
+    & .st-brand::before {
+      content: ""; width: clamp(27px, 100vw - 294px, 40px); aspect-ratio: 112 / 88;
+      background: url('./spring-ram.svg') center / contain no-repeat;
+    }
+    & .st-brand svg, & .st-new-year i, & .st-new-year span:last-child, & .st-new-year span:first-child::before { display: none; }
+    & .st-new-year { display: flex; }
+    @container festival (width >= 55px) {
+      & .st-new-year span:first-child {
+        display: block; margin-left: 7px; padding: 3px 4px;
+        border: 1px solid #fed699b8; border-radius: 4px; font: 12px/1 Georgia, serif; letter-spacing: .05em;
+      }
+    }
+  }
+  @media (max-width: 370px) {
+    & .st-brand b { font-size: 19px; }
+  }
+}
+
+:root.theme-startide.st-spring {
+  & .st-overview :is(.st-block, .st-geo) > .st-heading h2 {
+    position: relative; isolation: isolate; color: #ffe6b4; padding-inline: .74em 1.95em;
+  }
+  & .st-overview :is(.st-block, .st-geo) > .st-heading h2::after {
+    content: ""; position: absolute; inset: -.32em 0; z-index: -1;
+    background: url('./spring-heading.svg') center / 100% 100% no-repeat;
+  }
+  & .st-night {
+    position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+    background: url('./spring-town.svg') center bottom 12px / 100% min(20svh, 13vw) no-repeat;
+    mask-image: linear-gradient(black 78%, #0009 90%, #000b 94%, #0003 97%);
+  }
+  & .st-night i {
+    position: absolute; left: 1%; top: 65%; width: 1em; height: 1.32em;
+    background: radial-gradient(ellipse at 50% 95%, #ffec96, #ff8f25 29%, #e94212 64%, #a02012);
+    border-radius: 28% 28% 40% 40% / 12% 12% 88% 88%;
+    box-shadow: 0 0 .7em #ff5914bc, 0 0 2em #ff571471;
+    opacity: .76; animation: st-rise 37s linear infinite;
+  }
+  & .st-night i::after {
+    content: ""; position: absolute; inset: 91% 21% 0; background: #ffdf77; border-radius: 50%;
+  }
+  & .st-night i:nth-of-type(2) { left: 28%; top: 75%; font-size: .64em; animation-delay: -11s; }
+  & .st-night i:nth-of-type(3) { left: 44%; top: 90%; font-size: .38em; animation-delay: -3s; }
+  & .st-night i:nth-of-type(4) { left: 69%; top: 70%; font-size: .75em; animation-delay: -16s; }
+  & .st-night i:nth-of-type(5) { right: 1%; left: auto; top: 54%; animation-delay: -22s; }
+  & .st-night i:nth-of-type(6) { left: 93%; top: 84%; font-size: .5em; animation-delay: -7s; }
+  & .st-night svg {
+    position: absolute; width: 14vw; top: 23%; left: 25%; color: #ffbd63;
+    stroke-width: 1.5; opacity: .5;
+  }
+  & .st-night svg:nth-child(2) { left: 64%; top: 11%; color: #ff7351; width: 11vw; --delay: 8s; }
+  & .st-night svg > path { animation: st-rocket 16s linear var(--delay, 0s) infinite both; }
+  & .st-night g { stroke-dasharray: 2 5 6 100; stroke-dashoffset: -77; animation: st-burst 16s ease-out var(--delay, 0s) infinite both; }
+  @media (min-width: 1001px) and (max-width: 1250px) {
+    & .st-overview .st-heading { gap: .4em; }
+    & .st-overview :is(.st-block, .st-geo) > .st-heading h2 { padding-inline: .6em 1.38em; gap: .3em; }
+  }
+  @media (max-width: 1000px) {
+    & .st-night { background-size: 900px 110px; opacity: .62; }
+    & .st-night svg { width: 30vw; left: 2%; top: 29%; }
+    & .st-night svg:nth-child(2) { width: 25vw; left: 74%; }
+    & .st-night i { font-size: .62em; }
+    & .st-night i:nth-of-type(even) { display: none; }
+    & .st-overview .st-heading { gap: .5em; }
+    & .st-overview :is(.st-block, .st-geo) > .st-heading h2 { padding-inline: .6em 1.4em; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & .st-night svg > path { display: none; }
+  }
+}
+
+@keyframes st-rise {
+  0% { transform: translate(-.55vw, 32svh) rotate(6deg); opacity: 0; }
+  20%, 65% { opacity: .75; }
+  50% { transform: translate(.55vw, 0) rotate(-7deg); }
+  100% { transform: translate(-.55vw, -32svh) rotate(5deg); opacity: 0; }
+}
+@keyframes st-rocket {
+  0% { transform: translateY(120px); opacity: 1; }
+  4% { transform: translateY(0); opacity: 1; }
+  5%, 100% { opacity: 0; }
+}
+@keyframes st-burst {
+  0%, 4% { transform: scale(.04); opacity: 0; }
+  5% { opacity: 1; }
+  11% { transform: scale(1); opacity: .85; }
+  19%, 100% { transform: translateY(15px) scale(1.1); opacity: 0; }
+}
+
+/* 服务器页的装饰集中在标题与卡头，图表保留深色底。 */
+:root.theme-startide.st-spring .st-servers {
+  & .st-view h1 > span {
+    padding: .32em 1.76em .32em .74em; white-space: nowrap; color: #ffe6b4;
+    background: url('./spring-heading.svg') center / 100% 100% no-repeat;
+  }
+  & .st-view h1 { font-size: 1.35em; }
+  & .st-view small { font: 500 .68em var(--md-sans); color: var(--md-ink-2); }
+  & .st-view::before {
+    content: ""; order: 1; flex: 1; height: 1px;
+    background: linear-gradient(90deg, #f3c17d66, var(--md-line-soft));
+  }
+  & .st-view .md-seg { order: 2; background: var(--md-panel); font-size: clamp(14px, .78em, 18px); }
+  & :is(.st-view, .md-toolbar) .md-seg button.is-active {
+    background: linear-gradient(#a73326, #771d1a); color: #fff1cc;
+    box-shadow: inset 0 0 0 1px #ffcc808c;
+  }
+  & .probe-forward, & .md-table thead {
+    background: linear-gradient(100deg, #561d20, #30181a 60%); color: var(--md-ink);
+  }
+  & .md-table thead th { color: var(--md-ink-2); font-size: 12px; }
+  & .st-card {
+    --edge: 18px;
+    padding: 0 var(--edge) var(--edge); border-color: #cd814d73;
+    background: linear-gradient(#401f20, #30181a 42%, #211215 62%);
+    box-shadow: 0 5px 16px #11030530;
+  }
+  & .st-card:hover, & .st-card:focus-within { border-color: #eeb671; }
+  & .st-card-head {
+    margin-inline: calc(-1 * var(--edge)); padding: 13px var(--edge);
+    border-radius: calc(var(--md-radius) - 1px) calc(var(--md-radius) - 1px) 0 0;
+    background: url('./spring-ridge.svg') center / 100% 100% no-repeat;
+    color: #fff1cc;
+  }
+  & .st-card-head small { display: flex; gap: .32em; color: #efc6a8; }
+  & .st-card-head small span { overflow: hidden; text-overflow: ellipsis; }
+  & .st-card-head > span { color: var(--status, #ffdfac); white-space: nowrap; font-size: .84em; }
+  & .st-card-head > svg { color: var(--st-gold); flex: none; }
+  & .st-card-head .st-dot[data-tone="live"] { --signal: #75e1b6; }
+  & .st-card:has(.st-dot[data-tone="bad"]) {
+    border-color: #e76358;
+    & .st-card-head { background: linear-gradient(110deg, #472026, #28161a); }
+    & .st-wait { color: var(--md-bad); border-top: 1px solid var(--md-line); }
+  }
+  & .st-card :is(.st-meters, .st-card-metrics, .st-card-quota) { color: #dfb59e; }
+  & .st-net-header {
+    border: 0; background: linear-gradient(90deg, #eeae65, var(--md-line) 36%) top / 100% 1px no-repeat;
+  }
+  & .st-net-header h3 { color: var(--md-accent); }
+  & .st-net-line + .st-net-line { border-color: #f7bc7f29; }
+  @media (max-width: 760px) {
+    & .st-card { --edge: 15px; }
+    & .st-view::before { display: none; }
+    & .st-view h1 { font-size: 18px; }
+    & .st-view .md-seg button { padding-inline: 7px; }
+  }
+  @media (max-width: 420px) {
+    & .st-view small { display: none; }
+    & .st-card { --edge: 12px; }
+    & .st-card-head { gap: 7px; }
+  }
+  @media (max-width: 355px) {
+    & .st-view .md-seg button { padding-inline: 5px; }
+  }
+}

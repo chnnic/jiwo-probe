@@ -1,8 +1,10 @@
-import { lazy, StrictMode, Suspense, useEffect, useState } from 'react'
+import { StrictMode, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { lazyTheme } from './lazy-theme'
 import { App, prefetchThemeChunks, preloadActiveThemeChunk } from './App'
 import { THEME_PICKER_INTENT_EVENT } from './theme-picker-model'
-import { applyAppearance, getActiveTheme, ProbeProvider, useProbe } from './use-probe'
+import { parseThemeName } from './theme-name'
+import { applyAppearance, getActiveTheme, getThemeOverride, ProbeProvider, useProbe } from './use-probe'
 import { installFlagFont } from './flag-font'
 import { skipAnimationIterationEvents } from './skip-iteration-events'
 import { pauseOffscreenAnimations } from './offscreen-animations'
@@ -20,7 +22,7 @@ pauseOffscreenAnimations()
 // Ran 主题界面（复刻 Komari-Ran-Theme · 精密金工质感），懒加载保持首屏体积。
 // 主控下发 theme 为 ran 系列（ran/ran-night/ran-mist/...）时渲染金工界面，
 // 其余（pixel/flat/anime/glass/lumina/自定义）渲染经典界面。
-const RanApp = lazy(() => import('./ran/RanApp').then((module) => ({ default: module.RanApp })))
+const RanApp = lazyTheme(async () => ({ default: (await import('./ran/RanApp')).RanApp }))
 
 const RAN_PREFIX = /^ran(-|$)/i
 
@@ -50,7 +52,17 @@ function Root() {
 }
 
 applyAppearance()
-preloadActiveThemeChunk()
+const initialTheme = getActiveTheme()
+preloadActiveThemeChunk(initialTheme)
+// 复用 HTML 发出的首帧请求，只读响应头，不占用正文，也不等待预载完成。
+window.__probeFirstFetch?.then(response => {
+  const hint = response?.ok && response.headers.get('X-Probe-Theme')
+  if (!hint || getThemeOverride()) return
+  const theme = parseThemeName(hint).theme
+  if (theme === initialTheme) return
+  if (isRanTheme(theme)) void RanApp.preload().catch(() => {})
+  else preloadActiveThemeChunk(theme)
+})
 window.addEventListener(THEME_PICKER_INTENT_EVENT, prefetchThemeChunks, { once: true })
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

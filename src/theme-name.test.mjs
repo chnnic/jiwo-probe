@@ -4,7 +4,7 @@ import { canonicalThemeOverride, cosmosMode, isBuiltinTheme, parseThemeName } fr
 
 const themeNames = [
   'pixel', 'flat', 'anime', 'glass', 'sweet', 'meow', 'mono', 'lumina', 'luminaplus', 'premium',
-  'ran', 'glassmorphism', 'emerald', 'lite', 'nezha', 'pane', 'pixel-room', 'cosmos', 'meridian',
+  'ran', 'glassmorphism', 'emerald', 'lite', 'nezha', 'pane', 'pixel-room', 'cosmos', 'meridian', 'startide',
   'ran-night', 'ran-mist', 'ran-ember', 'ran-sakura', 'ran-lavender',
   'ran-tomcat', 'ran-teal', 'ran-midnight', 'ran-mint', 'ran-butter', 'ran-ji',
 ]
@@ -174,4 +174,15 @@ test('meridian：子午线不带后缀不指定明暗，-light / -romance 固定
   assert.equal(isBuiltinTheme('meridian'), true)
   assert.equal(cosmosMode(null, parseThemeName('meridian').light), 'auto')
   assert.equal(cosmosMode(null, parseThemeName('meridian-umbrella').light), 'dark')
+})
+
+test('星澜兼容旧版明暗后缀，只有子午线和 2027 新春两种配色', () => {
+  const base = { theme: 'startide', gold: false, platinum: false }
+  for (const name of ['StarTide', 'StarTide-light', 'StarTide_Light', 'StarTide-dark', 'StarTide Dark']) {
+    assert.deepEqual(parseThemeName(name), base, name)
+  }
+  for (const name of ['startide-2027', 'StarTide_2027_Light', 'STARTIDE 2027 DARK']) {
+    assert.deepEqual(parseThemeName(name), { ...base, startidePalette: 'spring2027' }, name)
+  }
+  assert.equal(parseThemeName('startide-2027-custom').theme, 'startide-2027-custom')
 })

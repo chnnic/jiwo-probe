@@ -1,7 +1,7 @@
 // 子午线主题的服务器详情：从右侧滑出的抽屉，盖在当前页面上（地址 #/server/序号）。
 // 版式参考 Meridian（Rosélune）状态页的服务器详情（说明见 NOTICE.md）：当前吞吐、资源、历史曲线，
 // 再加上本站才有的延迟探测、周期流量、回程与解锁、续费信息。
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Children, isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Cpu, HardDrive, MemoryStick, X } from 'lucide-react'
 import type { ProbePayload, ProbeServer } from '../types'
 import { useNetworkSpeed } from '../use-network-speed'
@@ -28,8 +28,9 @@ type SystemPayload = { success: boolean; bucket_sec?: number; series?: CosmosSys
 const CARRIER_FULL = { telecom: '电信', unicom: '联通', mobile: '移动' } as const
 const size = (value?: number, unit?: string) => typeof value === 'number' && Number.isFinite(value) ? bytes(Math.max(0, value), true, unit) : '—'
 
-function Part({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
-  return <section className="md-part">
+type DetailSection = 'speed' | 'resources' | 'ping' | 'quota' | 'renewal'
+function Part({ id, title, aside, children }: { id?: DetailSection; title: string; aside?: ReactNode; children: ReactNode }) {
+  return <section className="md-part" data-section={id}>
     <header className="md-part-head"><h3>{title}</h3>{aside && <div className="md-part-aside">{aside}</div>}</header>
     {children}
   </section>
@@ -47,7 +48,18 @@ function KV({ rows }: { rows: [string, ReactNode][] }) {
   return <dl className="md-kv">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
 }
 
-function Body({ data, server, index }: { data: ProbePayload; server: ProbeServer; index: number }) {
+type DetailOptions = { initialSection?: DetailSection; initialTarget?: string; showLoss?: boolean; connectionChart?: ReactNode }
+
+// 从星澜榜单进来，把对应区块排在抽屉最前。历史曲线异步加载时不会挤走正在查看的内容。
+function Parts({ first, children }: { first?: DetailSection; children: ReactNode }) {
+  if (!first) return children
+  const parts = Children.toArray(children)
+  const at = parts.findIndex(part => isValidElement<{ id?: DetailSection }>(part) && part.props.id === first)
+  if (at > 0) parts.unshift(...parts.splice(at, 1))
+  return parts
+}
+
+function Body({ data, server, index, initialSection, initialTarget, showLoss, connectionChart }: DetailOptions & { data: ProbePayload; server: ProbeServer; index: number }) {
   const networkSpeed = useNetworkSpeed()
   const { range, setRange, options } = useProbeRange()
   const system = useSeries<SystemPayload>(index, range, 'system', true)
@@ -82,8 +94,8 @@ function Body({ data, server, index }: { data: ProbePayload; server: ProbeServer
   ]
   const health = data.show_health_score === true ? serverHealth(server) : undefined
 
-  return <>
-    <Part title="当前吞吐" aside={<span className="md-muted">近 {rangeLabel}</span>}>
+  return <Parts first={initialSection}>
+    <Part id="speed" title="当前吞吐" aside={<span className="md-muted">近 {rangeLabel}</span>}>
       <div className="md-updown">
         <div><span>↑ 上行</span><Figure value={up.value} unit={up.unit} className="is-mid" /></div>
         <div><span>↓ 下行</span><Figure value={down.value} unit={down.unit} className="is-mid" /></div>
@@ -93,7 +105,7 @@ function Body({ data, server, index }: { data: ProbePayload; server: ProbeServer
           series={[{ label: '下行', color: 'var(--md-accent)', area: true, data: history.down }, { label: '上行', color: 'var(--md-line-2)', data: history.up }]} />}
     </Part>
 
-    <Part title="资源">
+    <Part id="resources" title="资源">
       <div className="md-meters">
         <Meter icon={<Cpu size={12} />} label="CPU" pct={cpu} note={load ? `负载 ${load.values.map((value) => value.toFixed(2)).join(' · ')}` : cores ? `${cores} 核` : '未上报负载'} />
         <Meter icon={<MemoryStick size={12} />} label="内存" pct={mem} note={server.mem_total ? formatCapacity(server.mem_used || 0, server.mem_total) : '未上报'} />
@@ -107,6 +119,7 @@ function Body({ data, server, index }: { data: ProbePayload; server: ProbeServer
         ...(server.kernel ? [['内核', server.kernel] as [string, ReactNode]] : []),
         ...(health ? [['健康', `${health.score} · ${health.label}`] as [string, ReactNode]] : []),
       ]} />
+      {connectionChart}
     </Part>
 
     <Part title="历史" aside={<RangePills range={range} setRange={setRange} options={options} />}>
@@ -123,9 +136,9 @@ function Body({ data, server, index }: { data: ProbePayload; server: ProbeServer
       {system.data?.bucket_sec ? <p className="md-foot-note">每点 {probeBucketLabel(system.data.bucket_sec)}</p> : null}
     </Part>
 
-    {!!server.ping?.length && <Part title="延迟与丢包"><MeridianLatency server={server} index={index} range={range} /></Part>}
+    {!!server.ping?.length && <Part id="ping" title="延迟与丢包"><MeridianLatency server={server} index={index} range={range} initialTarget={initialTarget} showLoss={showLoss} /></Part>}
 
-    <Part title="周期流量" aside={<span className="md-muted">{[trafficPeriodText(server), trafficResetText(server)].filter(Boolean).join(' · ')}</span>}>
+    <Part id="quota" title="周期流量" aside={<span className="md-muted">{[trafficPeriodText(server), trafficResetText(server)].filter(Boolean).join(' · ')}</span>}>
       <KV rows={[
         ['本期已用', <>{size(server.traffic_used ?? server.traffic_used_total, server.traffic_unit)}{quota !== undefined && <small className="md-muted"> · {quota.toFixed(1)}%</small>}</>],
         ['总额度', server.traffic_limit ? bytes(server.traffic_limit, false, server.traffic_unit) : '不限量'],
@@ -182,11 +195,11 @@ function Body({ data, server, index }: { data: ProbePayload; server: ProbeServer
       })}
     </Part>}
 
-    {billing.length > 0 && <Part title="续费"><KV rows={billing} /></Part>}
-  </>
+    {billing.length > 0 && <Part id="renewal" title="续费"><KV rows={billing} /></Part>}
+  </Parts>
 }
 
-export default function MeridianDetail({ data, server, index, onClose }: { data: ProbePayload; server: ProbeServer | undefined; index: number; onClose: () => void }) {
+export default function MeridianDetail({ data, server, index, onClose, ...options }: DetailOptions & { data: ProbePayload; server: ProbeServer | undefined; index: number; onClose: () => void }) {
   const servers = data.servers || []
   const closeButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -219,7 +232,7 @@ export default function MeridianDetail({ data, server, index, onClose }: { data:
         <button ref={closeButton} type="button" className="md-close" title="关闭" aria-label="关闭详情" onClick={onClose}><X size={15} /></button>
       </header>
       <div className="md-drawer-body">
-        {server ? <Body data={data} server={server} index={index} /> : <p className="md-empty">这个地址对应的服务器不存在，可能已经被移除。</p>}
+        {server ? <Body data={data} server={server} index={index} {...options} /> : <p className="md-empty">这个地址对应的服务器不存在，可能已经被移除。</p>}
       </div>
     </aside>
   </div>
