@@ -2,9 +2,11 @@
    浅色 = Romance（玫瑰色、衬线字、斜体数字），深色 = Umbrella（黑底、白字、一种信号红、全大写标题）。
    没有用那个项目的样式表（它是 AGPL-3.0，说明见 NOTICE.md）。颜色都走 --md-* 变量，新写样式不要写死色值。 */
 
-:root.theme-meridian {
+:root.theme-meridian { scrollbar-gutter: stable; }
+
+/* 星澜共用子午线的配色、字形和底纹。 */
+:root.theme-startide, :root.theme-meridian {
   color-scheme: light;
-  scrollbar-gutter: stable;
   --md-bg: #fbf0f1;
   --md-ink: #3a2430;
   --md-ink-2: #6a4f5b;
@@ -54,7 +56,7 @@
   background: var(--md-bg);
 }
 
-:root.theme-meridian.dark {
+:root.theme-startide.dark, :root.theme-meridian.dark {
   color-scheme: dark;
   --md-bg: #0a0a0a;
   --md-ink: #f3f3f3;
@@ -107,12 +109,12 @@
 
 .md-app { position: relative; isolation: isolate; min-height: 100vh; display: flex; flex-direction: column; color: var(--md-ink); font-family: var(--md-sans); font-size: 13px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 /* 底色：浅色是左上玫瑰、右上淡紫、右下蜜桃的晕染，深色是黑底加一层很淡的方格 */
-.md-app::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background:
+.st-app::before, .md-app::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background:
   radial-gradient(60% 46% at 0% 0%, rgba(244, 176, 195, 0.5), transparent 70%),
   radial-gradient(42% 40% at 100% 4%, rgba(226, 208, 244, 0.75), transparent 72%),
   radial-gradient(55% 50% at 100% 100%, rgba(253, 214, 196, 0.8), transparent 72%),
   var(--md-bg); }
-:root.dark .md-app::before { background:
+:root.dark .st-app::before, :root.dark .md-app::before { background:
   linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px) 0 0 / 44px 44px,
   linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px) 0 0 / 44px 44px,
   radial-gradient(50% 36% at 0% 0%, rgba(229, 72, 77, 0.1), transparent 70%),
@@ -125,7 +127,7 @@
 
 /* ---- 顶栏 ---- */
 .md-header { position: relative; z-index: 5; }
-:root.dark .md-header::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; background: repeating-linear-gradient(-45deg, var(--md-accent) 0 9px, transparent 9px 18px); opacity: 0.9; }
+:root.dark .st-top::before, :root.dark .md-header::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; background: repeating-linear-gradient(-45deg, var(--md-accent) 0 9px, transparent 9px 18px); opacity: 0.9; }
 .md-header-inner { display: flex; align-items: center; gap: 28px; max-width: 1480px; margin: 0 auto; padding: 14px 28px 12px; border-bottom: 1px solid var(--md-line); }
 :root.dark .md-header-inner { padding-top: 18px; }
 .md-clock { display: flex; align-items: center; gap: 12px; min-width: 0; }

@@ -20,11 +20,11 @@ export function historyNote(loading: boolean, error: boolean, empty: boolean): s
   return loading && empty ? '正在加载历史数据…' : error ? '历史数据暂不可用，换一个时间范围再试' : empty ? '这个时间范围内还没有记录' : ''
 }
 
-export function MeridianLatency({ server, index, range }: { server: ProbeServer; index: number; range: ProbeRange }) {
+export function MeridianLatency({ server, index, range, initialTarget, showLoss }: { initialTarget?: string; showLoss?: boolean; server: ProbeServer; index: number; range: ProbeRange }) {
   const ping = useSeries<PingPayload>(index, range, 'ping', true)
-  const [metric, setMetric] = useState<'latency' | 'loss'>('latency')
+  const [metric, setMetric] = useState<'latency' | 'loss'>(showLoss ? 'loss' : 'latency')
   const [selected, setSelected] = useState<string[]>([])
-  useEffect(() => { setSelected([]) }, [index])
+  useEffect(() => { setSelected(initialTarget ? [initialTarget] : []) }, [index, initialTarget])
   const lines = useMemo(() => ping.data ? historyPingSeries(ping.data.series, ping.data.all_series, '综合') : [], [ping.data])
   const key = (line: ProbePingSeries) => line.key || line.label
   const targets = useMemo(() => lines.filter((line) => !/^__/.test(line.key || '')), [lines])

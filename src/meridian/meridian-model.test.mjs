@@ -154,6 +154,14 @@ test('标签：优先放在靠外的一侧，压到别的标签换另一侧，�
   assert.equal(labelWidth('ab', 10), Math.ceil(2 * 7.2 + 22 + 10))
 })
 
+test('星澜地球的国旗标签避让邻近圆点，放不下时保留圆点', () => {
+  const points = [{ x: 140, y: 50, width: 64 }, { x: 150, y: 45, width: 64 }]
+  const bounds = { width: 260, height: 110, pinRadius: 7 }
+  assert.deepEqual(placeLabels(points, bounds, 20).map(box => box?.side), ['left', 'right'])
+  const narrow = { ...bounds, width: 190 }
+  assert.equal(placeLabels(points, narrow, 20)[1], undefined)
+})
+
 test('点阵格子：每圈点数随纬度减少，隔行错开半格，经度都在 ±180° 以内', () => {
   const rows = new Map()
   const total = dotLattice((lon, lat, slot) => {

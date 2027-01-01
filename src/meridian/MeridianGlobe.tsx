@@ -11,7 +11,7 @@ import { DOT_STEP, arcVectors, dragView, glideView, releaseDrag, sampleDrag, typ
 import { readPref, writePref } from './meridian-ui'
 
 /** zone：标签上当地时间用的时区（跨多个时区的国家由调用方按服务器所在的州 / 省定），没有就不标时间 */
-export interface GlobeRegion { key: string; label: string; flag: string; total: number; online: number; inSpeed: number; outSpeed: number; zone?: string }
+export interface GlobeRegion { key: string; label: string; flag: string; total: number; online: number; inSpeed: number; outSpeed: number; zone?: string; alert?: 'warn' | 'bad' }
 
 const RAD = Math.PI / 180
 const ZOOM_MIN = 1
@@ -34,7 +34,8 @@ const timeIn = (zone: string | undefined, now: number) => {
 }
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
+export default function MeridianGlobe({ regions, dark, formatSpeed, onPick, spinKey = SPIN_KEY, highlight, compact }: {
+  spinKey?: string; highlight?: string; compact?: boolean
   regions: GlobeRegion[]; dark: boolean; formatSpeed: (value: number) => string; onPick: (key: string) => void
 }) {
   const wrap = useRef<HTMLDivElement>(null)
@@ -47,11 +48,12 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
     return () => { alive = false }
   }, [])
   const [size, setSize] = useState(0)
+  const [labelMargin, setLabelMargin] = useState(0)
   const [zoom, setZoom] = useState(1)
   const [full, setFull] = useState(false)
   const [minute, setMinute] = useState(() => Date.now())
   // 访客没选过时：系统开了「减少动态效果」就不转
-  const [spin, setSpin] = useState(() => readPref(SPIN_KEY, reducedMotion() ? 'off' : 'on') !== 'off')
+  const [spin, setSpin] = useState(() => readPref(spinKey, reducedMotion() ? 'off' : 'on') !== 'off')
   const [onScreen, setOnScreen] = useState(false)
   const [pageVisible, setPageVisible] = useState(() => typeof document === 'undefined' || !document.hidden)
   const markers = useMemo(() => regions.flatMap((region) => {
@@ -71,12 +73,20 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
   useLayoutEffect(() => {
     const element = wrap.current
     if (!element) return
-    const measure = () => setSize(Math.round(Math.min(element.clientWidth, element.clientHeight)))
+    const container = compact && !full ? element.parentElement : null
+    const measure = () => {
+      const width = Math.min(element.clientWidth, element.clientHeight)
+      setSize(width)
+      // 窄屏标签可利用画布两侧的空白，不占用上下行读数的位置。
+      const reserve = container ? parseFloat(getComputedStyle(container).getPropertyValue('--md-pin-reserve')) || 108 : 0
+      setLabelMargin(container ? Math.max(0, Math.min(100, (container.clientWidth - width) / 2 - reserve)) : 0)
+    }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(element)
+    if (container) observer.observe(container)
     return () => observer.disconnect()
-  }, [full])
+  }, [compact, full])
 
   // 标签上的当地时间、昼夜明暗：每半分钟对一次表
   useEffect(() => {
@@ -103,10 +113,13 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
 
   const radius = size * 0.43 * zoom
   const center = size / 2
+  const smallLabels = compact && !full && size < 380
   const pins = useMemo(() => markers.map((marker) => {
     const time = timeIn(marker.zone, minute)
-    return { marker, time, width: labelWidth(`${marker.label} ${marker.total}`, time ? 64 : 24) }
-  }), [markers, minute])
+    const width = smallLabels ? labelWidth(marker.label, 9 + String(marker.total).length * 7)
+      : labelWidth(`${marker.label} ${marker.total}`, time ? 64 : 24)
+    return { marker, time, width }
+  }), [markers, minute, smallLabels])
   const pinElements = useRef(new Map<string, HTMLDivElement>())
   /** 各标记的标签上一帧放在哪一侧：能留在原来那一侧就不换，自转时标签不来回跳 */
   const sides = useRef(new Map<string, 'left' | 'right'>())
@@ -133,7 +146,9 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
     const element = canvas.current
     if (!element || !size) return
     const ratio = Math.min(2, window.devicePixelRatio || 1)
-    if (element.width !== Math.round(size * ratio)) { element.width = Math.round(size * ratio); element.height = Math.round(size * ratio) }
+    // 画布初始为 300 × 150。恰好需要 300 像素时，高度也得同步。
+    const pixels = Math.round(size * ratio)
+    if (element.width !== pixels || element.height !== pixels) { element.width = pixels; element.height = pixels }
     const context = element.getContext('2d')
     if (!context) return
     if (!colors.current) {
@@ -233,18 +248,26 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
 
     // 标记：转到背面或画面外的藏起来，其余的挪到位、排标签。位置对齐到设备像素，标签上的字不发虚
     const shown: { key: string; element: HTMLDivElement; x: number; y: number; width: number }[] = []
+    // 小地球的标签能排到画布两侧，但放大时圆点仍要贴在地图内。
+    const edge = compact && !full ? 6 : -20
     for (const pin of pins) {
       const pinElement = pinElements.current.get(pin.marker.key)
       if (!pinElement) continue
       const point = projectPoint(pin.marker.lon, pin.marker.lat, view.current)
       const x = center + point.x * radius, y = center - point.y * radius
-      if (point.z > 0.05 && x > -20 && x < size + 20 && y > -20 && y < size + 20) shown.push({ key: pin.marker.key, element: pinElement, x, y, width: pin.width })
-      else {
+      if (point.z > 0.05 && x > edge && x < size - edge && y > edge && y < size - edge) {
+        const item = { key: pin.marker.key, element: pinElement, x, y, width: pin.width }
+        // 榜单悬停的地区优先拿到标签，密集处也能找到对应的国旗。
+        if (item.key === highlight) shown.unshift(item)
+        else shown.push(item)
+      } else {
         if (pinElement.style.display !== 'none') pinElement.style.display = 'none'
         sides.current.delete(pin.marker.key)
       }
     }
-    const boxes = placeLabels(shown.map((item) => ({ x: item.x, y: item.y, width: item.width, prefer: sides.current.get(item.key) })), { width: size, height: size })
+    const boxes = placeLabels(shown.map((item) => ({
+      x: item.x + labelMargin, y: item.y, width: item.width, prefer: sides.current.get(item.key),
+    })), { width: size + labelMargin * 2, height: size, pinRadius: compact ? (full ? 9 : 7) : 0 }, smallLabels ? 20 : 24)
     shown.forEach((item, slot) => {
       const side = boxes[slot]?.side
       if (side) sides.current.set(item.key, side)
@@ -315,7 +338,7 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
 
   // 配色随明暗变；每分钟也重读一次，万一第一次读在样式生效之前，不会一直用错的颜色
   useEffect(() => { colors.current = undefined }, [dark, minute])
-  useEffect(invalidate, [base, size, zoom, dark, minute, pins, arcs, invalidate])
+  useEffect(invalidate, [base, size, labelMargin, zoom, dark, minute, pins, arcs, highlight, invalidate])
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (drag.current || event.button !== 0) return
@@ -367,12 +390,12 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
   }, [])
 
   const toggleSpin = () => setSpin((value) => {
-    writePref(SPIN_KEY, value ? 'off' : 'on')
+    writePref(spinKey, value ? 'off' : 'on')
     return !value
   })
   const peak = Math.max(1, ...markers.map((marker) => marker.speed))
   return <div className={`md-globe ${full ? 'is-full' : ''} ${spinning ? 'is-spinning' : ''}`}>
-    <div ref={wrap} className="md-globe-stage" tabIndex={0} role="application" aria-label="服务器所在地区的地球，可拖动旋转，方向键也可以转动"
+    <div ref={wrap} data-compact={smallLabels || undefined} className="md-globe-stage" tabIndex={0} role="application" aria-label="服务器所在地区的地球，可拖动旋转，方向键也可以转动"
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onLostPointerCapture={onPointerUp}
       onPointerOver={(event) => { overPin.current = event.pointerType === 'mouse' && !!(event.target as HTMLElement).closest('.md-pin') }}
       onPointerLeave={() => { overPin.current = false }}
@@ -391,14 +414,14 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick }: {
           const level = marker.online > 0 ? Math.sqrt(marker.speed / peak) : 0
           const title = `${marker.label} · ${marker.online}/${marker.total} 台在线 · ↑ ${formatSpeed(marker.outSpeed)} ↓ ${formatSpeed(marker.inSpeed)}${time ? ` · 当地 ${time}（${marker.zone!.split('/').pop()!.replace(/_/g, ' ')} 时区）` : ''}`
           // 位置、显示与否、标签在哪一侧由 paint 直接写到元素上（style、data-label），这里不传这些属性，React 重新渲染时不会盖掉
-          return <div key={marker.key} className={`md-pin ${marker.online ? '' : 'is-off'} ${marker === hub ? 'is-hub' : ''}`}
+          return <div key={marker.key} data-alert={marker.alert} data-highlight={highlight === marker.key || undefined} className={`md-pin ${marker.online ? '' : 'is-off'} ${marker === hub ? 'is-hub' : ''}`}
             ref={(element) => { if (element) pinElements.current.set(marker.key, element); else pinElements.current.delete(marker.key) }}>
             <button type="button" className="md-pin-dot" title={title} aria-label={title} onClick={() => onPick(marker.key)}
               style={{ '--md-pin-glow': `${(10 + 16 * level).toFixed(1)}px`, '--md-pin-beat': `${(3.4 - 1.9 * level).toFixed(2)}s` } as CSSProperties}>
               {marker.online > 0 && <i className="md-pin-pulse" aria-hidden="true" />}
             </button>
             <button type="button" className="md-pin-label" title={title} onClick={() => onPick(marker.key)}>
-              <span className="md-pin-flag"><Twemoji>{marker.flag}</Twemoji></span><b>{marker.label}</b><span className="md-pin-count">{marker.total}</span>{time && <time>{time}</time>}
+              <span className="md-pin-flag"><Twemoji>{marker.flag}</Twemoji></span><b>{marker.label}</b><span className="md-pin-count">{marker.total}</span>{!smallLabels && time && <time>{time}</time>}
             </button>
           </div>
         })}

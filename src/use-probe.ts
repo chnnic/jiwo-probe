@@ -4,7 +4,7 @@ import { setBackgroundSource } from './background-toggle'
 import type { ProbeAppearance, ProbeBackgroundAppearance, ProbePayload, ProbeServer, ThemeName } from './types'
 import { applyTriIsp, DEFAULT_PING_GROUP_CONFIG, parsePingGroupConfig, type PingGroupConfig } from './ping-groups'
 import { DEFAULT_NETWORK_SPEED_UNIT, parseNetworkSpeedUnit, type NetworkSpeedUnit } from './network-speed'
-import { canonicalThemeOverride, cosmosMode, parseThemeName } from './theme-name'
+import { canonicalThemeOverride, cosmosMode, parseThemeName, type StarTidePalette } from './theme-name'
 import { isLuminaPlusModeSetting, LUMINAPLUS_COLOR_KEY, LUMINAPLUS_MODE_KEY, LUMINAPLUS_PALETTE_KEY, resolveLuminaPlusAppearance, type LuminaPlusModeSetting, type LuminaPlusPalette } from './luminaplus/luminaplus-color'
 import { DEFAULT_SHOW_CONNECTION_CHART, parseShowConnectionChart } from './connection-chart'
 import { applyProbeDelta, isProbeDeltaFrame } from './probe-delta'
@@ -23,6 +23,7 @@ export const PANE_MODE_KEY = 'jiwo-pane-mode'
 export const COSMOS_MODE_KEY = 'jiwo-cosmos-mode'
 /** 子午线主题访客的明暗选择：light / dark / auto（跟随系统）；不存在表示跟随主控，主控没写后缀时是自动 */
 export const MERIDIAN_MODE_KEY = 'jiwo-meridian-mode'
+const STARTIDE_PALETTE_KEY = 'jiwo-startide-palette'
 let runtimeBackground: ProbeBackgroundAppearance | undefined
 let runtimePingGroups = DEFAULT_PING_GROUP_CONFIG
 let runtimeNetworkSpeedUnit = DEFAULT_NETWORK_SPEED_UNIT
@@ -48,8 +49,8 @@ function applyCustomBackground(appearance: ProbeAppearance, theme: string): void
   const url = background?.url ? safeBackgroundUrl(background.url) : null
   const family = /^ran(-|$)/i.test(theme) ? 'ran' : theme.toLowerCase()
   const allowedThemes = background?.themes?.map((item) => canonicalThemeOverride(item.toLowerCase())) || []
-  // 喵星工坊整页是画布、深空星海整页是星空、子午线的底色是外观的一部分，不套自定义背景
-  const applies = !!url && theme !== 'pixel-room' && theme !== 'cosmos' && theme !== 'meridian' && (
+  // 喵星工坊整页是画布、深空星海整页是星空、子午线和星澜的底色是外观的一部分，不套自定义背景
+  const applies = !!url && theme !== 'pixel-room' && theme !== 'cosmos' && theme !== 'meridian' && theme !== 'startide' && (
     !allowedThemes.length ||
     allowedThemes.includes('all') ||
     allowedThemes.includes(theme.toLowerCase()) ||
@@ -258,9 +259,11 @@ export function applyAppearance(input?: ProbeAppearance) {
     const mode = cosmosMode(getCosmosMode(), parsed.light)
     dark = mode === 'auto' ? typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches : mode === 'dark'
   } else if (theme === 'meridian') {
-    // 子午线：和深空星海同一套规则（访客的选择 > 主控主题名的后缀 > 跟随系统）；浅色是 Romance，深色是 Umbrella
     const mode = cosmosMode(getMeridianMode(), parsed.light)
     dark = mode === 'auto' ? typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches : mode === 'dark'
+  } else if (theme === 'startide') {
+    // 星澜只记配色。子午线固定浅色，新春固定绛夜，忽略旧版明暗偏好。
+    dark = (savedStarTidePalette() ?? parsed.startidePalette) === 'spring2027'
   } else if (theme === 'pane') {
     // Pane 主题：访客手动选的明暗（jiwo-pane-mode）优先；主控写 pane-light / pane-dark 固定明暗；都没有时跟随系统
     const saved = (() => { try { return localStorage.getItem(PANE_MODE_KEY) } catch { return null } })()
@@ -321,6 +324,7 @@ export function applyAppearance(input?: ProbeAppearance) {
   root.classList.toggle('platinum', platinum)
   root.classList.toggle('lp-paper', paper)
   root.classList.toggle('lp-mint', mint)
+  root.classList.toggle('st-spring', theme === 'startide' && dark)
   // Glassmorphism 明暗下发: 写 master 缓存, GmApp 初始化/轮询时读取(用户手动切换优先)
   // 无后缀 glassmorphism = auto 模式(北京时间白天浅色/夜间深色); light/dark 后缀固定对应模式
   if (theme === 'glassmorphism') {
@@ -437,6 +441,18 @@ export function getMeridianMode(): CosmosMode | null {
   } catch {
     return null
   }
+}
+
+function savedStarTidePalette(): StarTidePalette | null {
+  try {
+    const value = localStorage.getItem(STARTIDE_PALETTE_KEY)
+    return value === 'meridian' || value === 'spring2027' ? value : null
+  } catch { return null }
+}
+
+export function setStarTidePalette(palette: StarTidePalette) {
+  try { localStorage.setItem(STARTIDE_PALETTE_KEY, palette) } catch { /* 隐私模式 */ }
+  applyAppearance()
 }
 
 export function setDarkOverride(mode: 'dark' | 'light' | 'gold' | 'platinum' | null) {

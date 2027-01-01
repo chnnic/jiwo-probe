@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 210" fill="none" preserveAspectRatio="none">
+  <!-- 岸边的折线山形和潮水，只留在页面两角。 -->
+  <defs>
+    <g id="coast" fill="currentColor">
+      <path opacity=".5" d="M0 8 72 90 108 69 163 120 213 101 324 174 468 210H0Z"/>
+      <path opacity=".55" d="M0 112 47 64 76 105 108 69 85 122 195 177 213 101 258 186 441 210H0Z"/>
+      <path d="M0 82 59 134 101 122 165 174 224 157 292 194 366 210H0Z"/>
+    </g>
+    <path id="wave" d="M-10 108C73 108 108 212 235 190S373 166 448 210"/>
+    <g id="tide" stroke="currentColor">
+      <use href="#wave"/><use href="#wave" y="7"/><use href="#wave" y="14"/><use href="#wave" y="21"/><use href="#wave" y="28"/><use href="#wave" y="35"/><use href="#wave" y="42"/>
+    </g>
+  </defs>
+  <use href="#coast" opacity=".36"/>
+  <use href="#tide"/>
+  <g transform="translate(1440 0) scale(-1.2 1)">
+    <use href="#coast" opacity=".28" y="-6"/>
+    <use href="#tide" y="-16"/>
+  </g>
+</svg>

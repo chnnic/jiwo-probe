@@ -41,6 +41,7 @@ const loadNezha = () => import('./nezha/NezhaApp')
 const loadPane = () => import('./pane/PaneApp')
 const loadPixelRoom = () => import('./pixel/pixel-probe-page')
 const loadCosmos = () => import('./cosmos/CosmosApp')
+const loadStarTide = () => import('./startide/StarTideApp')
 const loadMeridian = () => import('./meridian/MeridianApp')
 const PremiumProbePage = lazy(() => loadPremium().then((module) => ({ default: module.PremiumProbePage })))
 const GmApp = lazy(() => loadGlassmorphism().then((module) => ({ default: module.default })))
@@ -51,6 +52,7 @@ const NezhaApp = lazy(loadNezha)
 const PaneApp = lazy(loadPane)
 const PaneDetail = lazy(() => import('./pane/PaneDetail'))
 const CosmosApp = lazy(loadCosmos)
+const StarTideApp = lazy(loadStarTide)
 const MeridianApp = lazy(loadMeridian)
 const PixelRoomPage = lazy(() => loadPixelRoom().then((module) => ({ default: module.PixelProbePage })))
 /** 喵星工坊自带中英文：浏览器语言是中文就用中文，其余用英文（与主控内置探针同一规则，外置探针读不到主控的语言 cookie） */
@@ -68,6 +70,7 @@ const THEME_CHUNKS: Record<string, () => Promise<unknown>> = {
   pane: loadPane,
   cosmos: loadCosmos,
   meridian: loadMeridian,
+  startide: loadStarTide,
 }
 
 /** 回访时主题已知，不必等首帧数据到了才开始下载主题包。 */
@@ -1257,8 +1260,8 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
     const onHashChange = () => {
       const match = /^#\/server\/(\d+)$/.exec(window.location.hash)
       const next = match ? Number(match[1]) : null
-      // 子午线的详情是盖在页面上的抽屉，后面的页面不动；切页时的滚动由它自己管
-      if (document.documentElement.classList.contains('theme-meridian')) { setDetailIndex(next); return }
+      // 子午线和星澜的详情是盖在页面上的抽屉，后面的页面不动；切页时的滚动由它自己管
+      if (document.documentElement.matches('.theme-meridian, .theme-startide')) { setDetailIndex(next); return }
       if (next !== null) {
         // 打开详情页：记录主页面滚动位置，供关闭时恢复；详情页从顶部展示(#175 点击榜单项后停留榜单位置看不到详情)
         detailScrollRef.current = window.scrollY
@@ -1378,6 +1381,13 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
     return (
       <Suspense fallback={<main className="center">正在加载深空星海主题…</main>}>
         <CosmosApp data={data} error={error} onThemeChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
+      </Suspense>
+    )
+  }
+  if (activeTheme === 'startide') {
+    return (
+      <Suspense fallback={<main className="center">正在加载 StarTide 星澜…</main>}>
+        <StarTideApp data={data} error={error} onThemeChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
       </Suspense>
     )
   }

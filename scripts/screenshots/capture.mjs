@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { buildDemoPayload } from './demo-data.mjs'
+import { buildDemoPayload, demoPingDay } from './demo-data.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const dist = path.join(root, 'dist')
@@ -18,7 +18,7 @@ const run = promisify(execFile)
 const MIN_WINDOW_WIDTH = 500
 const chrome = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 
-// [文件名, 主控下发的主题名, 明暗, 视口宽, 视口高]
+// [文件名, 主控下发的主题名, 明暗, 视口宽, 视口高, 可选的页面锚点]
 // 不带明暗后缀的主题默认按北京时间自动切换；这里固定写入访客明暗设置，任何时候生成的截图都一致。
 const SHOTS = [
   ['luminaplus-light', 'luminaplus-light', null, 1440, 1000],
@@ -47,8 +47,12 @@ const SHOTS = [
   ['pixel-room', 'pixel-room', null, 1440, 1000],
   ['cosmos', 'cosmos-dark', null, 1440, 1000],
   ['cosmos-light', 'cosmos-light', null, 1440, 1000],
+  ['startide-light', 'startide', null, 1440, 900],
+  ['startide-dark', 'startide-2027', null, 1440, 900],
+  ['startide-servers', 'startide', null, 1440, 900, '#/servers'],
   ['meridian-light', 'meridian-light', null, 1440, 1000],
   ['meridian-dark', 'meridian-dark', null, 1440, 1000],
+  ['mobile-startide', 'startide-2027', null, 390, 960, '#/servers'],
   ['mobile-luminaplus', 'luminaplus-paper', null, 390, 844],
 ]
 
@@ -60,7 +64,15 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost')
   if (url.pathname === '/api/probe') {
     res.setHeader('content-type', 'application/json')
-    return res.end(JSON.stringify(buildDemoPayload({ theme })))
+    const data = buildDemoPayload({ theme })
+    if (theme.startsWith('startide')) data.tri_isp = { enabled: true, targets: data.servers[0].ping.slice(0, 3).map(({ key, isp }) => ({ key, isp })) }
+    return res.end(JSON.stringify(data))
+  }
+  if (url.pathname === '/api/series' && theme.startsWith('startide') && url.searchParams.get('range') === '24h') {
+    const index = Number(url.searchParams.get('server'))
+    const server = buildDemoPayload({ theme }).servers[index]
+    res.setHeader('content-type', 'application/json')
+    return res.end(JSON.stringify(server ? demoPingDay(server, index) : { success: false }))
   }
   if (url.pathname.startsWith('/api/')) {
     res.statusCode = url.pathname === '/api/theme-config' ? 200 : 404
@@ -72,7 +84,7 @@ const server = http.createServer((req, res) => {
     // 截图后再从中间裁出 iframe 那一块。
     const w = Number(url.searchParams.get('w')), h = Number(url.searchParams.get('h'))
     res.setHeader('content-type', TYPES['.html'])
-    return res.end(`<!doctype html><body style="margin:0;display:flex;justify-content:center;background:#000"><iframe src="/" style="border:0;width:${w}px;height:${h}px"></iframe></body>`)
+    return res.end(`<!doctype html><body style="margin:0;display:flex;justify-content:center;background:#000"><iframe src="/${url.searchParams.get('page') === '#/servers' ? '#/servers' : ''}" style="border:0;width:${w}px;height:${h}px"></iframe></body>`)
   }
   let file = path.join(dist, decodeURIComponent(url.pathname))
   if (!file.startsWith(dist) || !existsSync(file) || statSync(file).isDirectory()) file = path.join(dist, 'index.html')
@@ -94,14 +106,14 @@ const { port } = server.address()
 const only = new Set(process.argv.slice(2))
 
 try {
-  for (const [name, shotTheme, shotMode, width, height] of SHOTS) {
+  for (const [name, shotTheme, shotMode, width, height, hash = ''] of SHOTS) {
     if (only.size && !only.has(name)) continue
     theme = shotTheme
     colorMode = shotMode
     const profile = mkdtempSync(path.join(tmpdir(), 'jiwo-shot-'))
     const target = path.join(out, `${name}.png`)
     const narrow = width < MIN_WINDOW_WIDTH
-    const page = narrow ? `http://127.0.0.1:${port}/__frame?w=${width}&h=${height}` : `http://127.0.0.1:${port}/`
+    const page = narrow ? `http://127.0.0.1:${port}/__frame?w=${width}&h=${height}&page=${encodeURIComponent(hash)}` : `http://127.0.0.1:${port}/${hash}`
     try {
       // 必须异步：同步等待会卡住同进程里的本地服务器，Chrome 永远拿不到页面
       await run(chrome, [
