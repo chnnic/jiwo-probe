@@ -464,6 +464,7 @@ export class ProbeHub implements DurableObject {
   private idleTimer: ReturnType<typeof setTimeout> | null = null
   private pollTimer: ReturnType<typeof setInterval> | null = null
   private latestPayload: string | null = null
+  private latestTheme?: string
   // 上一次广播的解析结果，作为增量帧的基准；Durable Object 休眠后清空，下一帧自动改发完整帧。
   private latestParsed: ProbePayload | null = null
   private latestAt = 0
@@ -483,9 +484,10 @@ export class ProbeHub implements DurableObject {
       const stored = await this.state.storage.get<EstimatedTrafficState>(ESTIMATED_TRAFFIC_STORAGE_KEY)
       if (stored && typeof stored === 'object') this.estimatedTraffic = stored
       // Durable Object 被回收后内存里的快照没了：从存储取回上一份，冷启动时仍能立即应答
-      const last = await this.state.storage.get<{ at?: number; payload?: string }>(HUB_STALE_STORAGE_KEY)
+      const last = await this.state.storage.get<{ at?: number; payload?: string; theme?: string }>(HUB_STALE_STORAGE_KEY)
       if (last && typeof last.at === 'number' && typeof last.payload === 'string' && !this.latestPayload) {
         this.latestPayload = last.payload
+        this.latestTheme = last.theme
         this.latestAt = last.at
         this.latestPersistedAt = last.at
       }
@@ -555,29 +557,30 @@ export class ProbeHub implements DurableObject {
     })
   }
 
+  // 只给浏览器提示主题包，首帧数据和主题选择仍以响应正文为准。
+  private snapshotHeaders(): Headers {
+    const headers = new Headers({
+      'Cache-Control': 'private, no-store',
+      'Content-Type': 'application/json; charset=utf-8',
+      'X-Probe-Source': 'hub',
+    })
+    const theme = this.latestTheme
+    if (typeof theme === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(theme)) headers.set('X-Probe-Theme', theme)
+    return headers
+  }
+
   private async snapshot(): Promise<Response> {
     try {
       const age = Date.now() - this.latestAt
       if (this.latestPayload && age > HUB_SNAPSHOT_MAX_AGE_MS && age <= HUB_STALE_SERVE_MAX_AGE_MS) {
         // 有一份不太旧的快照：立即返回，后台去主控取新的（取到后会广播给已连上的 WebSocket）
         this.state.waitUntil(this.forceSnapshotRefresh())
-        return new Response(this.latestPayload, {
-          headers: {
-            'Cache-Control': 'private, no-store',
-            'Content-Type': 'application/json; charset=utf-8',
-            'X-Probe-Source': 'hub',
-            [STALE_AGE_HEADER]: String(Math.round(age / 1000)),
-          },
-        })
+        const headers = this.snapshotHeaders()
+        headers.set(STALE_AGE_HEADER, String(Math.round(age / 1000)))
+        return new Response(this.latestPayload, { headers })
       }
       const payload = await this.ensureSnapshot()
-      return new Response(payload, {
-        headers: {
-          'Cache-Control': 'private, no-store',
-          'Content-Type': 'application/json; charset=utf-8',
-          'X-Probe-Source': 'hub',
-        },
-      })
+      return new Response(payload, { headers: this.snapshotHeaders() })
     } catch (error) {
       console.error('ProbeHub snapshot failed', error)
       return new Response('ProbeHub snapshot unavailable', { status: 502 })
@@ -773,10 +776,11 @@ export class ProbeHub implements DurableObject {
     }
     this.latestPayload = payload
     this.latestParsed = parsed
+    this.latestTheme = parsed?.appearance?.theme
     this.latestAt = Date.now()
     if (this.latestAt - this.latestPersistedAt >= HUB_STALE_PERSIST_MS && payload.length <= HUB_STALE_MAX_BYTES) {
       this.latestPersistedAt = this.latestAt
-      this.state.waitUntil(this.state.storage.put(HUB_STALE_STORAGE_KEY, { at: this.latestAt, payload }).catch((error) => {
+      this.state.waitUntil(this.state.storage.put(HUB_STALE_STORAGE_KEY, { at: this.latestAt, payload, theme: this.latestTheme }).catch((error) => {
         console.warn('ProbeHub snapshot persist failed', error)
       }))
     }

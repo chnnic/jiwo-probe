@@ -192,6 +192,19 @@ function hubState(storage = new Map()) {
   }
 }
 
+test('首帧主题提示只接受短名称，缺失或不合法时仍返回原快照', async () => {
+  for (const theme of [undefined, 'startide-2027', 'ran-night', 'a'.repeat(65), 'x\r\nBad: 1', '中文']) {
+    const payload = { enabled: true, appearance: theme ? { theme } : {}, servers: [] }
+    await withUpstream(() => Response.json(payload), async () => {
+      const { state } = hubState()
+      const hub = new ProbeHub(state, { MMWX_ORIGIN: 'https://panel.test', PROBE_TOKEN: TOKEN })
+      const response = await hub.fetch(new Request('https://probe-hub.internal/snapshot'))
+      assert.equal(response.headers.get('X-Probe-Theme'), ['startide-2027', 'ran-night'].includes(theme) ? theme : null)
+      assert.deepEqual(await response.json(), payload)
+    })
+  }
+})
+
 test('ProbeHub 冷启动先返回上一份快照并标明年龄，后台刷新后恢复实时数据', async () => {
   const realNow = Date.now
   let now = 1_800_000_000_000
@@ -203,7 +216,7 @@ test('ProbeHub 冷启动先返回上一份快照并标明年龄，后台刷新�
   try {
     await withUpstream(async () => {
       if (release === null) await new Promise(resolve => { release = resolve })
-      return Response.json({ enabled: true, version: version++, servers: [] })
+      return Response.json({ enabled: true, appearance: { theme: version === 1 ? 'meridian' : 'pane' }, version: version++, servers: [] })
     }, async calls => {
       const first = hubState()
       const hub = new ProbeHub(first.state, hubEnv)
@@ -225,6 +238,7 @@ test('ProbeHub 冷启动先返回上一份快照并标明年龄，后台刷新�
       release = null
       const stale = await hub.fetch(snapshotRequest())
       assert.equal(stale.headers.get('X-Probe-Stale-Age'), '305')
+      assert.equal(stale.headers.get('X-Probe-Theme'), 'meridian')
       assert.equal((await stale.json()).version, 1)
       assert.equal(calls.length, 2)
       // 刷新还没回来时再来一位访客：仍是旧快照，不重复打主控
@@ -245,6 +259,7 @@ test('ProbeHub 冷启动先返回上一份快照并标明年龄，后台刷新�
       release = null
       const fromStorage = await revived.fetch(snapshotRequest())
       assert.ok(Number(fromStorage.headers.get('X-Probe-Stale-Age')) >= 120)
+      assert.equal(fromStorage.headers.get('X-Probe-Theme'), 'pane')
       release()
       await Promise.all(second.pending)
 

@@ -1,7 +1,7 @@
 // 子午线主题的总览页：三栏——状态与资源、地球与服务器、吞吐与需关注。
 // 版式参考 Meridian（Rosélune）状态页的总览（说明见 NOTICE.md）。主控没有「近 30 天在线率」和事件记录，
 // 这两块换成了本站有的数据：延迟探测近 1 小时的走势、需要关注的服务器和最近到期。
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { Suspense, useMemo, useState } from 'react'
 import { AlertTriangle, Check, ChevronRight, CircleOff } from 'lucide-react'
 import type { ProbePayload, ProbeServer } from '../types'
 import { Twemoji } from '../Twemoji'
@@ -15,8 +15,7 @@ import { FLEET_STATE_LABELS, slotLabel } from '../cosmos/cosmos-quality'
 import { MeridianChart } from './MeridianChart'
 import { niceByteCeil, pctText, probeRibbon, pushThroughput, regionZone, resourceRows, statusHeadline, type ThroughputSample } from './meridian-model'
 import { Bar, Figure, Flag, PAGE_HREF, SectionHead, Segmented, openRegion, percentText, readPref, serverHref, serverName, splitUnit, writePref } from './meridian-ui'
-
-const MeridianGlobe = lazy(() => import('./MeridianGlobe'))
+import { LazyMeridianGlobe as MeridianGlobe } from './lazy-globe'
 
 const RESOURCE_ROWS = 10
 const SERVER_ROWS = 8

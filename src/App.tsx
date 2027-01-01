@@ -1,3 +1,4 @@
+import { lazyTheme } from './lazy-theme'
 import { ProviderLogo, providerLogoSrc } from './ProviderLogo'
 import { ThemeSelect } from './ThemePicker'
 import { BackgroundToggle } from './BackgroundToggle'
@@ -32,52 +33,42 @@ import { PROBE_ALERT_PCT, PROBE_SORT_KEYS, PROBE_SORT_LABELS, connectionTotals, 
 
 // 与主控内置探针同款的地区地球（拱形弧线 + 亮点旁旗帜与台数）
 const RegionGlobe = lazy(() => import('./ProbeRegionGlobe').then((module) => ({ default: module.ProbeRegionGlobe })))
-const loadPremium = () => import('./PremiumProbePage')
-const loadGlassmorphism = () => import('./glassmorphism/GmApp')
-const loadEmerald = () => import('./emerald/EmeraldApp')
-const loadLite = () => import('./mini/MiniApp')
-const loadLuminaPlus = () => import('./luminaplus/LuminaPlusApp')
-const loadNezha = () => import('./nezha/NezhaApp')
-const loadPane = () => import('./pane/PaneApp')
-const loadPixelRoom = () => import('./pixel/pixel-probe-page')
-const loadCosmos = () => import('./cosmos/CosmosApp')
-const loadStarTide = () => import('./startide/StarTideApp')
-const loadMeridian = () => import('./meridian/MeridianApp')
-const PremiumProbePage = lazy(() => loadPremium().then((module) => ({ default: module.PremiumProbePage })))
-const GmApp = lazy(() => loadGlassmorphism().then((module) => ({ default: module.default })))
-const EmeraldApp = lazy(() => loadEmerald().then((module) => ({ default: module.default })))
-const MiniApp = lazy(loadLite)
-const LuminaPlusApp = lazy(loadLuminaPlus)
-const NezhaApp = lazy(loadNezha)
-const PaneApp = lazy(loadPane)
+const PremiumProbePage = lazyTheme(async () => ({ default: (await import('./PremiumProbePage')).PremiumProbePage }))
+const GmApp = lazyTheme(() => import('./glassmorphism/GmApp'))
+const EmeraldApp = lazyTheme(() => import('./emerald/EmeraldApp'))
+const MiniApp = lazyTheme(() => import('./mini/MiniApp'))
+const LuminaPlusApp = lazyTheme(() => import('./luminaplus/LuminaPlusApp'))
+const NezhaApp = lazyTheme(() => import('./nezha/NezhaApp'))
+const PaneApp = lazyTheme(() => import('./pane/PaneApp'))
 const PaneDetail = lazy(() => import('./pane/PaneDetail'))
-const CosmosApp = lazy(loadCosmos)
-const StarTideApp = lazy(loadStarTide)
-const MeridianApp = lazy(loadMeridian)
-const PixelRoomPage = lazy(() => loadPixelRoom().then((module) => ({ default: module.PixelProbePage })))
+const CosmosApp = lazyTheme(() => import('./cosmos/CosmosApp'))
+const StarTideApp = lazyTheme(() => import('./startide/StarTideApp'))
+const MeridianApp = lazyTheme(() => import('./meridian/MeridianApp'))
+const PixelRoomPage = lazyTheme(async () => ({ default: (await import('./pixel/pixel-probe-page')).PixelProbePage }))
 /** 喵星工坊自带中英文：浏览器语言是中文就用中文，其余用英文（与主控内置探针同一规则，外置探针读不到主控的语言 cookie） */
 let pixelRoomLanguage: boolean | undefined
 function pixelRoomZh(): boolean {
   return pixelRoomLanguage ??= (navigator.language || 'zh').toLowerCase().startsWith('zh')
 }
 const THEME_CHUNKS: Record<string, () => Promise<unknown>> = {
-  premium: loadPremium,
-  glassmorphism: loadGlassmorphism,
-  emerald: loadEmerald,
-  lite: loadLite,
-  luminaplus: loadLuminaPlus,
-  nezha: loadNezha,
-  pane: loadPane,
-  cosmos: loadCosmos,
-  meridian: loadMeridian,
-  startide: loadStarTide,
+  premium: PremiumProbePage.preload,
+  glassmorphism: GmApp.preload,
+  emerald: EmeraldApp.preload,
+  lite: MiniApp.preload,
+  luminaplus: LuminaPlusApp.preload,
+  nezha: NezhaApp.preload,
+  pane: PaneApp.preload,
+  cosmos: CosmosApp.preload,
+  meridian: MeridianApp.preload,
+  startide: StarTideApp.preload,
 }
 
-/** 回访时主题已知，不必等首帧数据到了才开始下载主题包。 */
-export function preloadActiveThemeChunk(): void {
+/** 从访客偏好、上次外观或首帧响应头得知主题时，提前下载对应模块。 */
+export function preloadActiveThemeChunk(theme: string): void {
   // 喵星工坊的包比其他主题大得多，只在它生效时预载，不放进 THEME_CHUNKS（否则访客一开主题面板就全部预取）
-  const theme = getActiveTheme()
-  ;(theme === 'pixel-room' ? loadPixelRoom : THEME_CHUNKS[theme])?.().catch(() => { /* 真正渲染时会再加载一次 */ })
+  const load = theme === 'pixel-room' ? PixelRoomPage.preload
+    : Object.hasOwn(THEME_CHUNKS, theme) ? THEME_CHUNKS[theme] : undefined
+  load?.().catch(() => { /* 真正渲染时会再加载一次 */ })
 }
 
 let themeChunksPrefetched = false
@@ -1243,13 +1234,9 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
   const [region, setRegion] = useState('all')
   const [search, setSearch] = useState('')
   const [theme, setThemeState] = useState<ThemeName | null>(() => getThemeOverride())
-  const [activeTheme, setActiveTheme] = useState<string>(() => getActiveTheme())
-  // 主控下发主题变化（如自定义主题名）→ 同步 activeTheme（用户手动 override 时不覆盖）
-  useEffect(() => {
-    if (data?.appearance?.theme && !getThemeOverride()) {
-      setActiveTheme(getActiveTheme())
-    }
-  }, [data?.appearance?.theme])
+  // 首帧到达时 applyAppearance 已更新缓存，当次渲染直接选择主题，避免短暂挂载默认页面。
+  const activeTheme = useMemo(() => getActiveTheme(), [theme, data?.appearance?.theme])
+  const changeTheme = (name: ThemeName | null) => { setTheme(name); setThemeState(name) }
   const [darkMode, setDarkMode] = useState<string | null>(() => getDarkOverride())
   const [detailIndex, setDetailIndex] = useState<number | null>(() => {
     const match = /^#\/server\/(\d+)$/.exec(window.location.hash)
@@ -1332,7 +1319,7 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
   if (activeTheme === 'premium') {
     return (
       <Suspense fallback={<main className="center">正在加载 Premium 主题…</main>}>
-        <PremiumProbePage data={data} isLoading={false} isError={false} onThemeChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
+        <PremiumProbePage data={data} isLoading={false} isError={false} onThemeChange={changeTheme} />
       </Suspense>
     )
   }
@@ -1340,7 +1327,7 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
   if (activeTheme === 'glassmorphism') {
     return (
       <Suspense fallback={<main className="center">正在加载 Glassmorphism 主题…</main>}>
-        <GmApp data={data} onThemeChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
+        <GmApp data={data} onThemeChange={changeTheme} />
       </Suspense>
     )
   }
@@ -1348,14 +1335,14 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
   if (activeTheme === 'emerald') {
     return (
       <Suspense fallback={<main className="center">正在加载 Emerald 主题…</main>}>
-        <EmeraldApp data={data} onThemeChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
+        <EmeraldApp data={data} onThemeChange={changeTheme} />
       </Suspense>
     )
   }
   if (activeTheme === 'luminaplus') {
     return (
       <Suspense fallback={<main className="center">正在加载 LuminaPlus 主题…</main>}>
-        <LuminaPlusApp data={data} error={error} onThemeChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
+        <LuminaPlusApp data={data} error={error} onThemeChange={changeTheme} />
         {detailIndex !== null && servers[detailIndex] && <MiniServerDetail key={detailIndex} server={servers[detailIndex]} index={detailIndex} onClose={closeDetail} showHealthScore={data.show_health_score === true} />}
       </Suspense>
     )
@@ -1363,7 +1350,7 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
   if (activeTheme === 'nezha') {
     return (
       <Suspense fallback={<main className="center">正在加载哪吒主题…</main>}>
-        <NezhaApp data={data} error={error} onThemeChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
+        <NezhaApp data={data} error={error} onThemeChange={changeTheme} />
         {detailIndex !== null && servers[detailIndex] && <MiniServerDetail key={detailIndex} server={servers[detailIndex]} index={detailIndex} onClose={closeDetail} showHealthScore={data.show_health_score === true} />}
       </Suspense>
     )
@@ -1371,7 +1358,7 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
   if (activeTheme === 'pane') {
     return (
       <Suspense fallback={<main className="center">正在加载 Pane 主题…</main>}>
-        <PaneApp data={data} error={error} onThemeChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
+        <PaneApp data={data} error={error} onThemeChange={changeTheme} />
         {detailIndex !== null && servers[detailIndex] && <Suspense fallback={null}><PaneDetail key={detailIndex} server={servers[detailIndex]} index={detailIndex} onClose={closeDetail} showHealthScore={data.show_health_score === true} /></Suspense>}
       </Suspense>
     )
@@ -1380,14 +1367,14 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
   if (activeTheme === 'cosmos') {
     return (
       <Suspense fallback={<main className="center">正在加载深空星海主题…</main>}>
-        <CosmosApp data={data} error={error} onThemeChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
+        <CosmosApp data={data} error={error} onThemeChange={changeTheme} />
       </Suspense>
     )
   }
   if (activeTheme === 'startide') {
     return (
       <Suspense fallback={<main className="center">正在加载 StarTide 星澜…</main>}>
-        <StarTideApp data={data} error={error} onThemeChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
+        <StarTideApp data={data} error={error} onThemeChange={changeTheme} />
       </Suspense>
     )
   }
@@ -1395,7 +1382,7 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
   if (activeTheme === 'meridian') {
     return (
       <Suspense fallback={<main className="center">正在加载子午线主题…</main>}>
-        <MeridianApp data={data} error={error} onThemeChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
+        <MeridianApp data={data} error={error} onThemeChange={changeTheme} />
       </Suspense>
     )
   }
@@ -1403,14 +1390,14 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
   if (activeTheme === 'pixel-room') {
     return (
       <Suspense fallback={<main className="center">正在进入喵星工坊…</main>}>
-        <PixelRoomPage data={data} isLoading={false} isError={false} zh={pixelRoomZh()} onThemeChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
+        <PixelRoomPage data={data} isLoading={false} isError={false} zh={pixelRoomZh()} onThemeChange={changeTheme} />
       </Suspense>
     )
   }
   if (activeTheme === 'lite') {
     return (
       <Suspense fallback={<main className="center">正在加载 Lite 主题…</main>}>
-        <MiniApp data={data} error={error} onThemeChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
+        <MiniApp data={data} error={error} onThemeChange={changeTheme} />
         {detailIndex !== null && servers[detailIndex] && <MiniServerDetail key={detailIndex} server={servers[detailIndex]} index={detailIndex} onClose={closeDetail} showHealthScore={data.show_health_score === true} />}
       </Suspense>
     )
@@ -1613,7 +1600,7 @@ function ProbeApp({ data, error }: ReturnType<typeof useProbe>) {
               <Moon size={18} />
             )}
           </button>
-          <ThemeSelect value={theme} onChange={(name) => { setTheme(name); setThemeState(name); setActiveTheme(name ?? getActiveTheme()) }} />
+          <ThemeSelect value={theme} onChange={changeTheme} />
         </nav>
       </header>
       {servers.length > 0 && (

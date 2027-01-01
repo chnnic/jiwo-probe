@@ -2,7 +2,6 @@
 // 由 scripts/meridian/build-globe-data.mjs 从依赖里的 world-atlas —— Natural Earth 1:50m，公有领域 —— 生成），
 // 随地球组件按需加载，不进主题的首包；解开后是单位球面上的坐标，画的时候只做一次旋转。
 import dataUrl from './globe-data.bin?url'
-import { cosmosMap } from '../cosmos/cosmos-map'
 import { decodeGlobeData, type GlobeBase } from './meridian-model'
 
 let pending: Promise<GlobeBase> | undefined
@@ -15,6 +14,3 @@ export function loadGlobeBase(): Promise<GlobeBase> {
     .catch((error) => { pending = undefined; throw error })
   return pending
 }
-
-/** 国家代码 → 标记位置的经纬度（和深空星海的星图同一份表） */
-export const countryAnchor = (code: string): [number, number] | null => cosmosMap.anchor(code)

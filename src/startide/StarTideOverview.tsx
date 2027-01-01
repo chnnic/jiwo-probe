@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, Globe2 } from 'lucide-react'
 import type { ProbePayload, ProbeServer } from '../types'
 import { useNetworkSpeed } from '../use-network-speed'
@@ -12,8 +12,8 @@ import { niceByteCeil, pctText, pushThroughput, regionZone, type ThroughputSampl
 import { Figure, readPref, Segmented, serverName, splitUnit, writePref } from '../meridian/meridian-ui'
 import { RankBoard } from './StarTideRanks'
 import { buildBoards, dailyFlow, fleetPing, mean, type Boards, type Reading, type Tone } from './startide-model'
+import { LazyMeridianGlobe as Globe } from '../meridian/lazy-globe'
 
-const Globe = lazy(() => import('../meridian/MeridianGlobe'))
 type Summary = ReturnType<typeof cosmosOverview>
 const minute = 60_000
 const blank: ProbeServer[] = []

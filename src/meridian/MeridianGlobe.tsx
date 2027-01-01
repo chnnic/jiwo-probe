@@ -6,7 +6,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { Maximize2, Minimize2, Minus, Pause, Play, Plus } from 'lucide-react'
 import { Twemoji } from '../Twemoji'
-import { countryAnchor, loadGlobeBase } from './meridian-geo'
+import { cosmosMap } from '../cosmos/cosmos-map'
+import { loadGlobeBase } from './meridian-geo'
 import { DOT_STEP, arcVectors, dragView, glideView, releaseDrag, sampleDrag, type DragVelocity, initialView, labelWidth, pickHub, placeLabels, projectPoint, subsolarPoint, type GlobeBase, type GlobeView } from './meridian-model'
 import { readPref, writePref } from './meridian-ui'
 
@@ -57,7 +58,7 @@ export default function MeridianGlobe({ regions, dark, formatSpeed, onPick, spin
   const [onScreen, setOnScreen] = useState(false)
   const [pageVisible, setPageVisible] = useState(() => typeof document === 'undefined' || !document.hidden)
   const markers = useMemo(() => regions.flatMap((region) => {
-    const anchor = countryAnchor(region.key)
+    const anchor = cosmosMap.anchor(region.key)
     return anchor ? [{ ...region, lon: anchor[0], lat: anchor[1], speed: region.inSpeed + region.outSpeed }] : []
   }).sort((a, b) => b.total - a.total || a.key.localeCompare(b.key)), [regions])
   const hub = useMemo(() => pickHub(markers), [markers])
