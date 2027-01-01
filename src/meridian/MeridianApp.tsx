@@ -10,6 +10,7 @@ import { Twemoji } from '../Twemoji'
 import { ProbeLicenseBar } from '../components/ProbeLicenseBar'
 import { applyAppearance, effectiveMeridianMode, getThemeOverride, setMeridianMode, useProbe, type CosmosMode } from '../use-probe'
 import { isStale, staleDataLabel, snapshotHintLabel } from '../stale-data'
+import { useSnapshotHint } from '../use-snapshot-hint'
 import { ProbeHistoryDaysContext } from '../use-probe-range'
 import { clockParts } from './meridian-model'
 import { PAGE_HREF, readRoute, type MeridianPage, type MeridianRoute } from './meridian-ui'
@@ -78,9 +79,11 @@ function ConnectionBanner({ error, updatedAt, fromSnapshot }: { error?: string; 
     const timer = window.setInterval(() => setNow(Date.now()), 5000)
     return () => window.clearInterval(timer)
   }, [watching])
+  // 快照提示按「这份快照显示了多久」计时，不按数据年龄：数据本来就是旧的，按年龄算会一打开就提示
+  const snapshotHint = useSnapshotHint(fromSnapshot, updatedAt)
   if (updatedAt === undefined) return null
   const stale = isStale(error, updatedAt, now)
-  if (!stale && !(fromSnapshot && now - updatedAt > 1500)) return null
+  if (!stale && !snapshotHint) return null
   return <div className={`md-banner ${stale ? 'is-bad' : 'is-warn'}`} role="status" aria-live="polite">{stale ? staleDataLabel(now - updatedAt, updatedAt) : snapshotHintLabel(updatedAt)}</div>
 }
 

@@ -10,6 +10,7 @@ import { Twemoji } from '../Twemoji'
 import { ProbeLicenseBar } from '../components/ProbeLicenseBar'
 import { applyAppearance, effectiveCosmosMode, getThemeOverride, setCosmosMode, useProbe, type CosmosMode } from '../use-probe'
 import { isStale, staleDataLabel, snapshotHintLabel } from '../stale-data'
+import { useSnapshotHint } from '../use-snapshot-hint'
 import { computeRemainingValue, formatMoney } from '../value'
 import { upcomingExpiries } from '../renewal'
 import { CosmicWebGL, type NavDirection } from './CosmicWebGL'
@@ -299,9 +300,11 @@ function ConnectionBanner({ error, updatedAt, fromSnapshot }: { error?: string; 
     const timer = window.setInterval(() => setNow(Date.now()), 5000)
     return () => window.clearInterval(timer)
   }, [watching])
+  // 快照提示按「这份快照显示了多久」计时，不按数据年龄：数据本来就是旧的，按年龄算会一打开就提示
+  const snapshotHint = useSnapshotHint(fromSnapshot, updatedAt)
   if (updatedAt === undefined) return null
   const stale = isStale(error, updatedAt, now)
-  if (!stale && !(fromSnapshot && now - updatedAt > 1500)) return null
+  if (!stale && !snapshotHint) return null
   return <div className={`aura-conn-banner ${stale ? 'is-bad' : 'is-warn'}`} role="status" aria-live="polite">
     <span className={`aura-dot is-pulse ${stale ? 'is-bad' : 'is-warn'}`} />
     <span>{stale ? staleDataLabel(now - updatedAt, updatedAt) : snapshotHintLabel(updatedAt)}</span>
