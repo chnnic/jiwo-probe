@@ -275,6 +275,69 @@ test('/api/probe 透传旧快照年龄且不写入微缓存', async () => {
   }
 })
 
+// 按键和有效期模拟边缘缓存，验证历史接口的共享副本
+async function withEdgeCache(run) {
+  const store = new Map()
+  const originalCaches = globalThis.caches
+  globalThis.caches = { default: {
+    match: async key => store.get(key.url)?.clone(),
+    put: async (key, response) => { store.set(key.url, response) },
+  } }
+  try { return await run(store) } finally { globalThis.caches = originalCaches }
+}
+
+test('/api/series 同一台服务器同一时间范围共用边缘副本，参数顺序不同也命中，24 小时起缓存 5 分钟', async () => {
+  await withEdgeCache(async store => {
+    await withUpstream(request => Response.json({ url: request.url }, { headers: { 'Set-Cookie': 'a=1', Vary: 'Accept-Encoding' } }), async calls => {
+      const get = path => worker.fetch(new Request(`https://probe.test${path}`, { headers: ownPage }), env([]), { waitUntil() {} })
+      const first = await get('/api/series?server=3&range=24h&all=1')
+      assert.equal(first.headers.get('X-Probe-Cache'), 'MISS')
+      assert.equal(first.headers.get('Cache-Control'), 'private, no-store')
+      assert.equal(new URL(calls[0].url).pathname, '/api/public/probe-series')
+      assert.equal(calls[0].headers.get('X-MMwx-Probe-Token'), TOKEN)
+      const second = await get('/api/series?all=1&range=24h&server=3')
+      assert.equal(second.headers.get('X-Probe-Cache'), 'HIT')
+      assert.equal(second.headers.get('Cache-Control'), 'private, no-store')
+      assert.equal(second.headers.has('Set-Cookie'), false)
+      assert.deepEqual(await second.json(), await first.json())
+      assert.equal(calls.length, 1)
+      const [copy] = [...store.values()]
+      assert.equal(copy.headers.get('Cache-Control'), 'public, max-age=300')
+      assert.equal(copy.headers.has('Set-Cookie'), false)
+
+      // 别的服务器、别的范围、系统指标各是各的副本；短范围只缓存 1 分钟
+      for (const path of ['/api/series?server=4&range=24h&all=1', '/api/series?server=3&range=1h&all=1', '/api/series?server=3&range=24h&metric=system', '/api/series?server=3&range=7d&all=1']) {
+        assert.equal((await get(path)).headers.get('X-Probe-Cache'), 'MISS', path)
+      }
+      assert.equal(calls.length, 5)
+      assert.equal(store.get('https://probe.test/api/series?all=1&range=1h&server=3').headers.get('Cache-Control'), 'public, max-age=60')
+      assert.equal(store.get('https://probe.test/api/series?all=1&range=7d&server=3').headers.get('Cache-Control'), 'public, max-age=300')
+    })
+  })
+})
+
+test('/api/series 带未知参数、重复参数或格式不对的请求照常转发但不进缓存，出错的响应也不缓存', async () => {
+  await withEdgeCache(async store => {
+    await withUpstream(() => Response.json({ ok: true }), async calls => {
+      const paths = ['/api/series?server=3&range=24h&all=1&_=123', '/api/series?server=3&server=3&range=24h', '/api/series?server=3',
+        '/api/series?server=abc&range=24h', '/api/series?server=3&range=24h&target=a%20b']
+      for (const path of paths) {
+        const response = await worker.fetch(new Request(`https://probe.test${path}`, { headers: ownPage }), env([]), { waitUntil() {} })
+        assert.equal(response.status, 200, path)
+        assert.equal(response.headers.get('X-Probe-Cache'), 'BYPASS', path)
+      }
+      assert.equal(calls.length, paths.length)
+      assert.equal(store.size, 0)
+    })
+    await withUpstream(() => new Response('bad gateway', { status: 502 }), async () => {
+      const response = await worker.fetch(new Request('https://probe.test/api/series?server=3&range=24h&all=1', { headers: ownPage }), env([]), { waitUntil() {} })
+      assert.equal(response.status, 502)
+      assert.equal(response.headers.get('X-Probe-Cache'), 'BYPASS')
+      assert.equal(store.size, 0)
+    })
+  })
+})
+
 test('ProbeHub 广播：delta=2 的连接收第 2 版增量帧，delta=1 收第 1 版，其余和刚连上的收完整帧', async () => {
   const client = (tags, attachment = null) => ({ tags, attachment, sent: [], readyState: WebSocket.OPEN,
     send(data) { this.sent.push(JSON.parse(data)) }, deserializeAttachment() { return this.attachment }, serializeAttachment(value) { this.attachment = value } })

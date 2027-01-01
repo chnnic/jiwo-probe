@@ -23,6 +23,10 @@ interface Env {
 }
 
 const PROBE_CACHE_TTL_SECONDS = 3
+// 历史接口按时间桶聚合（1 小时、6 小时是 5～10 分钟一格，24 小时起是半小时以上一格），所有访客共用一份副本：
+// 星澜的卡片进入屏幕就各取一次 24 小时历史，不缓存的话每位访客、每张卡片都会直接打到主控。
+const SERIES_CACHE_TTL_SECONDS = 60
+const SERIES_LONG_CACHE_TTL_SECONDS = 300
 const HUB_SNAPSHOT_MAX_AGE_MS = 12_000
 // 冷启动（一段时间没人看、ProbeHub 没在轮询）时主控要十来秒才返回快照。这期间先把上一份快照交给访客，
 // 响应头 X-Probe-Stale-Age 标明它有多旧，页面按「上次的数据」显示，实时帧到了自动替换。
@@ -349,13 +353,40 @@ function probeCacheKey(request: Request): Request | null {
   return new Request(incoming.toString(), { method: 'GET' })
 }
 
+type SharedCache = { key: Request, ttl: number }
+
+const SERIES_PARAMS: Record<string, RegExp> = {
+  server: /^\d{1,6}$/,
+  range: /^\d{1,2}[hd]$/,
+  all: /^1$/,
+  metric: /^system$/,
+  target: /^[\w.:-]{1,64}$/,
+}
+
+/**
+ * 历史接口的共享缓存键。只认页面实际会发的参数，排好序再当键；带了别的参数、重复参数或格式不对的
+ * 请求照常转发但不进缓存，免得用随机查询串把缓存撑大。
+ */
+function seriesCache(incoming: URL): SharedCache | null {
+  if (incoming.pathname !== '/api/series') return null
+  const params = [...incoming.searchParams]
+  const names = new Set(params.map(([name]) => name))
+  if (names.size !== params.length || !names.has('server') || !names.has('range')) return null
+  if (params.some(([name, value]) => !SERIES_PARAMS[name]?.test(value))) return null
+  const key = new URL(incoming.origin + incoming.pathname)
+  for (const [name, value] of params.sort(([a], [b]) => a < b ? -1 : 1)) key.searchParams.set(name, value)
+  const range = incoming.searchParams.get('range') ?? ''
+  const short = range.endsWith('h') && Number.parseInt(range, 10) < 24
+  return { key: new Request(key.toString(), { method: 'GET' }), ttl: short ? SERIES_CACHE_TTL_SECONDS : SERIES_LONG_CACHE_TTL_SECONDS }
+}
+
 function clientResponse(
   response: Response,
   cacheStatus: 'HIT' | 'MISS' | 'BYPASS',
   source?: 'hub' | 'origin-fallback' | 'origin',
 ): Response {
   const headers = new Headers(response.headers)
-  // Cache API 的副本可共享 3 秒；浏览器端仍不落盘，避免显示陈旧状态。
+  // Cache API 的副本只在边缘共享（快照 3 秒，历史 1～5 分钟）；浏览器端仍不落盘，避免显示陈旧状态。
   headers.set('Cache-Control', 'private, no-store')
   headers.set('X-Probe-Cache', cacheStatus)
   if (source) headers.set('X-Probe-Source', source)
@@ -951,8 +982,9 @@ export default {
     }
 
     const cacheKey = probeCacheKey(request)
-    if (cacheKey) {
-      const cached = await edgeCache().match(cacheKey)
+    const shared: SharedCache | null = cacheKey ? { key: cacheKey, ttl: PROBE_CACHE_TTL_SECONDS } : seriesCache(incoming)
+    if (shared) {
+      const cached = await edgeCache().match(shared.key)
       if (cached) return clientResponse(cached, 'HIT')
     }
 
@@ -995,16 +1027,19 @@ export default {
       return clientResponse(response, 'BYPASS', source)
     }
 
-    if (cacheKey && upstream.ok) {
+    // 历史接口只缓存完整的 200：出错的响应不留副本，下一次请求重新问主控
+    if (shared && (cacheKey ? upstream.ok : upstream.status === 200)) {
       const cacheCopy = response.clone()
       const cacheHeaders = new Headers(cacheCopy.headers)
-      cacheHeaders.set('Cache-Control', `public, max-age=${PROBE_CACHE_TTL_SECONDS}`)
+      cacheHeaders.set('Cache-Control', `public, max-age=${shared.ttl}`)
       cacheHeaders.set('X-Probe-Source', source)
-      ctx.waitUntil(edgeCache().put(cacheKey, new Response(cacheCopy.body, {
+      cacheHeaders.delete('Vary')
+      cacheHeaders.delete('Expires')
+      ctx.waitUntil(edgeCache().put(shared.key, new Response(cacheCopy.body, {
         status: cacheCopy.status,
         statusText: cacheCopy.statusText,
         headers: cacheHeaders,
-      })))
+      })).catch(error => console.warn('edge cache put failed', error)))
       return clientResponse(response, 'MISS', source)
     }
 

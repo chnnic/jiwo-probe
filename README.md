@@ -158,7 +158,7 @@ Worker 只转发下面这些固定路径，不接受访客指定上游地址，�
 | --- | --- |
 | `/api/probe` | 服务器状态快照（ProbeHub 最新一帧，3 秒边缘缓存） |
 | `/api/stream` | 实时 WebSocket |
-| `/api/series` | 延迟、丢包和系统历史 |
+| `/api/series` | 延迟、丢包和系统历史（1～5 分钟边缘缓存） |
 | `/api/forward` | 转发链（WebSocket 没带转发数据时的兜底） |
 | `/api/theme-config` | 背景、网速单位、延迟组这些显示用的配置，公开只读 |
 | `/api/login/passkey/begin`、`/finish` | Passkey 登录，只允许 POST，不带 `PROBE_TOKEN` |

@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
 // 打包实际的外观入口，覆盖浏览器偏好、主控数据刷新和跨主题切换。
 const bundle = await build({
-  entryPoints: [new URL('../use-probe.ts', import.meta.url).pathname],
+  entryPoints: [fileURLToPath(new URL('../use-probe.ts', import.meta.url))],
   bundle: true, write: false, platform: 'node', format: 'esm', define: { 'process.env.NODE_ENV': '"production"' },
 })
 const { applyAppearance, getActiveTheme, setStarTidePalette, setTheme } =
