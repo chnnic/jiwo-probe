@@ -136,9 +136,11 @@ export function plotPing(row: Slot[]) {
   const low = samples.length ? Math.min(...samples) : 0
   const spread = Math.max(2, (peak ?? 0) - low, low * .08)
   const fractions = row.map((_, i) => (i + .5) / row.length)
-  const curve = buildSmoothSeries(values, {
+  // 每个点画在自己那一格的中间（和丢包柱对齐），首尾两格各空出半格；格子少时（转发链一小时 12 格）折线两头明显够不到
+  // 时间轴的两端，所以首尾有样本时把折线平着接到边上。
+  const curve = buildSmoothSeries([values[0] ?? null, ...values, values[values.length - 1] ?? null], {
     width: 360, height: 32, padTop: 12, padBottom: 2,
-    min: peak === 0 ? -1 : Math.max(0, (peak ?? 0) - spread * 1.18), max: peak ?? 1, xFractions: fractions,
+    min: peak === 0 ? -1 : Math.max(0, (peak ?? 0) - spread * 1.18), max: peak ?? 1, xFractions: [0, ...fractions, 1],
   })
   // 同一行的丢包按峰值缩放，非零至少留 3px，0% 只画淡基线，整格无数据留空。
   const scale = Math.max(5, ...row.map(b => valid(b?.loss) ? b.loss : 0))
