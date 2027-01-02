@@ -240,7 +240,7 @@
     background: linear-gradient(#a73326, #771d1a); color: #fff1cc;
     box-shadow: inset 0 0 0 1px #ffcc808c;
   }
-  & .probe-forward, & .md-table thead {
+  & .md-table thead {
     background: linear-gradient(100deg, #561d20, #30181a 60%); color: var(--md-ink);
   }
   & .md-table thead th { color: var(--md-ink-2); font-size: 12px; }

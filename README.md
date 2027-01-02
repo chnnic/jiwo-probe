@@ -109,7 +109,7 @@
 | Pane | `pane` | 跟随系统明暗；`pane-light` / `pane-dark` 固定 |
 | 喵星工坊 | `pixel-room` | 只有深色一套 |
 | 深空星海 | `cosmos` | 跟随系统明暗；`cosmos-light` / `cosmos-dark` 固定 |
-| StarTide · 星澜 | `startide` | 监控大屏与[延迟、丢包双趋势卡片](docs/screenshots/startide-servers.png)。默认子午线浅色，点叶子可切换到 [2027 新春 · 绛夜](docs/screenshots/startide-dark.png)。主控可用 `startide-2027` 默认显示新春 |
+| StarTide · 星澜 | `startide` | 监控大屏、[延迟、丢包双趋势卡片](docs/screenshots/startide-servers.png)和同样式的[转发链卡片](docs/screenshots/startide-forward.png)。默认子午线浅色，点叶子可切换到 [2027 新春 · 绛夜](docs/screenshots/startide-dark.png)。主控可用 `startide-2027` 默认显示新春 |
 | 子午线 | `meridian` | 跟随系统明暗；`meridian-light`（玫瑰色）/ `meridian-dark`（黑红）固定 |
 | 自定义 | 其他名字 | 经典界面加上 `theme-{名字}` 类，由站长自己写 CSS |
 

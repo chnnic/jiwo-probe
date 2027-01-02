@@ -13,14 +13,14 @@ import { usePingHistory } from './use-ping-history'
 type Mode = 'latency' | 'loss'
 type Trend = { key: string; label: string; mode: Mode; history: CardTrendHistory }
 type Frame = ReturnType<typeof pingWindow>
-type Pick = { index: number; slot: number }
+export type Pick = { index: number; slot: number }
 
 function clock(time: number) {
   const date = new Date(time)
   return String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0')
 }
 
-function Axis({ times, bucketSec }: Frame) {
+export function Axis({ times, bucketSec }: { times: number[]; bucketSec: number }) {
   if (!times.length) return null
   const end = times[times.length - 1]
   const start = end - times.length * bucketSec * 1000
@@ -51,7 +51,8 @@ export function RemainingRoutes({ lines }: { lines: ReturnRouteLine[] }) {
   </div>
 }
 
-function Pair({ row, times, label, open, index, pick, onPick, configured }: {
+/** 一条线路的延迟曲线加丢包柱；转发链卡片的端到端走势也用它 */
+export function Pair({ row, times, label, open, index, pick, onPick, configured }: {
   row: (ProbeBucket | undefined)[]; times: number[]; label: string; open: (mode: Mode) => void
   index: number; pick?: Pick; onPick: (picked?: Pick) => void; configured: boolean
 }) {

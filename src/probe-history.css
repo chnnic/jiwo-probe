@@ -93,6 +93,9 @@ body.gm-light-body .probe-forward { --fw-ok: #0d946e; }
 .probe-forward [data-tone="idle"] { --fw-tone: var(--ph-muted); }
 .probe-forward > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; list-style: none; cursor: pointer; }
 .probe-forward > summary::-webkit-details-marker { display: none; }
+/* 只看一条链的详情（ForwardOverview 的 only）：汇总标题不画 */
+.probe-forward[data-only] > summary { display: none; }
+.probe-forward[data-only] .probe-forward-content { margin-top: 0; }
 .probe-forward > summary h2 { margin: 0; font-size: 15px; }
 .probe-forward > summary > svg:last-child { margin-left: 4px; }
 .probe-forward[open] > summary > svg:last-child { transform: rotate(180deg); }

@@ -3,7 +3,6 @@ import { ArrowUpRight, Search, X } from 'lucide-react'
 import type { ProbePayload, ProbeServer } from '../types'
 import { RemainingRoutes, StarTideNetwork } from './StarTideNetwork'
 import { LazyCard } from '../LazyCard'
-import { ForwardOverview } from '../deferred'
 import { bytes } from '../server-format'
 import { billableTraffic, trafficResetText } from '../traffic-display'
 import { returnRouteLines, returnRoutesHidden } from '../return-routes'
@@ -98,9 +97,7 @@ export default function StarTideServers({ data, initialRegion, offline, matrix }
   const activeGroup = groups.some(g => g.key === group) ? group : 'all'
   const rows = useMemo(() => selectServers(servers, { query, status, region: activeRegion, group: activeGroup, sort }),
     [servers, query, status, activeRegion, activeGroup, sort])
-  const forward = data.show_forward !== false && (data.show_forward || !!data.forward?.length)
   return <div className="st-servers">
-    {forward && <ForwardOverview data={data} remember={false} />}
     <div className="st-view">
       <h1><span>服务器</span> <small>{online} / {servers.length} 在线</small></h1>
       <Segmented<View> label="服务器视图" value={view} onChange={v => { setChoice(v); writePref(VIEW, v) }}

@@ -21,6 +21,7 @@ import './startide.css'
 import './spring.css'
 
 const StarTideServers = lazy(() => import('./StarTideServers'))
+const StarTideForward = lazy(() => import('./StarTideForward'))
 const MeridianDetail = lazy(() => import('../meridian/MeridianDetail'))
 const palettes = {
   meridian: { name: '子午线', title: '子午线 · 浅色' },
@@ -142,6 +143,9 @@ export default function StarTideApp({ data, error, onThemeChange }: {
   const previous = useRef(route.page)
   const trigger = useRef<HTMLElement | null>(null)
   const home = route.page === 'home'
+  // 主控关了转发链展示或一条都没有时不出这一页，地址是 #/forward 也落到服务器页
+  const hasForward = data.show_forward !== false && (!!data.show_forward || !!data.forward?.length)
+  const forward = route.page === 'forward' && hasForward
   const { full, toggle } = useBigScreen()
   const [palette, setPalette] = useState(activePalette)
   useEffect(() => {
@@ -192,7 +196,8 @@ export default function StarTideApp({ data, error, onThemeChange }: {
             <Brand title={data.title?.trim()} />
             <nav aria-label="主导航">
               <a href="#/" aria-current={home ? 'page' : undefined}>总览</a>
-              <a href="#/servers" aria-current={!home ? 'page' : undefined}>服务器</a>
+              <a href="#/servers" aria-current={!home && !forward ? 'page' : undefined}>服务器</a>
+              {hasForward && <a href="#/forward" aria-current={forward ? 'page' : undefined}>转发链</a>}
             </nav>
           </div>
           {palette === 'spring2027' && <div className="st-new-year" aria-hidden="true">
@@ -211,6 +216,7 @@ export default function StarTideApp({ data, error, onThemeChange }: {
         {home ? <StarTideOverview data={data} error={error} dark={palette === 'spring2027'} inspect={inspect}
           onOffline={() => { setOffline(true); location.hash = PAGE_HREF.servers }}
           onRegion={key => { setRegion(key); location.hash = PAGE_HREF.servers }} />
+          : forward ? <Suspense fallback={<main className="st-wait">正在加载转发链…</main>}><StarTideForward data={data} /></Suspense>
           : <Suspense fallback={<main className="st-wait">正在加载服务器…</main>}>
             <StarTideServers data={data} initialRegion={region} offline={offline} key={route.page} matrix={route.page === 'network'} />
           </Suspense>}

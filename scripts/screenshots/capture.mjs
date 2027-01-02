@@ -50,6 +50,7 @@ const SHOTS = [
   ['startide-light', 'startide', null, 1440, 900],
   ['startide-dark', 'startide-2027', null, 1440, 900],
   ['startide-servers', 'startide', null, 1440, 900, '#/servers'],
+  ['startide-forward', 'startide', null, 1440, 900, '#/forward'],
   ['meridian-light', 'meridian-light', null, 1440, 1000],
   ['meridian-dark', 'meridian-dark', null, 1440, 1000],
   ['mobile-startide', 'startide-2027', null, 390, 960, '#/servers'],

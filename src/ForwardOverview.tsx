@@ -33,8 +33,9 @@ function TrafficByRole({ groups }: { groups: TrafficRoleGroup<{ name: string; gr
  * 与主控转发链列表、主控 CSS 同一口径：顶部汇总正常 / 偏慢 / 异常，问题链路置顶并写明原因，
  * 拓扑的组与连线按状态着色，另展示接口已下发的 7 天流量。判断规则见 forward-model.ts。
  */
-/** alwaysOpen：转发链单独占一页的主题（深空星海）用，始终展开、不记折叠状态 */
-export function ForwardOverview({ data, alwaysOpen = false, remember = true }: { data: ProbePayload; alwaysOpen?: boolean; remember?: boolean }) {
+/** alwaysOpen：转发链单独占一页的主题（深空星海）用，始终展开、不记折叠状态；
+ *  only：只看这一条链的详情（星澜的转发链卡片点开后用），不画汇总标题和链路列表 */
+export function ForwardOverview({ data, alwaysOpen = false, remember = true, only }: { data: ProbePayload; alwaysOpen?: boolean; remember?: boolean; only?: string }) {
   const [selected, setSelected] = useState('')
   // 选中的某一天（按链记录，切换链路时自动回到 7 天汇总）
   const [daySel, setDaySel] = useState<{ chain: string; index: number } | null>(null)
@@ -48,7 +49,7 @@ export function ForwardOverview({ data, alwaysOpen = false, remember = true }: {
   const probed = useMemo(() => liveByName.size ? new Set(liveByName.keys()) : undefined, [liveByName])
   const chains = sortChains(data.forward || [], probed)
   const summary = forwardSummary(data.forward || [], probed)
-  const current = chains.find((item) => item.chain.name === selected) || chains[0]
+  const current = chains.find((item) => item.chain.name === (only ?? selected)) || chains[0]
   const chain = current?.chain
   const traffic = chain ? chainTraffic(chain) : null
   const fork = chain ? routeFork(chain) : null
@@ -64,7 +65,7 @@ export function ForwardOverview({ data, alwaysOpen = false, remember = true }: {
   const peak = traffic ? Math.max(...traffic.daily.map((item) => item.gb), 0) : 0
   const dayIndex = chain && daySel?.chain === chain.name ? daySel.index : null
   const dayDetail = chain && dayIndex !== null ? chainTrafficDay(chain, dayIndex) : null
-  return <details className="probe-forward" data-always-open={alwaysOpen || undefined} open={open} onToggle={(event) => {
+  return <details className="probe-forward" data-always-open={alwaysOpen || undefined} data-only={only !== undefined || undefined} open={open} onToggle={(event) => {
     if (alwaysOpen) { event.currentTarget.open = true; return }
     const next = event.currentTarget.open
     setOpen(next)
@@ -75,7 +76,7 @@ export function ForwardOverview({ data, alwaysOpen = false, remember = true }: {
       <span className="probe-forward-summary">共 {summary.total} 条<b data-status="ok">正常 {summary.ok}</b><b data-status="warn">偏慢 {summary.warn}</b><b data-status="down">异常 {summary.down}</b></span>
       <ChevronDown size={16} /></summary>
     {!open ? null : !chain || !current ? <p className="probe-forward-empty">暂无转发链数据，等待主控探测上报。</p> : <div className="probe-forward-content">
-      <div className="probe-forward-chains" role="group" aria-label="转发链列表（异常与偏慢置顶）">
+      {only === undefined && <div className="probe-forward-chains" role="group" aria-label="转发链列表（异常与偏慢置顶）">
         {chains.map((item) => {
           const total = chainTraffic(item.chain)?.total
           const availability = availabilityPct(item.chain)
@@ -98,7 +99,7 @@ export function ForwardOverview({ data, alwaysOpen = false, remember = true }: {
             </span>}
           </button>
         })}
-      </div>
+      </div>}
       <div className="probe-forward-detail" data-status={current.status}>
         <header><h3><i aria-hidden="true" />{chain.name}<span>{STATUS_LABEL[current.status]}</span></h3>
           <span title={partialE2e ? '各段延迟相加，未探测的一段不在里面' : undefined}>端到端 <strong>{latency(chain.end_to_end_ms)}</strong>{partialE2e && <small className="probe-forward-interval">（不含未探测的一段）</small>}</span>{jitter && <span title="端到端延迟的波动幅度">抖动 <strong>{jitter}</strong></span>}<span>丢包 <strong>{loss(chain.loss_pct)}</strong><small className="probe-forward-interval">（{probeInterval(chain.bucket_sec)}）</small></span>

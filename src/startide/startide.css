@@ -246,7 +246,7 @@
   & .st-all::backdrop { background: var(--md-veil); }
   & .st-all section { padding: 0 22px 12px; }
   & .st-all .st-heading { position: sticky; top: 0; z-index: 1; background: var(--card); padding: 14px 0; }
-  & .st-all p { font-size: var(--st-sm); color: var(--md-muted); padding-bottom: 10px; }
+  & .st-all section > p { font-size: var(--st-sm); color: var(--md-muted); padding-bottom: 10px; }
   & .st-all .st-rank-list { display: block; }
   & .st-all .st-row { width: 100%; min-height: 58px; }
   & .st-all .st-row-text small { white-space: normal; overflow-wrap: anywhere; }
@@ -259,9 +259,6 @@
 
   /* 服务器页 */
   & .st-servers { min-height: calc(100svh - var(--st-head) - 48px); padding-block: var(--st-space); }
-  & .st-servers .probe-forward { width: 100%; max-width: none; margin: 0 0 14px; padding: 0; border-radius: var(--md-radius); }
-  & .st-servers .probe-forward-content, & .st-servers .probe-forward-empty { padding: 0 var(--st-pad) 14px; }
-  & .st-servers .probe-forward > summary { min-height: 44px; padding: 12px var(--st-pad); }
   & .st-view, & .st-view h1 { display: flex; align-items: center; gap: 14px; }
   & .st-view { justify-content: space-between; padding: 8px 0 16px; }
   & .st-view h1 { font: var(--md-head-weight) 1.65em/1.25 var(--md-display); letter-spacing: var(--md-head-spacing); }
@@ -386,6 +383,30 @@
     & .st-net .card-ping-family button { min-width: 23px; }
     & .st-net-route, & .st-net-name { gap: 3px; }
   }
+  /* 转发链页：卡片沿用服务器卡片的分区和样式（卡头、读数、流量、st-net 区块），这里只补转发链独有的部分 */
+  & .st-chain .st-card-head { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+  & .st-chain-days { flex-basis: 100%; display: flex; align-items: flex-end; gap: 3px; height: 18px; border-bottom: 1px solid var(--md-track); }
+  & .st-chain-days i { flex: 1; height: 100%; border-radius: 2px 2px 0 0; background: var(--md-accent); opacity: .82; transform-origin: bottom; }
+  & .st-chain-reason { color: var(--status); font-size: .86em; line-height: 1.45; overflow-wrap: anywhere; }
+  & .st-chain ol { list-style: none; margin: 0; padding: 0; }
+  /* 同一行的卡片等高，路径行数不同时走势区仍然贴底对齐 */
+  & .st-chain-trend { margin-top: auto; }
+  & .st-chain-role { flex: none; padding: 1px 5px; border-radius: 4px; background: var(--md-accent-soft); color: var(--md-ink-2); font-size: 10px; line-height: 1.3; white-space: nowrap; }
+  & .st-chain-role[data-role="exit"] { background: var(--md-track); }
+  & .st-chain-ms { flex: none; font-weight: 610; letter-spacing: -.015em; white-space: nowrap; }
+  & .st-chain-policy { flex: none; color: var(--md-muted); font-size: 11px; white-space: nowrap; }
+  & .st-chain-fork { padding-left: 2.9em; font-size: 11.5px; }
+  & .st-chain-fork[data-selected="false"] :is(.st-net-target, .st-chain-ms) { opacity: .6; }
+  & .st-chain-cells { display: flex; align-items: center; gap: 8px; margin-top: 3px; padding-top: 7px; border-top: 1px solid var(--md-line-soft); }
+  & .st-chain-cells small { flex: none; color: var(--md-muted); font-size: 10.5px; line-height: 1; }
+  & .st-chain-cells span { flex: 1; display: flex; gap: 1px; height: 8px; min-width: 0; }
+  & .st-chain-cells i { flex: 1; min-width: 0; border-radius: 1px; background: var(--md-line); }
+  & .st-chain-cells [data-cell="ok"] { background: var(--md-ok-fill); }
+  & .st-chain-cells [data-cell="warn"] { background: var(--st-orange); }
+  & .st-chain-cells [data-cell="down"] { background: var(--st-red); }
+  /* 详情弹窗里是各主题共用的转发链视图，去掉它自己的面板边框，由弹窗充当面板 */
+  & .st-chain-dialog { width: min(1120px, 94vw); max-height: 88svh; }
+  & .st-chain-dialog .probe-forward { margin: 0; padding: 2px 0 12px; border: 0; border-radius: 0; background: none; }
   & .st-routes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: auto; }
   & .st-routes span { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; border: 1px solid var(--md-line); padding: 5px 2px; border-radius: 6px; color: var(--md-muted); font-size: .8em; gap: 4px; }
   & .st-routes b { color: var(--md-ink-2); font-weight: 560; overflow-wrap: anywhere; }
@@ -504,7 +525,6 @@
     & .st-servers .md-toolbar .md-seg { justify-content: center; grid-column: 1 / -1; }
     & .st-servers .md-toolbar .md-seg button { flex: 1; }
     & .st-servers .md-select { width: 100%; max-width: 100%; min-width: 0; }
-    & .st-servers .probe-forward > summary { gap: 7px; }
     & .st-servers .md-main .md-toolbar { display: flex; }
     & .st-servers .md-main .md-search { flex: 1 0 100%; }
     & .st-view, & .st-view h1 { gap: 7px; }
@@ -540,7 +560,6 @@
     & .st-health { gap: 2em; }
     & .st-board .st-rank-list { min-height: 0; grid-auto-rows: 48px; grid-template-rows: none; }
     & .st-all section { padding: 0 14px; }
-    & .st-servers .probe-forward-content { padding: 0 8px 12px; }
   }
   @media (max-width: 390px) {
     & .st-app { padding: 0 12px; }
