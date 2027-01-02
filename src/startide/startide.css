@@ -8,6 +8,7 @@
   --foreground: var(--md-ink);
   --progress-bg: var(--md-track);
   --st-head: clamp(56px, 7.5svh, 136px);
+  --st-icon: 34px;
   --st-gap: clamp(10px, 1.52svh, 30px);
   --st-pad: clamp(16px, 1.45vw, 54px);
   --st-space: clamp(14px, 2.1svh, 45px);
@@ -51,7 +52,12 @@
   & .st-clock time { font: var(--md-num-style) var(--md-num-weight) 1.54em/1 var(--md-display); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
   & .st-clock span { white-space: nowrap; color: var(--status); font-size: var(--st-sm); max-width: 15vw; }
   & .st-dot, & .st-clock i, & .st-alert i { display: inline-block; height: .56em; width: .56em; flex: none; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 .24em color-mix(in srgb, var(--signal) 14%, transparent); }
-  & .st-icon { justify-content: center; width: 34px; height: 34px; border: 1px solid var(--md-line); padding: 0; background: var(--md-panel); color: var(--md-ink-2); border-radius: var(--md-radius-s); }
+  & .st-icon { justify-content: center; width: var(--st-icon); height: var(--st-icon); border: 1px solid var(--md-line); padding: 0; background: var(--md-panel); color: var(--md-ink-2); border-radius: var(--md-radius-s); }
+  /* 主题按钮和旁边的图标按钮同一个尺寸：公共样式（theme-picker.css）把它固定成 46×36、图标靠左再带一个下拉箭头，
+     新春配色的圆形按钮会被拉成椭圆，大屏上其他按钮放大时它也不跟 */
+  & .st-controls .probe-theme-picker > .st-icon { width: var(--st-icon); min-width: 0; height: var(--st-icon); flex: none; }
+  & .st-controls .st-icon > .probe-theme-palette { position: static; width: 17px; height: 17px; }
+  & .st-controls .st-icon > .probe-theme-chevron { display: none; }
   & .st-icon:hover, & .st-icon[aria-expanded="true"] { color: var(--md-accent); border-color: var(--md-accent); }
   & .st-appearance { position: relative; display: flex; }
   & .st-look {
@@ -416,7 +422,7 @@
 
   @media (min-width: 2400px) and (min-height: 1300px) {
     & .st-controls { gap: .45em; }
-    & .st-icon { width: 1.9em; height: 1.9em; }
+    --st-icon: 1.9em;
     & .st-controls .st-icon svg:first-child, & .st-link svg, & .st-good { width: 1em; height: 1em; }
     & .st-overview .md-chart-plot path[stroke] { stroke-width: 3; }
     & .st-overview .md-chart-axis { height: 1.5em; }
