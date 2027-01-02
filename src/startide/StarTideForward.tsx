@@ -56,16 +56,16 @@ const ChainCard = memo(function ChainCard({ chain, status, reason, probed, onOpe
       <ArrowUpRight size={16} />
     </button>
     <div className="st-meters">
-      <div><span>端到端</span><b>{latency(chain.end_to_end_ms)}</b><Bar pct={latencyPct(chain.end_to_end_ms)} tone={e2e === 'hi' ? 'warn' : 'accent'} /></div>
+      <div title="端到端延迟"><span>延迟</span><b>{latency(chain.end_to_end_ms)}</b><Bar pct={latencyPct(chain.end_to_end_ms)} tone={e2e === 'hi' ? 'warn' : 'accent'} /></div>
       <div><span>丢包</span><b>{loss(chain.loss_pct)}</b>
         <Bar pct={lossPct(chain.loss_pct)} tone={chain.loss_pct >= FORWARD_DOWN_LOSS ? 'bad' : chain.loss_pct >= FORWARD_WARN_LOSS ? 'warn' : 'accent'} /></div>
-      <div title="近 24 小时可用率"><span>可用率</span><b>{availability === null ? '—' : formatAvailability(availability)}</b><Bar pct={availability ?? undefined} tone="accent" /></div>
+      <div title="近 24 小时可用率"><span>可用</span><b>{availability === null ? '—' : formatAvailability(availability)}</b><Bar pct={availability ?? undefined} tone="accent" /></div>
     </div>
     <div className="st-card-metrics">
       <span title="入口在这条链上的实时下行">↓ 下行<b>{live ? speed(live.down) : '—'}</b></span>
       <span title="入口在这条链上的实时上行">↑ 上行<b>{live ? speed(live.up) : '—'}</b></span>
       <span title="端到端延迟的波动幅度">抖动<b>{jitter ?? '—'}</b></span>
-      <span title="入口和中转里探测正常的台数，出口不参与">可用<b>{known ? `${usable}/${known}` : '—'}</b></span>
+      <span title="入口和中转里探测正常的台数，出口不参与">节点<b>{known ? `${usable}/${known}` : '—'}</b></span>
     </div>
     <div className="st-card-quota" title={`流量由${FORWARD_TRAFFIC_NOTE}`}>
       <span>7 天流量 <b>{traffic ? formatGb(traffic.total) : '—'}</b></span>

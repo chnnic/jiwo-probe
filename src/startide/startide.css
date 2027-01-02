@@ -385,6 +385,11 @@
   }
   /* 转发链页：卡片沿用服务器卡片的分区和样式（卡头、读数、流量、st-net 区块），这里只补转发链独有的部分 */
   & .st-chain .st-card-head { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+  /* 读数比服务器卡片的百分比长（「165 ms」「99.86%」）：标签和数值固定在同一行，放不下时截标签，不把数值挤到第二行 */
+  & .st-chain .st-meters > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  & .st-chain .st-meters > div > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .st-chain .st-meters b { white-space: nowrap; }
+  & .st-chain .st-meters .md-bar { grid-column: 1 / -1; }
   & .st-chain-days { flex-basis: 100%; display: flex; align-items: flex-end; gap: 3px; height: 18px; border-bottom: 1px solid var(--md-track); }
   & .st-chain-days i { flex: 1; height: 100%; border-radius: 2px 2px 0 0; background: var(--md-accent); opacity: .82; transform-origin: bottom; }
   & .st-chain-reason { color: var(--status); font-size: .86em; line-height: 1.45; overflow-wrap: anywhere; }
